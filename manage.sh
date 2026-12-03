@@ -12,9 +12,9 @@ while true; do
   case $c in
     1) (cd public && python3 -m http.server 5000) ;;
     2) find public -name "*.js" -exec node --check {} + && node -e "JSON.parse(require('fs').readFileSync('firebase.json'))" && echo "OK!!" ;;
-    3) d=".backups/$(date +%Y%m%d_%H%M%S)"; mkdir -p "$d" && cp -r public/* "$d/" && echo "Backup: $d" ;;
+    3) d=".backups/$(date +%Y%m%d_%H%M%S)"; mkdir -p "$d" && cp -r public/* "$d/" && echo "Backup: $d" && ls -dt .backups/* 2>/dev/null | tail -n +11 | xargs -r rm -rf ;;
     4) ls -1 .backups; read -p "Folder name: " f; [ -d ".backups/$f" ] && rm -rf public/* && cp -r ".backups/$f/"* public/ && echo "Restored!" ;;
-    5) d=".backups/$(date +%Y%m%d_%H%M%S)"; mkdir -p "$d" && cp -r public/* "$d/" && ./deploy.sh ;;
+    5) d=".backups/$(date +%Y%m%d_%H%M%S)"; mkdir -p "$d" && cp -r public/* "$d/" && ls -dt .backups/* 2>/dev/null | tail -n +11 | xargs -r rm -rf && ./deploy.sh ;;
     6) exit 0 ;;
     *) echo "Invalid" ;;
   esac
