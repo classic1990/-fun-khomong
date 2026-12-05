@@ -650,7 +650,7 @@ function fillTripForm(t) {
 }
 
 function resetTripForm() {
-  const today = getTodayThai();
+  const today = getTodayInputDate();
   const ordered = trips.length ? sortTripsByDateAndNo(trips) : [];
   const last = ordered.length > 0 ? ordered[ordered.length - 1] : null;
   document.getElementById('fDate').value = today;
@@ -857,7 +857,7 @@ function openScanModal() {
 }
 
 function resetScanFields() {
-  const today = getTodayThai();
+  const today = getTodayInputDate();
   const orderedTrips = trips.length ? sortTripsByDateAndNo(trips) : [];
   const last = orderedTrips.length ? orderedTrips[orderedTrips.length - 1] : null;
   const set = (id, value) => {
@@ -969,11 +969,11 @@ async function analyzeTicketImage(dataUrl) {
       setOcrProgress(30, 'กำลังแปลงหน้า PDF เป็นรูปภาพ...');
       imgData = await withTimeout(pdfFirstPageToImage(dataUrl), 25000, 'แปลง PDF ไม่สำเร็จ');
     }
-    if (!isPdfInput && typeof optimizeTicketImage === 'function') {
+    if (!isPdfInput) {
       try {
-        imgData = await withTimeout(optimizeTicketImage(dataUrl, 720), 5000, 'ย่อรูปช้าเกินไป');
-      } catch (_) {
-        imgData = dataUrl;
+        imgData = await withTimeout(optimizeTicketImage(dataUrl, 1600), 8000, 'ย่อรูปช้าเกินไป');
+      } catch (optErr) {
+        throw new Error('ไม่สามารถประมวลผลไฟล์รูปภาพได้ — โปรดแปลงเป็น JPG/PNG ก่อน (เช่น HEIC จาก iPhone)');
       }
     }
     if (ctrl.cancelled) return;
@@ -1019,7 +1019,7 @@ async function analyzeTicketImage(dataUrl) {
   } catch (err) {
     setOcrProgress(0, '', false);
     if (typeof showToast === 'function') {
-      showToast('อ่านภาพไม่สำเร็จหรือใช้เวลานาน กรุณาลองใหม่หรือกรอกเอง');
+      showToast((err && err.message) || 'อ่านภาพไม่สำเร็จหรือใช้เวลานาน กรุณาลองใหม่หรือกรอกเอง');
     }
   } finally {
     if (activeOcrTimer) {
@@ -1692,6 +1692,14 @@ function getNowHHMM() {
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
+// รูปแบบวันที่สำหรับ input ฟอร์ม — ใช้ ค.ศ. DD/MM/YYYY ให้ตรงกับ format ที่ normalizeTripsArrayInPlace จัดเก็บ
+function getTodayInputDate() {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}/${d.getFullYear()}`;
+}
+
 function extractLastSixDocNo(raw) {
   const str = String(raw ?? '').trim();
   const digits = str.replace(/\D/g, '');
@@ -1742,6 +1750,32 @@ function ensureTesseractLoaded() {
     s.onload = () => resolve(window.Tesseract);
     s.onerror = () => reject(new Error('OCR Load Failed'));
     document.head.appendChild(s);
+  });
+}
+
+async function optimizeTicketImage(dataUrl, maxDim = 1600) {
+  return await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        const scale = Math.min(1, maxDim / Math.max(width, height));
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      } catch (e) {
+        reject(e);
+      }
+    };
+    img.onerror = () => reject(new Error('decode failed'));
+    img.src = dataUrl;
   });
 }
 
@@ -1891,7 +1925,7 @@ function handleDocNoPaste(e, el) {
 
 function runSampleTicket() {
   const sample = {
-    date: typeof getTodayThai === "function" ? getTodayThai() : "",
+    date: typeof getTodayInputDate === "function" ? getTodayInputDate() : (typeof getTodayThai === "function" ? getTodayThai() : ""),
     ticketNo: "082016",
     destination: "บ.คอนกรีตมิกซ์ จุดทดสอบ",
     leaveTime: typeof getNowHHMM === "function" ? getNowHHMM() : "",
