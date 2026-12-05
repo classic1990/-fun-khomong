@@ -1415,31 +1415,6 @@ function parseCsvDateKey(dStr) {
   return 99999999;
 }
 
-function exportCSV() {
-  const headers = ['ว/ด/ป','เที่ยว','ต้นทาง','หน่วยงาน','เลขบิล','เวลาออก','ไมล์ออก','เวลาถึง','ไมล์ถึง','ระยะทาง','เริ่มหมุน','เสร็จ','เวลากลับ','ไมล์กลับ','คิว'];
-  const sortedForCsv = [...trips].sort((a, b) => {
-    const ka = parseCsvDateKey(a && a.date);
-    const kb = parseCsvDateKey(b && b.date);
-    if (ka !== kb) return ka - kb;
-    const ta = parseInt((a && a.tripNo) || 0, 10) || 0;
-    const tb = parseInt((b && b.tripNo) || 0, 10) || 0;
-    if (ta !== tb) return ta - tb;
-    return String((a && a.leaveTime) || "").localeCompare(String((b && b.leaveTime) || ""));
-  });
-  const rows = sortedForCsv.map(t => [
-    t.date, t.tripNo, t.origin, t.destination, t.ticketNo,
-    t.leaveTime, t.leaveOdo, t.arriveTime, t.arriveOdo, t.loadedDist,
-    t.pourStart, t.pourEnd, t.returnTime, t.returnOdo, t.cubes
-  ].map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(','));
-  
-  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `mixer_log_${getTodayThai().replace(/\//g,'-')}.csv`;
-  a.click();
-}
-
 function exportExcel() {
   if (!trips || trips.length === 0) {
     showToast('ไม่มีข้อมูลสำหรับดาวน์โหลด');
@@ -1706,27 +1681,6 @@ function extractLastSixDocNo(raw) {
   return digits.length >= 6 ? digits.slice(-6) : digits;
 }
 
-function sanitizeCleanText(v) {
-  return String(v || '').replace(/\s+/g, ' ').trim();
-}
-
-function sortTripsByDateAndNo(arr) {
-  return [...arr].sort((a, b) => {
-    const da = parseThaiDateSortKey(a.date);
-    const db = parseThaiDateSortKey(b.date);
-    if (da !== db) return da - db;
-    return (parseInt(a.tripNo) || 0) - (parseInt(b.tripNo) || 0);
-  });
-}
-
-function parseThaiDateSortKey(dateStr) {
-  const m = String(dateStr || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
-  if (!m) return 99999999;
-  let y = parseInt(m[3]);
-  if (y < 100) y += 2500;
-  return y * 10000 + parseInt(m[2]) * 100 + parseInt(m[1]);
-}
-
 function getNextTripNoForDate(dateStr) {
   const sameDay = trips.filter(t => t.date === dateStr);
   if (sameDay.length === 0) return 1;
@@ -1962,61 +1916,7 @@ function cleanSlipValue(v) {
   return String(v || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function extractPlantFromRaw(rawText = '', fallback = '') {
-  const m = String(rawText || '').match(/Plant\s*[:\-]?\s*([^\n]+)/i);
-  return cleanSlipValue((m ? m[1] : fallback) || '');
-}
-
-function extractBuyerFromText(rawText = '') {
-  const m = String(rawText || '').match(/(?:Site|หน่วยงาน|ลูกค้า|โครงการ|นามผู้ซื้อ|Customer Name)\s*[:\-]?\s*([^\n]+)/i);
-  return m ? cleanSlipValue(m[1]) : '';
-}
-
-function extractCombinedBuyerAndProject(rawText = '', fallback = '') {
-  const cleanFb = cleanSlipValue(fallback);
-  if (cleanFb) return cleanFb;
-  return extractBuyerFromText(rawText);
-}
-
-
 // __DUYDODEE_ENHANCEMENTS_V1__
-// 1) เรียงลำดับวันที่จาก 1 -> 31
-function parseThaiDateToSortableNum(dateStr) {
-  if (!dateStr) return 99999999;
-  const s = String(dateStr).trim();
-  // รองรับ DD/MM/YYYY หรือ D/M/YYYY
-  let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
-  if (m) {
-    let day = parseInt(m[1], 10);
-    let month = parseInt(m[2], 10);
-    let year = parseInt(m[3], 10);
-    if (year > 2400) year -= 543;
-    return year * 10000 + month * 100 + day;
-  }
-  // รองรับ YYYY-MM-DD
-  m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
-  if (m) {
-    let year = parseInt(m[1], 10);
-    let month = parseInt(m[2], 10);
-    let day = parseInt(m[3], 10);
-    if (year > 2400) year -= 543;
-    return year * 10000 + month * 100 + day;
-  }
-  return 99999999;
-}
-
-function sortTripsAscByDay(list) {
-  if (!Array.isArray(list)) return list;
-  return list.sort((a, b) => {
-    const da = parseThaiDateToSortableNum(a && a.date);
-    const db = parseThaiDateToSortableNum(b && b.date);
-    if (da !== db) return da - db; // เรียงวันที่ 1 -> 31
-    const ta = parseInt((a && a.tripNo) || 0, 10) || 0;
-    const tb = parseInt((b && b.tripNo) || 0, 10) || 0;
-    return ta - tb;
-  });
-}
-
 // 2) ตรวจสอบเลขตั๋วซ้ำ
 function findDuplicateTicketTrip(ticketNo, ignoreId = null) {
   const clean = String(ticketNo || "").trim().toLowerCase();
@@ -2309,7 +2209,6 @@ setTimeout(() => {
   // ทับฟังก์ชันแปลงวันที่เดิมทุกตัวให้ชี้มาที่ตัวกลางตัวเดียวกัน
   window.parseThaiDateToSortableNum = window.getUnifiedDateSortKey;
   window.parseThaiDateSortKey = window.getUnifiedDateSortKey;
-  window.normalizeDateToAdKey = window.getUnifiedDateSortKey;
 
   // 3) ตัวเรียงลำดับเที่ยวมาตรฐานเดียวทั้งระบบ: วันที่ (เก่า->ใหม่) -> ลำดับเที่ยว (1,2,3...) -> เวลาออก
   window.sortTripsUnified = function(arr) {
@@ -2392,15 +2291,6 @@ setTimeout(() => {
       return origRenderTrips.apply(this, arguments);
     };
     window.renderTrips.__unifiedWrapped = true;
-  }
-
-  if (typeof window.exportCSV === "function" && !window.exportCSV.__unifiedWrapped) {
-    var origExportCsv = window.exportCSV;
-    window.exportCSV = function() {
-      normalizeTripsArrayInPlace();
-      return origExportCsv.apply(this, arguments);
-    };
-    window.exportCSV.__unifiedWrapped = true;
   }
 
   // จัดระเบียบทันทีเมื่อโหลดสคริปต์
@@ -2533,15 +2423,6 @@ setTimeout(() => {
     window.saveTrips.__hygieneWrapped = true;
   }
 
-  if (typeof window.exportCSV === "function" && !window.exportCSV.__hygieneWrapped) {
-    var origCsv = window.exportCSV;
-    window.exportCSV = function() {
-      applyHygieneToGlobalTrips();
-      return origCsv.apply(this, arguments);
-    };
-    window.exportCSV.__hygieneWrapped = true;
-  }
-
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function() {
       applyHygieneToGlobalTrips();
@@ -2551,91 +2432,6 @@ setTimeout(() => {
     applyHygieneToGlobalTrips();
   }
 })();
-
-
-// __DEDUP_LOCALSTORAGE_TRIPS_V1__
-(function() {
-  function normTicket(v) {
-    return String(v || "").replace(/[^0-9A-Za-z]/g, "").trim().toLowerCase();
-  }
-
-  function timeToMins(t) {
-    var m = String(t || "").trim().match(/^(\d{1,2})[:.](\d{2})$/);
-    return m ? (parseInt(m[1], 10) * 60 + parseInt(m[2], 10)) : 999999;
-  }
-
-  window.dedupAndSequenceLocalStorageTrips = function() {
-    var totalRemoved = 0;
-    var latestList = null;
-
-    for (var i = 0; i < localStorage.length; i++) {
-      var key = localStorage.key(i);
-      if (!key) continue;
-      try {
-        var raw = localStorage.getItem(key);
-        var parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed) || !parsed.some(function(x) {
-          return x && ("ticketNo" in x || "docNo" in x || "tripNo" in x);
-        })) continue;
-
-        var seen = new Set();
-        var deduped = [];
-        for (var j = 0; j < parsed.length; j++) {
-          var item = parsed[j];
-          if (!item || typeof item !== "object") continue;
-          var copy = Object.assign({}, item);
-          if (copy.date && typeof window.formatUnifiedDate === "function") {
-            copy.date = window.formatUnifiedDate(copy.date);
-          }
-          var code = normTicket(copy.ticketNo || copy.docNo);
-          if (code && code.length >= 4) {
-            if (seen.has(code)) {
-              totalRemoved++;
-              continue;
-            }
-            seen.add(code);
-          }
-          deduped.push(copy);
-        }
-
-        deduped.sort(function(a, b) {
-          var ka = (typeof window.getUnifiedDateSortKey === "function") ? window.getUnifiedDateSortKey(a.date) : 99999999;
-          var kb = (typeof window.getUnifiedDateSortKey === "function") ? window.getUnifiedDateSortKey(b.date) : 99999999;
-          if (ka !== kb) return ka - kb;
-          var ma = timeToMins(a.leaveTime);
-          var mb = timeToMins(b.leaveTime);
-          if (ma !== mb) return ma - mb;
-          return (parseInt(a.tripNo, 10) || 0) - (parseInt(b.tripNo, 10) || 0);
-        });
-
-        var dayCount = {};
-        for (var k = 0; k < deduped.length; k++) {
-          var dk = deduped[k].date || "";
-          dayCount[dk] = (dayCount[dk] || 0) + 1;
-          deduped[k].tripNo = String(dayCount[dk]);
-        }
-
-        localStorage.setItem(key, JSON.stringify(deduped));
-        latestList = deduped;
-      } catch (e) {}
-    }
-
-    if (latestList) {
-      if (typeof trips !== "undefined" && Array.isArray(trips)) {
-        trips.length = 0;
-        for (var x = 0; x < latestList.length; x++) trips.push(latestList[x]);
-      }
-      window.trips = latestList;
-    }
-
-    if (typeof window.renderTrips === "function") window.renderTrips();
-    if (typeof window.showToast === "function") {
-      window.showToast("ล้างเลขที่เอกสารซ้ำแล้ว " + totalRemoved + " รายการ และเรียงเที่ยวใหม่เรียบร้อย");
-    }
-    return { removed: totalRemoved, count: latestList ? latestList.length : 0 };
-  };
-})();
-
 
 // __TRIP_MODAL_ENHANCE_V1__
 (function() {
@@ -2853,71 +2649,11 @@ setTimeout(() => {
     return String(v || "").replace(/[^0-9A-Za-z]/g, "").trim().toLowerCase();
   }
 
-  function parseDateDDMMYYYY(dStr) {
-    var parts = String(dStr || "").trim().split("/");
-    if (parts.length !== 3) return 99999999;
-    var dd = parseInt(parts[0], 10);
-    var mm = parseInt(parts[1], 10);
-    var yyyy = parseInt(parts[2], 10);
-    if (!dd || !mm || !yyyy) return 99999999;
-    return yyyy * 10000 + mm * 100 + dd;
-  }
-
-  function parseTimeMinutes(tStr) {
-    var m = String(tStr || "").trim().match(/^(\d{1,2})[:.](\d{2})/);
-    if (!m) return 999999;
-    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-  }
-
   function getTripsArray() {
     if (typeof trips !== "undefined" && Array.isArray(trips)) return trips;
     if (Array.isArray(window.trips)) return window.trips;
     return [];
   }
-
-  function setTripsArray(nextList) {
-    if (typeof trips !== "undefined" && Array.isArray(trips)) {
-      trips.length = 0;
-      for (var i = 0; i < nextList.length; i++) trips.push(nextList[i]);
-    }
-    window.trips = nextList;
-    try {
-      var keyName = (typeof KEY_TRIPS !== "undefined" && KEY_TRIPS) ? KEY_TRIPS : "mixer_trips_v2";
-      localStorage.setItem(keyName, JSON.stringify(nextList));
-    } catch (e) {}
-  }
-
-  // เรียงลำดับตามวัน -> เวลาออก และรันเลขเที่ยว 1, 2, 3... ต่อวันใหม่
-  window.resequenceDailyTrips = function(shouldSave) {
-    try {
-      var list = getTripsArray().slice();
-      list.sort(function(a, b) {
-        var da = parseDateDDMMYYYY(a && (a.date || a["ว/ด/ป"]));
-        var db = parseDateDDMMYYYY(b && (b.date || b["ว/ด/ป"]));
-        if (da !== db) return da - db;
-        var ta = parseTimeMinutes(a && (a.timeOut || a.time || a["เวลาออก"]));
-        var tb = parseTimeMinutes(b && (b.timeOut || b.time || b["เวลาออก"]));
-        if (ta !== tb) return ta - tb;
-        return 0;
-      });
-
-      var dayCounter = {};
-      for (var i = 0; i < list.length; i++) {
-        var item = list[i];
-        if (!item) continue;
-        var dk = String(item.date || item["ว/ด/ป"] || "").trim();
-        dayCounter[dk] = (dayCounter[dk] || 0) + 1;
-        item.tripNo = dayCounter[dk];
-      }
-
-      if (shouldSave) {
-        setTripsArray(list);
-      }
-      return list;
-    } catch (e) {
-      return getTripsArray();
-    }
-  };
 
   // ค้นหาเลขที่เอกสารซ้ำทั้งหมด
   window.findDuplicateTickets = function() {
