@@ -867,6 +867,8 @@ function resetScanFields() {
 
   set('sDate', today);
   set('sTripNo', getNextTripNoForDate(today));
+  const sTripNoEl = document.getElementById('sTripNo');
+  if (sTripNoEl) sTripNoEl.dataset.userEdited = '0';
   set('sTicketNo', '');
   set('sOrigin', LOCKED_ORIGIN_NAME);
   set('sDestination', '');
@@ -2500,9 +2502,7 @@ setTimeout(() => {
   function validateTicketInModal() {
     var inp = document.getElementById("sTicketNo");
     if (!inp) return true;
-    var editIdEl = document.getElementById("sEditId") || document.getElementById("tripEditId");
-    var excludeId = editIdEl ? editIdEl.value : "";
-    var dup = findDuplicateTicket(inp.value, excludeId);
+    var dup = findDuplicateTicket(inp.value, "");
     var warn = ensureTicketWarningEl(inp);
 
     if (dup) {
@@ -2529,41 +2529,13 @@ setTimeout(() => {
     }
   }
 
-  function cleanPlaceholderPlantInModal() {
-    var plantEl = document.getElementById("sPlant");
-    if (!plantEl) return;
-    if (String(plantEl.value || "").trim().toLowerCase() === "plant") {
-      plantEl.value = "";
-    }
-  }
-
   function syncTripNoFromDate(forceUpdate) {
     var dateEl = document.getElementById("sDate");
     var tripEl = document.getElementById("sTripNo");
     if (!dateEl || !tripEl) return;
     if (!forceUpdate && tripEl.dataset.userEdited === "1") return;
-    var editIdEl = document.getElementById("sEditId") || document.getElementById("tripEditId");
-    var excludeId = editIdEl ? editIdEl.value : "";
-    var nextNo = computeNextTripNo(dateEl.value, excludeId);
+    var nextNo = computeNextTripNo(dateEl.value, "");
     tripEl.value = String(nextNo);
-  }
-
-  function recalcModalMetrics() {
-    var odoOutEl = document.getElementById("sOdoOut");
-    var odoArriveEl = document.getElementById("sOdoArrive");
-    var heavyDistEl = document.getElementById("sHeavyDistance");
-    if (odoOutEl && odoArriveEl && heavyDistEl) {
-      var a = parseFloat(odoOutEl.value);
-      var b = parseFloat(odoArriveEl.value);
-      if (!isNaN(a) && !isNaN(b) && b >= a) {
-        heavyDistEl.value = String(Math.round((b - a) * 10) / 10);
-      }
-    }
-  }
-
-  function nowHHMM() {
-    var now = new Date();
-    return String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
   }
 
   document.addEventListener("input", function(ev) {
@@ -2573,8 +2545,6 @@ setTimeout(() => {
       t.dataset.userEdited = "1";
     } else if (t.id === "sTicketNo") {
       validateTicketInModal();
-    } else if (t.id === "sOdoOut" || t.id === "sOdoArrive") {
-      recalcModalMetrics();
     }
   }, true);
 
@@ -2588,54 +2558,8 @@ setTimeout(() => {
       syncTripNoFromDate(false);
     } else if (t.id === "sTicketNo") {
       validateTicketInModal();
-    } else if (t.id === "sPlant") {
-      if (String(t.value || "").trim().toLowerCase() === "plant") t.value = "";
     }
   }, true);
-
-  document.addEventListener("click", function(ev) {
-    var btn = ev.target && ev.target.closest ? ev.target.closest("button") : null;
-    if (!btn) return;
-    var modal = btn.closest ? btn.closest("#tripModal") : null;
-    if (!modal) return;
-    var label = (btn.textContent || "").trim();
-
-    if (label === "ตอนนี้") {
-      var leaveEl = document.getElementById("sLeaveTime");
-      var arriveEl = document.getElementById("sArriveTime");
-      if (leaveEl && !leaveEl.value) leaveEl.value = nowHHMM();
-      else if (arriveEl && !arriveEl.value) arriveEl.value = nowHHMM();
-      recalcModalMetrics();
-    } else if (label === "เริ่ม") {
-      var ms = document.getElementById("sMixStart");
-      if (ms && !ms.value) ms.value = nowHHMM();
-    } else if (label === "เสร็จ") {
-      var me = document.getElementById("sMixEnd");
-      if (me && !me.value) me.value = nowHHMM();
-    } else if (label === "กลับ") {
-      var rt = document.getElementById("sReturnTime");
-      if (rt && !rt.value) rt.value = nowHHMM();
-    }
-  }, true);
-
-  // Hook ตอนเปิด #tripModal ถ้ามีฟังก์ชันเปิด modal ในระบบ
-  ["openTripModal", "showTripModal", "openAddTripModal"].forEach(function(fnName) {
-    if (typeof window[fnName] === "function" && !window[fnName].__tripModalEnhanced) {
-      var origFn = window[fnName];
-      window[fnName] = function() {
-        var res = origFn.apply(this, arguments);
-        setTimeout(function() {
-          var tripEl = document.getElementById("sTripNo");
-          if (tripEl) tripEl.dataset.userEdited = "0";
-          cleanPlaceholderPlantInModal();
-          syncTripNoFromDate(false);
-          validateTicketInModal();
-        }, 30);
-        return res;
-      };
-      window[fnName].__tripModalEnhanced = true;
-    }
-  });
 })();
 
 
