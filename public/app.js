@@ -281,12 +281,11 @@ function jsId(v) {
 const KEY_DARK_MODE = 'mixer_dark_mode_v2';
 
 function loadDarkMode() {
-  const isDark = localStorage.getItem(KEY_DARK_MODE) === 'true';
-  if (isDark) {
-    document.body.classList.add('dark-mode');
-    const icon = document.getElementById('darkModeIcon');
-    if (icon) icon.textContent = '☀️';
-  }
+  // Modern Dark Navy เป็นธีมหลัก — เก็บค่า 'false' ใน localStorage เฉพาะเมื่อผู้ใช้สลับกลับ light mode
+  const isDark = localStorage.getItem(KEY_DARK_MODE) !== 'false';
+  document.body.classList.toggle('dark-mode', isDark);
+  const icon = document.getElementById('darkModeIcon');
+  if (icon) icon.textContent = isDark ? '☀️' : '🌙';
 }
 
 function toggleDarkMode() {

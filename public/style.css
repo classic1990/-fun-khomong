@@ -240,16 +240,17 @@ header {
    DARK MODE & SKELETON LOADER (Enterprise)
    ========================================== */
 body.dark-mode {
-  --pro-bg: #090d16;
-  --pro-surface: #111827;
-  --pro-ink: #f3f4f6;
-  --pro-muted: #9ca3af;
-  --pro-border: #374151;
+  --pro-bg: #060c18;
+  --pro-surface: #0d1a2e;
+  --pro-ink: #e8eef7;
+  --pro-muted: #8ea3bf;
+  --pro-accent: #3b82f6;
+  --pro-border: #1e3a5c;
   background:
-    radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.12), transparent 45%),
-    radial-gradient(circle at 88% 5%, rgba(217, 119, 6, 0.1), transparent 40%),
-    #090d16 !important;
-  color: #f3f4f6 !important;
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37, 99, 235, 0.22), transparent 60%),
+    radial-gradient(circle at 85% 15%, rgba(6, 182, 212, 0.08), transparent 40%),
+    linear-gradient(180deg, #081120 0%, #060c18 45%, #050a14 100%) !important;
+  color: #e8eef7 !important;
 }
 
 body.dark-mode header {
@@ -550,6 +551,158 @@ header.bg-gradient-to-r {
 #btnViewTable.bg-blue-600,
 #btnViewCards.bg-blue-600 {
   box-shadow: 0 4px 14px -4px rgba(79, 70, 229, 0.55) !important;
+}
+
+/* ==========================================
+   MODERN DARK NAVY — ธีมหลัก (v3)
+   ========================================== */
+
+/* --- พื้นผิวการ์ด: glass navy ลึก + ขอบแสงบาง --- */
+body.dark-mode .bg-white {
+  background: linear-gradient(165deg, rgba(19, 34, 58, 0.92) 0%, rgba(11, 23, 42, 0.94) 100%) !important;
+  border-color: rgba(96, 140, 200, 0.16) !important;
+  box-shadow: 0 14px 34px -14px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(96, 140, 200, 0.05) inset !important;
+  color: #e8eef7 !important;
+}
+
+body.dark-mode div[class*="rounded-3xl"],
+body.dark-mode div[class*="rounded-2xl"] {
+  border-color: rgba(96, 140, 200, 0.14) !important;
+}
+
+/* --- การ์ดซ้อนกัน (section ในหน้า) ให้ลอยขึ้นจากพื้นหลัง --- */
+body.dark-mode main section.bg-white {
+  background: linear-gradient(170deg, rgba(21, 37, 64, 0.85), rgba(10, 20, 38, 0.9)) !important;
+}
+
+/* --- Input / Select: navy inset + focus ring เรืองแสง --- */
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+  background-color: rgba(9, 19, 36, 0.85) !important;
+  color: #e8eef7 !important;
+  border-color: rgba(96, 140, 200, 0.22) !important;
+}
+body.dark-mode input:hover,
+body.dark-mode select:hover,
+body.dark-mode textarea:hover {
+  border-color: rgba(96, 165, 250, 0.45) !important;
+  background-color: rgba(13, 26, 48, 0.95) !important;
+}
+body.dark-mode input:focus,
+body.dark-mode select:focus,
+body.dark-mode textarea:focus {
+  border-color: #3b82f6 !important;
+  background-color: rgba(13, 26, 48, 1) !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22), 0 0 18px -4px rgba(59, 130, 246, 0.35) !important;
+}
+
+/* --- ตาราง: header navy gradient + แถวสลับสีจาง --- */
+body.dark-mode .sheet-table {
+  border-color: rgba(96, 140, 200, 0.14);
+}
+body.dark-mode .sheet-table th,
+body.dark-mode .sheet-table td {
+  border-color: rgba(96, 140, 200, 0.13) !important;
+  color: #dbe6f5;
+}
+body.dark-mode .sheet-table thead th {
+  background: linear-gradient(180deg, #12294d 0%, #0a1830 100%) !important;
+  color: #dbeafe !important;
+  border-bottom: 1px solid rgba(96, 165, 250, 0.28) !important;
+  text-shadow: 0 1px 3px rgba(2, 8, 20, 0.6);
+}
+body.dark-mode .sheet-table tbody tr:nth-child(even):not(:last-child) {
+  background-color: rgba(15, 28, 52, 0.5) !important;
+}
+body.dark-mode .sheet-table tbody tr:hover td {
+  background-color: rgba(29, 58, 110, 0.5) !important;
+  color: #bfdbfe !important;
+}
+body.dark-mode .sheet-table tbody tr td[colspan="16"] {
+  background: linear-gradient(90deg, rgba(30, 64, 120, 0.55) 0%, rgba(15, 28, 52, 0.7) 65%, rgba(120, 90, 20, 0.35) 100%) !important;
+  border-top: 2px solid rgba(96, 140, 200, 0.3) !important;
+  border-bottom: 2px solid rgba(96, 140, 200, 0.3) !important;
+  color: #e8eef7 !important;
+}
+
+/* --- กลุ่มสีข้อมูลในตาราง (คอลัมน์เวลา/ไมล์) ให้เข้มขึ้น --- */
+body.dark-mode td[class*="bg-sky-50"],
+body.dark-mode td[class*="bg-sky-50/40"] { background-color: rgba(14, 116, 180, 0.14) !important; }
+body.dark-mode td[class*="bg-amber-50"],
+body.dark-mode td[class*="bg-amber-50/40"] { background-color: rgba(180, 110, 20, 0.14) !important; }
+body.dark-mode td[class*="bg-orange-50"],
+body.dark-mode td[class*="bg-orange-50/40"] { background-color: rgba(200, 90, 20, 0.15) !important; }
+body.dark-mode td[class*="bg-emerald-50"],
+body.dark-mode td[class*="bg-emerald-50/40"] { background-color: rgba(10, 140, 90, 0.15) !important; }
+
+/* --- ฟอร์ม modal: header ทึบ navy --- */
+body.dark-mode [id$="Modal"] > div > div.bg-slate-900,
+body.dark-mode .bg-slate-900 {
+  background: linear-gradient(135deg, #0e1e3a 0%, #081226 100%) !important;
+}
+
+/* --- Toast --- */
+body.dark-mode #toastBox {
+  background: linear-gradient(135deg, #0e1e3a, #081226) !important;
+  border-color: rgba(96, 165, 250, 0.35) !important;
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 0 24px -8px rgba(59, 130, 246, 0.35) !important;
+}
+
+/* --- Scrollbar --- */
+body.dark-mode ::-webkit-scrollbar-track {
+  background: rgba(10, 20, 38, 0.8);
+}
+body.dark-mode ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #1e3a5c, #16324f);
+}
+body.dark-mode ::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #2a4d7d, #1e3a5c);
+}
+
+/* --- Selection --- */
+body.dark-mode ::selection {
+  background: rgba(59, 130, 246, 0.4);
+  color: #fff;
+}
+
+/* --- KPI accent numbers เรืองแสงเล็กน้อย --- */
+body.dark-mode .text-blue-700,
+body.dark-mode .text-blue-600 { color: #7dd3fc !important; }
+body.dark-mode .text-amber-600,
+body.dark-mode .text-amber-700 { color: #fbbf24 !important; }
+body.dark-mode .text-emerald-700,
+body.dark-mode .text-emerald-600,
+body.dark-mode .text-emerald-800 { color: #34d399 !important; }
+
+/* --- การ์ดว่าง/empty state --- */
+body.dark-mode .text-slate-400 { color: #64748b !important; }
+
+/* --- เส้นคั่นวันที่ในตารางให้เด่น --- */
+body.dark-mode .sheet-table tbody tr.bg-slate-100\/95,
+body.dark-mode .sheet-table tbody tr[class*="bg-slate-100"] {
+  background: linear-gradient(90deg, rgba(30, 64, 120, 0.65), rgba(15, 28, 52, 0.75)) !important;
+}
+body.dark-mode .sheet-table tbody tr.bg-slate-100\/95 td,
+body.dark-mode .sheet-table tbody tr[class*="bg-slate-100"] td {
+  color: #dbeafe !important;
+}
+
+/* --- ปุ่มขาวล้วน (เช่น ปุ่มยกเลิก/สลับ view idle) ให้เป็น ghost --- */
+body.dark-mode .bg-white.hover\:bg-slate-100,
+body.dark-mode button.bg-white {
+  background-color: rgba(30, 48, 80, 0.6) !important;
+  color: #dbe6f5 !important;
+  border: 1px solid rgba(96, 140, 200, 0.22) !important;
+}
+
+/* --- ปุ่มสลับมุมมองที่ active → accent ชัดเจน --- */
+body.dark-mode #btnViewTable.bg-white,
+body.dark-mode #btnViewCards.bg-white {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(99, 102, 241, 0.9)) !important;
+  color: #ffffff !important;
+  border-color: rgba(147, 197, 253, 0.4) !important;
+  box-shadow: 0 4px 16px -4px rgba(59, 130, 246, 0.55) !important;
 }
 
 
