@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://classic-e8ab7.web.app/sitemap.xml
