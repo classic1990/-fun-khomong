@@ -389,31 +389,52 @@ function saveTrips() {
   localStorage.setItem(KEY_TRIPS, JSON.stringify(trips));
 }
 
+let confirmModalCallback = null;
+
+function askConfirm(title, msg, okLabel, cb) {
+  const titleEl = document.getElementById('confirmModalTitle');
+  const msgEl = document.getElementById('confirmModalMsg');
+  const okBtn = document.getElementById('confirmModalOkBtn');
+  if (titleEl) titleEl.textContent = title;
+  if (msgEl) msgEl.textContent = msg;
+  if (okBtn && okLabel) okBtn.textContent = okLabel;
+  confirmModalCallback = cb || null;
+  document.getElementById('confirmModal').classList.remove('hidden');
+  pushModalHistory('confirmModal');
+}
+
+function confirmModalOk() {
+  const cb = confirmModalCallback;
+  closeConfirmModal();
+  if (cb) cb();
+}
+
 function deleteTrip(id) {
   if (!checkOwner()) return;
-  if (confirm('คุณต้องการลบรายการนี้ใช่หรือไม่?')) {
+  askConfirm('ลบรายการเที่ยววิ่งนี้?', 'รายการนี้จะถูกลบออกจากเครื่องและไม่สามารถกู้คืนได้', 'ลบ', () => {
     trips = trips.filter(x => x.id !== id);
     saveTrips();
     renderTrips();
     showToast('ลบรายการแล้ว');
-  }
+  });
 }
 
 function confirmClearAll() {
   if (!checkOwner()) return;
-  document.getElementById('confirmModal').classList.remove('hidden');
+  askConfirm('ยืนยันการล้างข้อมูลทั้งหมด?', 'รายการเที่ยววิ่งทั้งหมดที่เก็บไว้ในเครื่องนี้จะถูกลบออก', 'ลบทั้งหมด', executeClearAll);
 }
 
 function executeClearAll() {
   trips = [];
   saveTrips();
   renderTrips();
-  document.getElementById('confirmModal').classList.add('hidden');
   showToast('ล้างรายการทั้งหมดแล้ว');
 }
 
 function closeConfirmModal() {
   document.getElementById('confirmModal').classList.add('hidden');
+  confirmModalCallback = null;
+  popModalHistoryIfNeeded();
 }
 
 // ==========================================
@@ -650,6 +671,7 @@ function closeTripModal() {
 }
 
 function updateTripRemark(id, val) {
+  if (!checkOwner()) return;
   const t = trips.find(x => x.id === id);
   if (t) {
     t.remark = val;
@@ -1586,6 +1608,7 @@ function validateImportTrips(list) {
 }
 
 function importTripsJSON(event) {
+  if (!checkOwner()) return;
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -1594,24 +1617,24 @@ function importTripsJSON(event) {
       const parsed = JSON.parse(e.target.result);
       const trips = Array.isArray(parsed) ? parsed : (parsed && parsed.trips);
       if (!Array.isArray(trips) || trips.length === 0) {
-        alert('รูปแบบไฟล์ JSON ไม่ถูกต้อง');
+        showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง');
         return;
       }
       const { cleaned, errors } = validateImportTrips(trips);
       if (errors.length) {
-        alert(`นำเข้าไม่สำเร็จ — พบ ${errors.length} รายการไม่ผ่านการตรวจสอบ\nข้อมูลเดิมไม่ถูกแตะต้อง\n\n` + errors.slice(0, 10).join('\n'));
+        showToast(`นำเข้าไม่สำเร็จ — พบ ${errors.length} รายการไม่ผ่านการตรวจสอบ (${errors[0]})`);
         return;
       }
-      if (confirm(`พบข้อมูลเที่ยววิ่งจำนวน ${cleaned.length} รายการ (ตรวจสอบแล้ว) ต้องการนำเข้าและแทนที่ข้อมูลเดิมใช่หรือไม่?`)) {
+      askConfirm('นำเข้าข้อมูล JSON', `พบข้อมูลเที่ยววิ่ง ${cleaned.length} รายการ (ตรวจสอบแล้ว) — จะแทนที่ข้อมูลเดิมทั้งหมด ดำเนินการต่อ?`, 'นำเข้า', () => {
         localStorage.setItem(KEY_TRIPS, JSON.stringify(cleaned));
         if (parsed && parsed.profile && typeof parsed.profile === 'object') {
           localStorage.setItem(KEY_PROFILE, JSON.stringify(parsed.profile));
         }
         showToast('นำเข้าข้อมูลสำเร็จแล้ว กำลังรีเฟรช...');
         setTimeout(() => location.reload(), 1000);
-      }
+      });
     } catch (err) {
-      alert('ไม่สามารถอ่านไฟล์ JSON ได้: ' + (err && err.message ? err.message : err));
+      showToast('ไม่สามารถอ่านไฟล์ JSON ได้: ' + (err && err.message ? err.message : err));
     }
   };
   reader.readAsText(file);
