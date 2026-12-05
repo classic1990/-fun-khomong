@@ -55,9 +55,33 @@ async function initApp() {
   loadProfile();
   loadSettings();
   loadTrips();
+  loadDarkMode();
   enforceLockedValues();
   updateRoleUI();
   renderTrips();
+  // หน้าจอมือถือแคบให้เริ่มที่มุมมองการ์ด (ผู้ใช้สลับกลับเป็นตารางได้ตลอด)
+  if (window.innerWidth < 640 && typeof setViewMode === 'function') {
+    setViewMode('cards');
+  }
+
+  // 1. Offline & Online Sync Queue Listener
+  window.addEventListener('online', () => {
+    showToast('📶 อินเทอร์เน็ตกลับมาแล้ว กำลังซิงค์ข้อมูลค้างส่ง...');
+    if (typeof syncAllPending === 'function') syncAllPending();
+  });
+  window.addEventListener('offline', () => {
+    showToast('📴 ออฟไลน์: บันทึกข้อมูลในเครื่องเรียบร้อย จะซิงค์เมื่อออนไลน์');
+  });
+
+  // 3. Weekly Backup Reminder
+  const lastReminder = parseInt(localStorage.getItem('mixer_last_backup_reminder') || '0', 10);
+  const now = Date.now();
+  if (!lastReminder || (now - lastReminder > 7 * 24 * 60 * 60 * 1000)) {
+    setTimeout(() => {
+      showToast('💡 แนะนำ: อย่าลืมสำรองข้อมูล JSON ประจำสัปดาห์เพื่อความปลอดภัย');
+      localStorage.setItem('mixer_last_backup_reminder', String(now));
+    }, 3500);
+  }
 
   // ไม่ใช้ค่า role จาก localStorage เป็นหลักฐานสิทธิ์
   try {
@@ -123,6 +147,21 @@ async function toggleRole() {
   }
 }
 
+function friendlyAuthError(err) {
+  const code = (err && err.code) || '';
+  const map = {
+    'auth/permission-denied-on-the-service': 'Firebase ปฏิเสธการให้บริการ — ตรวจสอบว่าเปิด Google Sign-In provider ใน Firebase Console และ API key ไม่ได้จำกัด referrer',
+    'auth/operation-not-allowed': 'ยังไม่ได้เปิดใช้งาน Google Sign-In ใน Firebase Console (Authentication > Sign-in method)',
+    'auth/unauthorized-domain': 'โดเมนนี้ยังไม่ได้รับอนุญาต — เพิ่มใน Firebase Console > Authentication > Settings > Authorized domains',
+    'auth/popup-blocked': 'เบราว์เซอร์บล็อก popup กรุณาอนุญาต popup แล้วลองใหม่',
+    'auth/network-request-failed': 'การเชื่อมต่อมีปัญหา กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่',
+    'auth/web-storage-unsupported': 'เบราว์เซอร์ปิดกั้นพื้นที่จัดเก็บ (storage) กรุณาอนุญาตแล้วลองใหม่',
+    'auth/internal-error': 'เกิดข้อผิดพลาดภายใน Firebase กรุณาลองใหม่อีกครั้ง'
+  };
+  if (map[code]) return map[code];
+  return (err && err.message) || 'เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่';
+}
+
 async function loginUser() {
   try {
     showToast('กำลังเชื่อมต่อ Google Sign-In...');
@@ -132,6 +171,14 @@ async function loginUser() {
       const result = await firebase.auth().signInWithPopup(provider);
       user = result.user;
     } catch (popupErr) {
+      const code = popupErr && popupErr.code;
+      // ผู้ใช้กดยกเลิก popup → ไม่ต้องแจ้ง error และไม่ต้อง redirect
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+        return;
+      }
+      // error ด้าน config/permission ไม่สามารถแก้ด้วย redirect → โยนออกให้แจ้งตรงๆ
+      const redirectable = !code || ['auth/popup-blocked', 'auth/network-request-failed', 'auth/internal-error', 'auth/web-storage-unsupported'].includes(code);
+      if (!redirectable) throw popupErr;
       console.warn("Popup blocked, switching to redirect.");
       showToast('กำลังเปลี่ยนไปใช้ระบบล็อกอินแบบเปลี่ยนหน้า...');
       await firebase.auth().signInWithRedirect(provider);
@@ -140,7 +187,7 @@ async function loginUser() {
     validateUser(user);
   } catch (err) {
     console.error("Login error:", err);
-    showToast(`Login Error: ${err.message}`);
+    showToast(friendlyAuthError(err));
   }
 }
 
@@ -188,11 +235,16 @@ function updateRoleUI() {
   if (roleText) roleText.textContent = isOwner ? 'โหมดเจ้าของ' : 'โหมดผู้ชม';
   if (viewerBanner) viewerBanner.classList.toggle('hidden', isOwner);
 
-  // Toggle Action Buttons
-  ['scanBtn', 'addTripBtn', 'syncAllBtn'].forEach(id => {
+  // Toggle Action Buttons & Backend Tools
+  ['scanBtn', 'addTripBtn', 'syncAllBtn', 'settingsBtn'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.style.display = isOwner ? 'flex' : 'none';
   });
+
+  const ownerGroup = document.getElementById('ownerActionsGroup');
+  if (ownerGroup) {
+    ownerGroup.style.display = isOwner ? 'contents' : 'none';
+  }
 }
 
 function checkOwner() {
@@ -220,19 +272,47 @@ function esc(v) {
   return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
+// id ที่ปลอดภัยสำหรับฝังใน HTML attribute/JS string — นอก whitelist ให้เป็นค่าว่าง
+function jsId(v) {
+  const s = String(v ?? '');
+  return /^[A-Za-z0-9_-]{1,64}$/.test(s) ? s : '';
+}
+
+const KEY_DARK_MODE = 'mixer_dark_mode_v2';
+
+function loadDarkMode() {
+  const isDark = localStorage.getItem(KEY_DARK_MODE) === 'true';
+  if (isDark) {
+    document.body.classList.add('dark-mode');
+    const icon = document.getElementById('darkModeIcon');
+    if (icon) icon.textContent = '☀️';
+  }
+}
+
+function toggleDarkMode() {
+  const isDark = document.body.classList.toggle('dark-mode');
+  localStorage.setItem(KEY_DARK_MODE, isDark);
+  const icon = document.getElementById('darkModeIcon');
+  if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+  showToast(isDark ? 'เปิดโหมดมืด (Dark Mode)' : 'เปิดโหมดสว่าง (Light Mode)');
+}
+
+const VIEW_MODE_ACTIVE = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition-all';
+const VIEW_MODE_IDLE = 'px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 transition-all';
+
 function setViewMode(mode) {
-  viewMode = mode;
-  const isTable = mode === 'table';
-  document.getElementById('tableView').classList.toggle('hidden', !isTable);
-  document.getElementById('cardsView').classList.toggle('hidden', isTable);
-  
+  viewMode = (mode === 'cards') ? 'cards' : 'table';
+  const isTable = viewMode === 'table';
+
+  const tableView = document.getElementById('tableView');
+  const cardsView = document.getElementById('cardsView');
+  if (tableView) tableView.classList.toggle('hidden', !isTable);
+  if (cardsView) cardsView.classList.toggle('hidden', isTable);
+
   const btnTable = document.getElementById('btnViewTable');
   const btnCards = document.getElementById('btnViewCards');
-  const activeCls = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition-all';
-  const inactiveCls = 'px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 transition-all';
-  
-  if (btnTable) btnTable.className = isTable ? activeCls : inactiveCls;
-  if (btnCards) btnCards.className = !isTable ? activeCls : inactiveCls;
+  if (btnTable) btnTable.className = isTable ? VIEW_MODE_ACTIVE : VIEW_MODE_IDLE;
+  if (btnCards) btnCards.className = isTable ? VIEW_MODE_IDLE : VIEW_MODE_ACTIVE;
 }
 
 // ==========================================
@@ -252,7 +332,7 @@ function popModalHistoryIfNeeded() {
 }
 
 window.addEventListener("popstate", () => {
-  const modalIds = ["tripModal", "scanModal", "settingsModal", "confirmModal"];
+  const modalIds = ["tripModal", "scanModal", "settingsModal", "confirmModal", "analyticsModal"];
   let closed = false;
   modalIds.forEach(id => {
     const el = document.getElementById(id);
@@ -365,8 +445,8 @@ function renderTrips() {
   const cardsContainer = document.getElementById('cardsView');
 
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="16" class="py-10 text-slate-400 font-semibold">ยังไม่มีรายการเที่ยววิ่ง</td></tr>`;
-    cardsContainer.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center text-slate-400 text-xs font-semibold border border-slate-200">ยังไม่มีรายการเที่ยววิ่ง</div>`;
+    tbody.innerHTML = `<tr><td colspan="16" class="py-12 text-center text-slate-400 font-semibold"><div class="flex flex-col items-center justify-center gap-2"><svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><span>ยังไม่มีรายการเที่ยววิ่งในระบบ</span></div></td></tr>`;
+    cardsContainer.innerHTML = `<div class="bg-white rounded-3xl p-10 text-center text-slate-400 text-xs font-semibold border border-slate-200 flex flex-col items-center justify-center gap-3"><div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-inner"><svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4zM3 7h11v10H3V7zm11 3h4l3 3v4h-7v-7z"/></svg></div><div class="text-sm font-bold text-slate-700">ยังไม่มีรายการเที่ยววิ่ง</div><p class="text-slate-400 font-normal">เริ่มต้นบันทึกเที่ยววิ่งแรกของคุณได้ด้วยปุ่ม "เพิ่มเที่ยววิ่งใหม่" หรือ "สแกนรูปบิล"</p></div>`;
     return;
   }
 
@@ -399,18 +479,15 @@ function renderTableView(list, dayStats, isOwner) {
           📅 วันที่ <span class="font-mono-num text-blue-900">${esc(dKey)}</span>
           <span class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] bg-blue-700 text-white font-bold">${st.count} เที่ยว</span>
           <span class="ml-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-900 border border-amber-300 font-bold">รวม ${Number.isInteger(st.cubes) ? st.cubes : st.cubes.toFixed(2)} คิว</span>
+          <span class="ml-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold">รวม ${st.dist.toFixed(1)} กม.</span>
         </td>
       </tr>`;
     }
 
-    const next = getNextStep(t) || (!isTripComplete(t) ? { field: 'arriveTime', label: 'ตรวจข้อมูล/ไมล์', cls: 'bg-amber-600 text-white' } : null);
-    const actions = isOwner ? `
-      <div class="flex items-center justify-center gap-1.5">
-        ${next ? `<button onclick="quickStamp('${t.id}','${next.field}')" class="${next.cls} px-2.5 py-1 rounded-xl text-[11px] font-bold shadow-xs transition-all">+ ${next.label}</button>` : '<span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl">✓ ครบ</span>'}
-        ${t.synced ? '<span class="text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 font-bold px-2 py-0.5 rounded-lg">✓ ส่งแล้ว</span>' : `<button onclick="syncSingle('${t.id}')" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-white px-2 py-1 rounded-lg font-bold transition-all">ส่ง Sheet</button>`}
-        <button onclick="openTripModal('${t.id}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all">แก้</button>
-        <button onclick="deleteTrip('${t.id}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1 rounded-xl text-[11px] font-bold transition-all">ลบ</button>
-      </div>` : '<span class="text-[11px] text-slate-400">ผู้ชม</span>';
+    const remarkCell = `<div class="flex items-center gap-1.5 min-w-[170px]">
+      <input type="text" value="${esc(t.remark || '')}" onchange="updateTripRemark('${jsId(t.id)}', this.value)" placeholder="" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-medium focus:bg-white focus:border-blue-600 focus:outline-none" ${isOwner ? '' : 'disabled'} />
+      ${isOwner ? `<button onclick="openTripModal('${jsId(t.id)}')" class="text-slate-500 hover:text-blue-600 p-1 text-xs font-bold shrink-0" title="แก้ไข">✏️</button><button onclick="deleteTrip('${jsId(t.id)}')" class="text-rose-500 hover:text-rose-700 p-1 text-xs font-bold shrink-0" title="ลบ">🗑️</button>` : ''}
+    </div>`;
 
     html += `<tr class="hover:bg-slate-50/80 transition-colors">
       <td class="px-3 py-2.5 font-mono-num">${esc(t.date)}</td>
@@ -418,17 +495,17 @@ function renderTableView(list, dayStats, isOwner) {
       <td class="px-3 py-2.5 font-semibold">${esc(t.origin)}</td>
       <td class="px-3.5 py-2.5 text-left font-semibold whitespace-normal min-w-[160px]">${esc(sanitizeThaiText(t.destination) || '-')}</td>
       <td class="px-3 py-2.5 font-mono-num font-bold text-slate-700">${esc(t.ticketNo || '-')}</td>
-      <td class="px-2.5 py-2.5 font-mono-num bg-sky-50/40 font-bold text-sky-900">${esc(t.leaveTime || '-')}</td>
+      <td class="px-2.5 py-2.5 font-mono-num bg-sky-50/40 font-bold text-sky-900 ${isOwner ? 'cursor-pointer hover:bg-sky-100' : ''}" ${isOwner ? `onclick="quickStamp('${jsId(t.id)}', 'leaveTime')"` : ''} title="คลิกเพื่อลงเวลาออก">${esc(t.leaveTime || '-')}</td>
       <td class="px-2.5 py-2.5 font-mono-num bg-sky-50/40">${esc(t.leaveOdo || '-')}</td>
-      <td class="px-2.5 py-2.5 font-mono-num bg-amber-50/40 font-bold text-amber-900">${esc(t.arriveTime || '-')}</td>
+      <td class="px-2.5 py-2.5 font-mono-num bg-amber-50/40 font-bold text-amber-900 ${isOwner ? 'cursor-pointer hover:bg-amber-100' : ''}" ${isOwner ? `onclick="quickStamp('${jsId(t.id)}', 'arriveTime')"` : ''} title="คลิกเพื่อลงเวลาถึงหน้างาน">${esc(t.arriveTime || '-')}</td>
       <td class="px-2.5 py-2.5 font-mono-num bg-amber-50/40">${esc(t.arriveOdo || '-')}</td>
       <td class="px-3 py-2.5 font-mono-num font-bold text-blue-700">${esc(t.loadedDist || '-')}</td>
-      <td class="px-2.5 py-2.5 font-mono-num bg-orange-50/40">${esc(t.pourStart || '-')}</td>
-      <td class="px-2.5 py-2.5 font-mono-num bg-orange-50/40">${esc(t.pourEnd || '-')}</td>
-      <td class="px-2.5 py-2.5 font-mono-num bg-emerald-50/40 font-bold text-emerald-900">${esc(t.returnTime || '-')}</td>
+      <td class="px-2.5 py-2.5 font-mono-num bg-orange-50/40 ${isOwner ? 'cursor-pointer hover:bg-orange-100' : ''}" ${isOwner ? `onclick="quickStamp('${jsId(t.id)}', 'pourStart')"` : ''} title="คลิกเพื่อลงเวลาเริ่มหมุน">${esc(t.pourStart || '-')}</td>
+      <td class="px-2.5 py-2.5 font-mono-num bg-orange-50/40 ${isOwner ? 'cursor-pointer hover:bg-orange-100' : ''}" ${isOwner ? `onclick="quickStamp('${jsId(t.id)}', 'pourEnd')"` : ''} title="คลิกเพื่อลงเวลาหมุนเสร็จ">${esc(t.pourEnd || '-')}</td>
+      <td class="px-2.5 py-2.5 font-mono-num bg-emerald-50/40 font-bold text-emerald-900 ${isOwner ? 'cursor-pointer hover:bg-emerald-100' : ''}" ${isOwner ? `onclick="quickStamp('${jsId(t.id)}', 'returnTime')"` : ''} title="คลิกเพื่อลงเวลากลับถึงแพล้นท์">${esc(t.returnTime || '-')}</td>
       <td class="px-2.5 py-2.5 font-mono-num bg-emerald-50/40">${esc(t.returnOdo || '-')}</td>
       <td class="px-3 py-2.5 font-mono-num font-bold text-amber-600">${esc(t.cubes || '-')}</td>
-      <td class="px-3.5 py-2.5">${actions}</td>
+      <td class="px-3.5 py-2.5">${remarkCell}</td>
     </tr>`;
   });
   tbody.innerHTML = html;
@@ -449,39 +526,58 @@ function renderCardsView(list, dayStats, isOwner) {
         <div class="flex items-center gap-1.5">
           <span class="bg-blue-600 px-2.5 py-0.5 rounded-full">${st.count} เที่ยว</span>
           <span class="bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded-full">${Number.isInteger(st.cubes) ? st.cubes : st.cubes.toFixed(2)} คิว</span>
+          <span class="bg-emerald-600 text-white px-2.5 py-0.5 rounded-full">${st.dist.toFixed(1)} กม.</span>
         </div>
       </div>`;
     }
 
     const next = getNextStep(t) || (!isTripComplete(t) ? { field: 'arriveTime', label: 'ตรวจข้อมูล/ไมล์', cls: 'bg-amber-600 text-white' } : null);
     const actions = isOwner ? `
-      <div class="flex items-center gap-2 pt-1">
-        ${next ? `<button onclick="quickStamp('${t.id}','${next.field}')" class="flex-1 ${next.cls} py-3 rounded-2xl font-bold text-xs shadow-sm transition-all">${next.label}</button>` : '<div class="flex-1 text-center text-xs font-bold text-emerald-700 bg-emerald-50 py-2.5 rounded-2xl">✓ ครบขั้นตอน</div>'}
-        <button onclick="syncSingle('${t.id}')" class="px-4 py-3 rounded-2xl text-xs font-bold shadow-sm transition-all ${t.synced ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-900 text-white'}">${t.synced ? '✓' : 'ส่ง Sheet'}</button>
+      <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+        ${next ? `<button onclick="quickStamp('${jsId(t.id)}','${next.field}')" class="flex-1 ${next.cls} py-2.5 rounded-xl font-bold text-xs shadow-sm transition-all">${next.label}</button>` : '<div class="flex-1 text-center text-xs font-bold text-emerald-700 bg-emerald-50 py-2 rounded-xl">✓ ครบขั้นตอน</div>'}
+        <button onclick="syncSingle('${jsId(t.id)}')" class="px-3.5 py-2.5 rounded-xl text-xs font-bold shadow-sm transition-all ${t.synced ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-900 text-white'}">${t.synced ? '✓ ส่งแล้ว' : 'ส่ง Sheet'}</button>
+        <button onclick="openTripModal('${jsId(t.id)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2.5 rounded-xl text-xs font-bold transition-all">แก้</button>
+        <button onclick="deleteTrip('${jsId(t.id)}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-2.5 rounded-xl text-xs font-bold transition-all">ลบ</button>
       </div>` : '';
 
-    html += `<div class="bg-white rounded-3xl border border-slate-200/90 p-4 shadow-xs space-y-3">
+    html += `<div class="bg-white rounded-3xl border border-slate-200/90 p-4 shadow-xs space-y-3 text-xs">
       <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
         <div>
           <div class="flex items-center gap-2">
             <span class="bg-blue-900 text-white text-xs font-bold px-2.5 py-0.5 rounded-lg">เที่ยวที่ ${esc(t.tripNo)}</span>
-            <span class="font-mono-num text-xs font-bold text-slate-600">${esc(t.date)}</span>
+            <span class="font-semibold text-slate-600">แพล้นท์: ${esc(t.origin || '-')}</span>
+            ${t.ticketNo ? `<span class="font-mono-num text-[11px] bg-slate-100 px-2 py-0.5 rounded text-slate-700">บิล #${esc(t.ticketNo)}</span>` : ''}
           </div>
-          <div class="font-bold text-slate-900 text-sm mt-1.5">${esc(sanitizeThaiText(t.destination) || '-')}</div>
+          <div class="font-bold text-slate-900 text-sm mt-1.5">หน่วยงาน: ${esc(sanitizeThaiText(t.destination) || '-')}</div>
         </div>
         <div class="text-right shrink-0">
           <div class="text-base font-bold text-amber-600 font-mono-num">${esc(t.cubes || '0')} คิว</div>
-          ${t.loadedDist ? `<div class="text-[11px] font-bold text-blue-700 font-mono-num">${esc(t.loadedDist)} กม.</div>` : ''}
+          ${t.loadedDist ? `<div class="text-[11px] font-bold text-blue-700 font-mono-num">ไป ${esc(t.loadedDist)} กม.</div>` : ''}
         </div>
       </div>
-      <div class="grid grid-cols-2 gap-2 text-xs">
-        <div class="bg-sky-50/70 rounded-xl p-2">
-          <div class="text-[10px] font-bold text-sky-800">ออก: ${esc(t.leaveTime || '-')}</div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+        <div class="bg-sky-50/70 border border-sky-100 rounded-xl p-2 space-y-0.5">
+          <div class="font-bold text-sky-900">ออกจากแพล้นท์</div>
+          <div class="font-mono-num text-slate-800">เวลา: <strong>${esc(t.leaveTime || '-')}</strong></div>
+          <div class="font-mono-num text-slate-600">ไมล์: ${esc(t.leaveOdo || '-')}</div>
         </div>
-        <div class="bg-amber-50/70 rounded-xl p-2">
-          <div class="text-[10px] font-bold text-amber-800">ถึง: ${esc(t.arriveTime || '-')}</div>
+        <div class="bg-amber-50/70 border border-amber-100 rounded-xl p-2 space-y-0.5">
+          <div class="font-bold text-amber-900">ถึงหน้างาน</div>
+          <div class="font-mono-num text-slate-800">เวลา: <strong>${esc(t.arriveTime || '-')}</strong></div>
+          <div class="font-mono-num text-slate-600">ไมล์: ${esc(t.arriveOdo || '-')}</div>
+        </div>
+        <div class="bg-orange-50/70 border border-orange-100 rounded-xl p-2 space-y-0.5">
+          <div class="font-bold text-orange-900">เทปูน (เริ่ม-เสร็จ)</div>
+          <div class="font-mono-num text-slate-800">${esc(t.pourStart || '-')} ➔ ${esc(t.pourEnd || '-')}</div>
+        </div>
+        <div class="bg-emerald-50/70 border border-emerald-100 rounded-xl p-2 space-y-0.5">
+          <div class="font-bold text-emerald-900">กลับถึงแพล้นท์</div>
+          <div class="font-mono-num text-slate-800">เวลา: <strong>${esc(t.returnTime || '-')}</strong></div>
+          <div class="font-mono-num text-slate-600">ไมล์: ${esc(t.returnOdo || '-')}</div>
         </div>
       </div>
+
       ${actions}
     </div>`;
   });
@@ -529,18 +625,20 @@ function fillTripForm(t) {
   document.getElementById('fReturnTime').value = t.returnTime || '';
   document.getElementById('fReturnOdo').value = t.returnOdo || '';
   document.getElementById('fCubes').value = t.cubes || '';
+  document.getElementById('fRemark').value = t.remark || '';
 }
 
 function resetTripForm() {
   const today = getTodayThai();
-  const last = trips[0];
+  const ordered = trips.length ? sortTripsByDateAndNo(trips) : [];
+  const last = ordered.length > 0 ? ordered[ordered.length - 1] : null;
   document.getElementById('fDate').value = today;
   document.getElementById('fTripNo').value = getNextTripNoForDate(today);
   document.getElementById('fTicketNo').value = '';
   document.getElementById('fDestination').value = '';
   document.getElementById('fLeaveTime').value = getNowHHMM();
   document.getElementById('fLeaveOdo').value = (last && last.returnOdo) ? last.returnOdo : '';
-  ['fArriveTime', 'fArriveOdo', 'fPourStart', 'fPourEnd', 'fReturnTime', 'fReturnOdo', 'fCubes'].forEach(id => {
+  ['fArriveTime', 'fArriveOdo', 'fPourStart', 'fPourEnd', 'fReturnTime', 'fReturnOdo', 'fCubes', 'fRemark'].forEach(id => {
     document.getElementById(id).value = '';
   });
 }
@@ -549,6 +647,16 @@ function closeTripModal() {
   document.getElementById('tripModal').classList.add('hidden');
   document.body.style.overflow = '';
   popModalHistoryIfNeeded();
+}
+
+function updateTripRemark(id, val) {
+  const t = trips.find(x => x.id === id);
+  if (t) {
+    t.remark = val;
+    t.synced = false;
+    saveTrips();
+    showToast('บันทึกหมายเหตุแล้ว');
+  }
 }
 
 async function saveTripForm(e) {
@@ -576,6 +684,7 @@ async function saveTripForm(e) {
     returnTime: document.getElementById('fReturnTime').value.trim(),
     returnOdo: document.getElementById('fReturnOdo').value.trim(),
     cubes: document.getElementById('fCubes').value.trim(),
+    remark: document.getElementById('fRemark').value.trim(),
     synced: false
   };
 
@@ -620,6 +729,8 @@ function sanitizeThaiText(rawText) {
     .trim();
   if (!cleaned || cleaned === "-") return "";
   cleaned = cleaned.replace(/^[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]+/g, "").trim();
+  // Strip HTML tags — กัน XSS จากข้อมูล OCR/ผู้ใช้ก่อนนำไปแสดง
+  cleaned = cleaned.replace(/<[^>]*>/g, "").replace(/&lt;|&gt;|&quot;|&#0?39;|&amp;/gi, " ").replace(/\s+/g, " ").trim();
   const validChars = cleaned.match(/[ก-๙A-Za-z0-9]/g) || [];
   return validChars.length >= 2 ? cleaned : "";
 }
@@ -710,7 +821,8 @@ function openScanModal() {
   // Close trip modal if open
   document.getElementById('tripModal').classList.add('hidden');
   
-  const gemKey = (currentScanEngineMode === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI)) || '';
+  const scanMode = window.currentScanEngineMode || currentScanEngineMode;
+  const gemKey = (scanMode === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI)) || '';
   document.getElementById('scanModeLabel').textContent = gemKey 
     ? 'โหมด: Gemini AI Vision (ความแม่นยำสูง)' 
     : 'โหมด: OCR พื้นฐาน';
@@ -753,7 +865,11 @@ function resetScanFields() {
   const preview = document.getElementById('scanPreviewImg');
   if (preview) preview.classList.add('hidden');
   const placeholder = document.getElementById('scanPlaceholder');
-  if (placeholder) placeholder.classList.remove('hidden');
+  if (placeholder) {
+    if (!placeholder.dataset.defaultHtml) placeholder.dataset.defaultHtml = placeholder.innerHTML;
+    placeholder.innerHTML = placeholder.dataset.defaultHtml;
+    placeholder.classList.remove('hidden');
+  }
   if (typeof setOcrProgress === 'function') setOcrProgress(0, '', false);
 }
 
@@ -767,12 +883,26 @@ async function onTicketSelected(e) {
   const file = e.target.files[0];
   if (!file) return;
 
+  const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
   const reader = new FileReader();
   reader.onload = async (ev) => {
     const dataUrl = ev.target.result;
-    document.getElementById('scanPreviewImg').src = dataUrl;
-    document.getElementById('scanPreviewImg').classList.remove('hidden');
-    document.getElementById('scanPlaceholder').classList.add('hidden');
+    const previewImg = document.getElementById('scanPreviewImg');
+    const placeholder = document.getElementById('scanPlaceholder');
+
+    if (isPdf) {
+      if (previewImg) previewImg.classList.add('hidden');
+      if (placeholder) {
+        placeholder.classList.remove('hidden');
+        placeholder.innerHTML = `<div class="flex flex-col items-center justify-center gap-2 text-blue-700 py-6"><svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg><span class="font-bold text-sm">ไฟล์เอกสาร PDF: ${esc(file.name)}</span><span class="text-xs text-slate-500">พร้อมประมวลผลข้อมูลบิล</span></div>`;
+      }
+    } else {
+      if (previewImg) {
+        previewImg.src = dataUrl;
+        previewImg.classList.remove('hidden');
+      }
+      if (placeholder) placeholder.classList.add('hidden');
+    }
     await analyzeTicketImage(dataUrl);
   };
   reader.readAsDataURL(file);
@@ -804,14 +934,20 @@ function withTimeout(promise, ms, message) {
 }
 
 async function analyzeTicketImage(dataUrl) {
-  const gemKey = (typeof KEY_GEMINI !== 'undefined' && (currentScanEngineMode === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI))) || '';
+  const scanMode = window.currentScanEngineMode || currentScanEngineMode;
+  const gemKey = (typeof KEY_GEMINI !== 'undefined' && (scanMode === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI))) || '';
   const ctrl = { cancelled: false };
   activeOcrController = ctrl;
   setOcrProgress(15, 'กำลังเตรียมรูปภาพ...');
 
   try {
     let imgData = dataUrl;
-    if (typeof optimizeTicketImage === 'function') {
+    const isPdfInput = /^data:application\/pdf/i.test(String(dataUrl || ''));
+    if (isPdfInput && !gemKey) {
+      setOcrProgress(30, 'กำลังแปลงหน้า PDF เป็นรูปภาพ...');
+      imgData = await withTimeout(pdfFirstPageToImage(dataUrl), 25000, 'แปลง PDF ไม่สำเร็จ');
+    }
+    if (!isPdfInput && typeof optimizeTicketImage === 'function') {
       try {
         imgData = await withTimeout(optimizeTicketImage(dataUrl, 720), 5000, 'ย่อรูปช้าเกินไป');
       } catch (_) {
@@ -887,7 +1023,7 @@ async function callGeminiVision(dataUrl, apiKey) {
   const parts = String(dataUrl || '').split(',');
   const header = parts[0] || '';
   const base64 = parts[1] || '';
-  const mimeMatch = header.match(/data:(image\/[a-zA-Z0-9.+-]+);base64/);
+  const mimeMatch = header.match(/data:(image\/[a-zA-Z0-9.+-]+|application\/pdf);base64/);
   const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
 
   const prompt = `คุณคือระบบอ่านใบส่งปูนคอนกรีต/ใบว่ายสินค้า (อาจถ่ายตะแคงอยู่ ให้อ่านให้ถูกต้อง)
@@ -1055,8 +1191,12 @@ function updateScanDistanceSummary() {
 }
 
 function computeArriveOdoFromOneWay(leaveOdoRaw, oneWayDistRaw) {
-  const leaveVal = parseFloat(String(leaveOdoRaw ?? '').replace(/[^0-9.]/g, ''));
-  const distVal = parseFloat(String(oneWayDistRaw ?? '').replace(/[^0-9.]/g, ''));
+  const leaveClean = String(leaveOdoRaw ?? '').replace(/,/g, '').trim();
+  const distClean = String(oneWayDistRaw ?? '').replace(/,/g, '').trim();
+  // ปฏิเสธค่าติดลบก่อนล้างอักขระ — กัน "-5" กลายเป็น 5
+  if (/^[-−]/.test(leaveClean) || /^[-−]/.test(distClean)) return null;
+  const leaveVal = parseFloat(leaveClean.replace(/[^0-9.]/g, ''));
+  const distVal = parseFloat(distClean.replace(/[^0-9.]/g, ''));
   if (!Number.isFinite(leaveVal) || !Number.isFinite(distVal) || distVal <= 0) return null;
   const arriveVal = leaveVal + distVal;
   return {
@@ -1131,11 +1271,16 @@ async function syncSingle(id) {
 
   try {
     showToast('กำลังส่งข้อมูล...');
-    await postToGas(t);
-    t.synced = true;
-    saveTrips();
-    renderTrips();
-    showToast('ส่งคำขอแล้ว • กรุณาตรวจสอบข้อมูลใน Google Sheet');
+    const res = await postToGas(t);
+    if (res && res.confirmed) {
+      t.synced = true;
+      saveTrips();
+      renderTrips();
+      showToast('ส่งและยืนยันการบันทึกใน Google Sheet แล้ว');
+    } else {
+      renderTrips();
+      showToast('ส่งคำขอแล้ว แต่ยังยืนยันผลไม่ได้ — จะถูกส่งซ้ำอัตโนมัติ');
+    }
   } catch (e) {
     showToast('ส่งไม่สำเร็จ ตรวจสอบ URL หรืออินเทอร์เน็ต');
   }
@@ -1150,15 +1295,27 @@ async function syncAllPending() {
   if (pending.length === 0) return showToast('ไม่มีข้อมูลค้างส่ง');
 
   showToast(`กำลังส่ง ${pending.length} รายการ...`);
+  let confirmedCount = 0, unconfirmedCount = 0, failedCount = 0;
   for (const t of pending) {
     try {
-      await postToGas(t);
-      t.synced = true;
-    } catch (e) {}
+      const res = await postToGas(t);
+      if (res && res.confirmed) {
+        t.synced = true;
+        confirmedCount++;
+      } else {
+        unconfirmedCount++;
+      }
+    } catch (e) {
+      failedCount++;
+    }
   }
   saveTrips();
   renderTrips();
-  showToast('ส่งคำขอครบแล้ว • กรุณาตรวจสอบข้อมูลใน Google Sheet');
+  if (failedCount === 0 && unconfirmedCount === 0) {
+    showToast(`ส่งและยืนยันครบ ${confirmedCount} รายการใน Google Sheet แล้ว`);
+  } else {
+    showToast(`ยืนยันสำเร็จ ${confirmedCount} • รอยืนยัน ${unconfirmedCount} • ล้มเหลว ${failedCount} รายการ`);
+  }
 }
 
 async function postToGas(trip) {
@@ -1167,18 +1324,52 @@ async function postToGas(trip) {
 
   const profile = JSON.parse(localStorage.getItem(KEY_PROFILE) || '{}');
   const payload = { ...profile, ...trip, id: trip.id || ('trip-' + Date.now()) };
+  const body = JSON.stringify(payload);
+  const headers = { 'Content-Type': 'text/plain;charset=utf-8' };
 
-  // Apps Script Web App มัก redirect ไป googleusercontent; no-cors ส่งคำขอได้
-  // แต่ browser จะอ่าน response ไม่ได้ จึงถือเป็น "ส่งคำขอแล้ว" ไม่ใช่ยืนยันการเขียนสำเร็จ
-  await fetch(url, {
-    method: 'POST',
-    mode: 'no-cors',
-    redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  });
+  // ลำดับที่ 1: ส่งแบบอ่าน response ได้ — Apps Script ContentService ส่ง JSON กลับมา
+  // เฉพาะเมื่อ deploy เป็น Web app ปกติ จึงถือว่า confirmed=true เฉพาะ status:'success'
+  try {
+    const resp = await fetch(url, {
+      method: 'POST',
+      redirect: 'follow',
+      headers,
+      body
+    });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
 
-  return { sent: true, confirmed: false };
+    let data = null;
+    try { data = await resp.json(); } catch (_) { data = null; }
+    if (data && typeof data === 'object') {
+      if (data.status === 'error') {
+        throw new Error(data.message || 'Apps Script ตอบกลับ error');
+      }
+      if (data.status === 'success') {
+        return { sent: true, confirmed: true };
+      }
+    }
+    // อ่าน response ได้แต่ไม่ใช่ JSON ของ GAS → ส่งแล้วแต่ยังยืนยันไม่ได้
+    return { sent: true, confirmed: false };
+  } catch (e) {
+    // CORS block / network error → ลองส่งแบบ no-cors เพื่อให้ข้อมูลไปถึง Sheet
+    // (GAS upsert ด้วย id เดิมอยู่แล้ว ส่งซ้ำได้ไม่เกิดแถวซ้ำ) แต่ต้องคงสถานะ pending
+    const msg = String(e && e.message || e);
+    const isNetworkOrCors = e instanceof TypeError || /failed to fetch|network|load failed/i.test(msg);
+    if (!isNetworkOrCors) throw e;
+
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        redirect: 'follow',
+        headers,
+        body
+      });
+      return { sent: true, confirmed: false };
+    } catch (_) {
+      throw e;
+    }
+  }
 }
 
 
@@ -1297,7 +1488,7 @@ function loadSettings() {
   const gasEl = document.getElementById('settingGasUrl');
   const gemEl = document.getElementById('settingGeminiKey');
   if (gasEl) gasEl.value = localStorage.getItem(KEY_GAS) || '';
-  if (gemEl) gemEl.value = (currentScanEngineMode === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI)) || '';
+  if (gemEl) gemEl.value = ((window.currentScanEngineMode || currentScanEngineMode) === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI)) || '';
   updateConnUI();
 }
 
@@ -1313,7 +1504,7 @@ function saveSettings() {
 function exportTripsJSON() {
   try {
     const tripsData = localStorage.getItem(KEY_TRIPS) || '[]';
-    const profileData = localStorage.getItem('mixer_profile_v1') || '{}';
+    const profileData = localStorage.getItem(KEY_PROFILE) || '{}';
     const backupObj = {
       version: '1.0',
       exportedAt: new Date().toISOString(),
@@ -1333,6 +1524,67 @@ function exportTripsJSON() {
   }
 }
 
+// whitelist field ที่อนุญาตให้นำเข้า — กัน field แปลกปลอมหลุดเข้าระบบ
+const IMPORT_SAFE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const IMPORT_SAFE_TICKET_RE = /^[0-9A-Za-z._-]{0,40}$/;
+const IMPORT_STRING_FIELDS = ['date','tripNo','origin','destination','leaveTime','leaveOdo','arriveTime','arriveOdo','loadedDist','pourStart','pourEnd','returnTime','returnOdo','cubes','remark'];
+
+function sanitizeImportString(v, maxLen) {
+  if (v === null || v === undefined) return '';
+  if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+  return String(v).replace(/[\u0000-\u001F\u007F]/g, ' ').slice(0, maxLen || 500).trim();
+}
+
+function validateImportTrips(list) {
+  const errors = [];
+  const cleaned = [];
+  const usedIds = new Set();
+  list.forEach((item, idx) => {
+    const tag = `รายการ #${idx + 1}`;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      errors.push(`${tag}: ไม่ใช่วัตถุข้อมูล`);
+      return;
+    }
+    const copy = {};
+    // id: ต้องเป็น a-z A-Z 0-9 _ - เท่านั้น (กัน JS/HTML injection ผ่าน onclick)
+    let id = item.id;
+    if (id === undefined || id === null || String(id).trim() === '') {
+      id = 'imp-' + Date.now() + '-' + idx;
+    } else {
+      id = String(id);
+      if (!IMPORT_SAFE_ID_RE.test(id)) {
+        errors.push(`${tag}: id "${String(id).slice(0, 40)}" มีอักขระที่ไม่อนุญาต`);
+        return;
+      }
+    }
+    if (usedIds.has(id)) {
+      errors.push(`${tag}: id "${id}" ซ้ำกับรายการอื่น`);
+      return;
+    }
+    usedIds.add(id);
+    copy.id = id;
+    // ticketNo: อนุญาตเฉพาะเลข/ตัวอักษรที่ใช้ในเลขเอกสารจริง
+    if (item.ticketNo !== undefined && item.ticketNo !== null && String(item.ticketNo).trim() !== '') {
+      const tk = String(item.ticketNo).trim();
+      if (!IMPORT_SAFE_TICKET_RE.test(tk)) {
+        errors.push(`${tag}: ticketNo "${tk.slice(0, 40)}" มีอักขระที่ไม่อนุญาต`);
+        return;
+      }
+      copy.ticketNo = tk;
+    } else {
+      copy.ticketNo = '';
+    }
+    IMPORT_STRING_FIELDS.forEach(f => {
+      if (item[f] !== undefined && item[f] !== null) {
+        copy[f] = sanitizeImportString(item[f], f === 'remark' ? 2000 : 200);
+      }
+    });
+    copy.synced = item.synced === true;
+    cleaned.push(copy);
+  });
+  return { cleaned, errors };
+}
+
 function importTripsJSON(event) {
   const file = event.target.files[0];
   if (!file) return;
@@ -1340,21 +1592,26 @@ function importTripsJSON(event) {
   reader.onload = function(e) {
     try {
       const parsed = JSON.parse(e.target.result);
-      const trips = parsed.trips || parsed;
-      if (Array.isArray(trips)) {
-        if (confirm(`พบข้อมูลเที่ยววิ่งจำนวน ${trips.length} รายการ ต้องการนำเข้าและแทนที่ข้อมูลเดิมใช่หรือไม่?`)) {
-          localStorage.setItem(KEY_TRIPS, JSON.stringify(trips));
-          if (parsed.profile) {
-            localStorage.setItem('mixer_profile_v1', JSON.stringify(parsed.profile));
-          }
-          showToast('นำเข้าข้อมูลสำเร็จแล้ว กำลังรีเฟรช...');
-          setTimeout(() => location.reload(), 1000);
-        }
-      } else {
+      const trips = Array.isArray(parsed) ? parsed : (parsed && parsed.trips);
+      if (!Array.isArray(trips) || trips.length === 0) {
         alert('รูปแบบไฟล์ JSON ไม่ถูกต้อง');
+        return;
+      }
+      const { cleaned, errors } = validateImportTrips(trips);
+      if (errors.length) {
+        alert(`นำเข้าไม่สำเร็จ — พบ ${errors.length} รายการไม่ผ่านการตรวจสอบ\nข้อมูลเดิมไม่ถูกแตะต้อง\n\n` + errors.slice(0, 10).join('\n'));
+        return;
+      }
+      if (confirm(`พบข้อมูลเที่ยววิ่งจำนวน ${cleaned.length} รายการ (ตรวจสอบแล้ว) ต้องการนำเข้าและแทนที่ข้อมูลเดิมใช่หรือไม่?`)) {
+        localStorage.setItem(KEY_TRIPS, JSON.stringify(cleaned));
+        if (parsed && parsed.profile && typeof parsed.profile === 'object') {
+          localStorage.setItem(KEY_PROFILE, JSON.stringify(parsed.profile));
+        }
+        showToast('นำเข้าข้อมูลสำเร็จแล้ว กำลังรีเฟรช...');
+        setTimeout(() => location.reload(), 1000);
       }
     } catch (err) {
-      alert('ไม่สามารถอ่านไฟล์ JSON ได้: ' + err.message);
+      alert('ไม่สามารถอ่านไฟล์ JSON ได้: ' + (err && err.message ? err.message : err));
     }
   };
   reader.readAsText(file);
@@ -1463,6 +1720,44 @@ function ensureTesseractLoaded() {
     s.onerror = () => reject(new Error('OCR Load Failed'));
     document.head.appendChild(s);
   });
+}
+
+let pdfjsLibPromise = null;
+function ensurePdfJsLoaded() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (pdfjsLibPromise) return pdfjsLibPromise;
+  pdfjsLibPromise = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload = () => {
+      try {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      } catch (e) {
+        reject(e);
+      }
+    };
+    s.onerror = () => reject(new Error('PDF.js Load Failed'));
+    document.head.appendChild(s);
+  });
+  return pdfjsLibPromise;
+}
+
+async function pdfFirstPageToImage(dataUrl) {
+  const lib = await ensurePdfJsLoaded();
+  const b64 = String(dataUrl).split(',')[1] || '';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const pdf = await lib.getDocument({ data: bytes }).promise;
+  const page = await pdf.getPage(1);
+  const viewport = page.getViewport({ scale: 2 });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  return canvas.toDataURL('image/png');
 }
 
 function parseTicketRegex(text) {
@@ -1579,7 +1874,7 @@ function runSampleTicket() {
     leaveTime: typeof getNowHHMM === "function" ? getNowHHMM() : "",
     cubes: "5"
   };
-  const candidates = ["fillTripForm","resetScanFields","fillScannedFields"];
+  const candidates = ["fillScannedFields","fillTripForm","resetScanFields"];
   let filled = false;
   for (const name of candidates) {
     if (typeof window[name] === "function") {
@@ -1819,109 +2114,6 @@ window.syncScanEngineButtons = function() {
   const btnOcr = document.getElementById("btnModeOcr");
   const btnAi = document.getElementById("btnModeAi");
   const label = document.getElementById("scanModeLabel");
-  const gemKey = (typeof KEY_GEMINI !== "undefined" ? (localStorage.getItem(KEY_GEMINI) || "") : "").trim();
-
-  if (btnOcr && btnAi) {
-    if (mode === "ocr") {
-      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-white text-slate-900 shadow-xs border border-slate-200 cursor-pointer";
-      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-700 hover:text-slate-900 cursor-pointer";
-    } else {
-      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm cursor-pointer";
-      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-700 hover:text-slate-900 cursor-pointer";
-    }
-  }
-
-  if (label) {
-    label.textContent = mode === "ocr"
-      ? "โหมด: สแกนปกติ (OCR ในเครื่อง - ประหยัดโควตา AI)"
-      : (gemKey
-          ? "โหมด: สแกนด้วย AI (Gemini Vision - อ่านลายมือ/บิลยับแม่นยำ)"
-          : "โหมด: สแกนด้วย AI (ยังไม่ได้ใส่ Gemini API Key - กด ตั้งค่าคีย์)");
-  }
-};
-
-window.setScanEngineMode = function(mode) {
-  window.currentScanEngineMode = mode === "ocr" ? "ocr" : "ai";
-  try { localStorage.setItem("mixer_scan_engine_mode", window.currentScanEngineMode); } catch (e) {}
-  window.syncScanEngineButtons();
-  if (typeof showToast === "function") {
-    showToast(window.currentScanEngineMode === "ocr" ? "สลับเป็น: สแกนปกติ (OCR)" : "สลับเป็น: สแกนด้วย AI");
-  }
-};
-
-document.addEventListener("click", function(ev) {
-  const target = ev.target && ev.target.closest ? ev.target : null;
-  if (!target) return;
-  if (target.closest("#btnModeOcr")) {
-    ev.preventDefault();
-    ev.stopPropagation();
-    window.setScanEngineMode("ocr");
-  } else if (target.closest("#btnModeAi")) {
-    ev.preventDefault();
-    ev.stopPropagation();
-    window.setScanEngineMode("ai");
-  } else if (target.closest("#btnOpenKeySettingsFromScan")) {
-    ev.preventDefault();
-    ev.stopPropagation();
-    if (typeof closeScanModal === "function") closeScanModal();
-    if (typeof openSettingsModal === "function") openSettingsModal();
-  }
-}, true);
-
-setTimeout(() => {
-  if (typeof window.syncScanEngineButtons === "function") window.syncScanEngineButtons();
-}, 100);
-
-
-window.syncScanEngineButtons = function() {
-  const mode = window.currentScanEngineMode === "ocr" ? "ocr" : "ai";
-  const btnOcr = document.getElementById("btnModeOcr");
-  const btnAi = document.getElementById("btnModeAi");
-  const label = document.getElementById("scanModeLabel");
-  const badge = document.getElementById("scanResultBadge");
-  const gemKey = (typeof KEY_GEMINI !== "undefined" ? (localStorage.getItem(KEY_GEMINI) || "") : "").trim();
-
-  if (btnOcr && btnAi) {
-    if (mode === "ocr") {
-      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 shadow-md shadow-amber-400/30 scale-[1.01] cursor-pointer";
-      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-slate-800/90 text-slate-300 hover:text-cyan-200 hover:bg-slate-700 cursor-pointer";
-    } else {
-      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-gradient-to-r from-fuchsia-500 via-indigo-500 to-cyan-500 text-white shadow-md shadow-indigo-500/35 scale-[1.01] cursor-pointer";
-      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-slate-800/90 text-slate-300 hover:text-amber-300 hover:bg-slate-700 cursor-pointer";
-    }
-  }
-
-  if (label) {
-    if (mode === "ocr") {
-      label.className = "text-[11px] text-amber-300 font-semibold";
-      label.textContent = "โหมด: สแกนปกติ (OCR ในเครื่อง • เร็ว & ประหยัดโควตา AI)";
-    } else {
-      label.className = gemKey ? "text-[11px] text-cyan-300 font-semibold" : "text-[11px] text-rose-300 font-semibold";
-      label.textContent = gemKey
-        ? "โหมด: สแกนด้วย AI (Gemini Vision • อ่านลายมือ/บิลยับแม่นยำ)"
-        : "โหมด: สแกนด้วย AI (ยังไม่ได้ใส่ Gemini API Key • กด 🔑 ตั้งค่าคีย์)";
-    }
-  }
-
-  if (badge && badge.textContent === "รอรูปภาพ") {
-    badge.className = mode === "ocr"
-      ? "px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300"
-      : "px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300";
-  }
-};
-
-setTimeout(() => {
-  if (typeof window.syncScanEngineButtons === "function") window.syncScanEngineButtons();
-}, 120);
-
-
-window.currentScanEngineMode = window.currentScanEngineMode || localStorage.getItem("mixer_scan_engine_mode") || "ai";
-
-window.syncScanEngineButtons = function() {
-  const mode = window.currentScanEngineMode === "ocr" ? "ocr" : "ai";
-  const btnOcr = document.getElementById("btnModeOcr");
-  const btnAi = document.getElementById("btnModeAi");
-  const label = document.getElementById("scanModeLabel");
   const badge = document.getElementById("scanResultBadge");
   const gemKey = (typeof KEY_GEMINI !== "undefined" ? (localStorage.getItem(KEY_GEMINI) || "") : "").trim();
 
@@ -1956,6 +2148,7 @@ window.syncScanEngineButtons = function() {
 
 window.setScanEngineMode = function(mode) {
   window.currentScanEngineMode = mode === "ocr" ? "ocr" : "ai";
+  currentScanEngineMode = window.currentScanEngineMode;
   try { localStorage.setItem("mixer_scan_engine_mode", window.currentScanEngineMode); } catch (e) {}
   window.syncScanEngineButtons();
   if (typeof showToast === "function") {
@@ -1985,93 +2178,6 @@ document.addEventListener("click", function(ev) {
 setTimeout(() => {
   if (typeof window.syncScanEngineButtons === "function") window.syncScanEngineButtons();
 }, 150);
-
-
-// __ANALYZE_MODE_STRICT_ROUTER_V1__
-(function() {
-  function readSelectedScanMode() {
-    var m = "";
-    try { m = window.__scanMode || window.currentScanEngineMode || localStorage.getItem("mixer_scan_engine_mode") || ""; } catch (e) {}
-    return m === "ocr" ? "ocr" : "ai";
-  }
-
-  function readGeminiKey() {
-    try { return (localStorage.getItem("mixer_gemini_v2") || "").trim(); } catch (e) { return ""; }
-  }
-
-  // ดักเรียกสแกนอัตโนมัติทันทีหลังรูปพรีวิวขึ้นเมื่อเลือกไฟล์ใน scanModal
-  document.addEventListener("change", function(ev) {
-    var inp = ev.target;
-    if (!inp || inp.type !== "file" || !inp.closest || !inp.closest("#scanModal")) return;
-    var file = inp.files && inp.files[0];
-    if (!file) return;
-
-    var mode = readSelectedScanMode();
-    var gemKey = readGeminiKey();
-    var badge = document.getElementById("scanResultBadge");
-
-    if (mode === "ai" && !gemKey) {
-      if (typeof setOcrProgress === "function") {
-        setOcrProgress(0, "ยังไม่ได้ใส่ Gemini API Key • กดปุ่ม 🔑 ตั้งค่าคีย์", true);
-      }
-      if (badge) badge.textContent = "รอตั้งค่าคีย์ AI";
-      if (typeof showToast === "function") {
-        showToast("โหมด AI ต้องใส่ Gemini API Key ก่อน หรือกดสลับเป็น สแกนปกติ (OCR)");
-      }
-      return;
-    }
-
-    if (badge) {
-      badge.textContent = mode === "ai" ? "AI กำลังอ่านบิล..." : "OCR กำลังอ่านบิล...";
-    }
-
-    var reader = new FileReader();
-    reader.onload = function(rEv) {
-      var dataUrl = rEv.target && rEv.target.result;
-      if (!dataUrl) return;
-      var img = document.getElementById("scanPreviewImg");
-      var ph = document.getElementById("scanPlaceholder");
-      if (img) { img.src = dataUrl; img.classList.remove("hidden"); img.style.display = "block"; }
-      if (ph) { ph.classList.add("hidden"); ph.style.display = "none"; }
-
-      if (mode === "ai" && typeof callGeminiVision === "function") {
-        if (typeof setOcrProgress === "function") setOcrProgress(40, "กำลังส่งภาพให้ Gemini AI อ่าน...", true);
-        Promise.resolve(callGeminiVision(dataUrl, gemKey))
-          .then(function(res) {
-            if (res && typeof fillScannedFields === "function") fillScannedFields(res);
-            if (badge) badge.textContent = "AI อ่านเสร็จแล้ว";
-            if (typeof setOcrProgress === "function") setOcrProgress(100, "สแกนด้วย AI สำเร็จ", false);
-          })
-          .catch(function(err) {
-            if (badge) badge.textContent = "AI อ่านไม่สำเร็จ";
-            if (typeof setOcrProgress === "function") setOcrProgress(0, "AI ผิดพลาด: " + (err && err.message ? err.message : "ลองใหม่อีกครั้ง"), true);
-          });
-      } else if (typeof ensureTesseractLoaded === "function") {
-        if (typeof setOcrProgress === "function") setOcrProgress(20, "กำลังโหลดระบบ OCR...", true);
-        Promise.resolve(ensureTesseractLoaded())
-          .then(function(T) {
-            if (!T || typeof T.recognize !== "function") throw new Error("ไม่พบ Tesseract");
-            if (typeof setOcrProgress === "function") setOcrProgress(45, "กำลังอ่านตัวอักษรจากบิล (OCR)...", true);
-            return T.recognize(dataUrl, "tha+eng");
-          })
-          .then(function(ocrRes) {
-            var rawText = (ocrRes && ocrRes.data && ocrRes.data.text) ? ocrRes.data.text : "";
-            var rawEl = document.getElementById("scanRawText");
-            if (rawEl) rawEl.textContent = rawText.trim() || "(ไม่พบข้อความ)";
-            var parsed = (typeof parseTicketRegex === "function") ? parseTicketRegex(rawText) : {};
-            if (typeof fillScannedFields === "function") fillScannedFields(parsed);
-            if (badge) badge.textContent = "OCR อ่านเสร็จแล้ว";
-            if (typeof setOcrProgress === "function") setOcrProgress(100, "สแกน OCR สำเร็จ", false);
-          })
-          .catch(function(err) {
-            if (badge) badge.textContent = "OCR อ่านไม่สำเร็จ";
-            if (typeof setOcrProgress === "function") setOcrProgress(0, "OCR ผิดพลาด: " + (err && err.message ? err.message : "ลองใหม่อีกครั้ง"), true);
-          });
-      }
-    };
-    reader.readAsDataURL(file);
-  }, true);
-})();
 
 
 // __UNIFY_DATES_SYSTEM_V1__
@@ -2296,7 +2402,8 @@ setTimeout(() => {
     return (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
   }
 
-  // ทำความสะอาดรายการทั้งหมด: แก้วันที่ -> ตัดเลขบิลซ้ำ -> เรียงวัน -> รันเลขเที่ยว 1,2,3... ต่อวัน
+  // ทำความสะอาดรายการทั้งหมด: แก้วันที่ -> เรียงวัน -> รันเลขเที่ยว 1,2,3... ต่อวัน
+  // (ไม่ตัดรายการที่เลขบิลซ้ำ — findDuplicateTickets + banner เป็นผู้แจ้งเตือนแทน)
   window.sanitizeAndSequenceTrips = function(arr) {
     if (!Array.isArray(arr)) return [];
 
@@ -2307,18 +2414,9 @@ setTimeout(() => {
       return copy;
     });
 
-    // 2. ตัดรายการที่เลขที่เอกสาร (ticketNo) ซ้ำกัน (เก็บตัวแรกไว้)
-    var seenTickets = new Set();
-    var deduped = [];
-    for (var i = 0; i < cleaned.length; i++) {
-      var row = cleaned[i];
-      var code = normTicketCode(row.ticketNo || row.docNo);
-      if (code && code.length >= 4) {
-        if (seenTickets.has(code)) continue;
-        seenTickets.add(code);
-      }
-      deduped.push(row);
-    }
+    // 2. เก็บทุกรายการไว้ — รายการที่ ticketNo ซ้ำจะถูกตรวจจับโดย findDuplicateTrips
+    //    และแสดงผ่านระบบแจ้งเตือน (banner) แทนการลบเงียบๆ
+    var deduped = cleaned;
 
     // 3. เรียงตามวันก่อน แล้วค่อยเรียงตามเวลาออกและลำดับเที่ยวเดิม
     deduped.sort(function(a, b) {
@@ -2709,7 +2807,7 @@ setTimeout(() => {
   }
 
   function parseTimeMinutes(tStr) {
-    var m = String(tStr || "").trim().match(/^(d{1,2}):(d{1,2})/);
+    var m = String(tStr || "").trim().match(/^(\d{1,2})[:.](\d{2})/);
     if (!m) return 999999;
     return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
   }
@@ -2741,7 +2839,7 @@ setTimeout(() => {
         var db = parseDateDDMMYYYY(b && (b.date || b["ว/ด/ป"]));
         if (da !== db) return da - db;
         var ta = parseTimeMinutes(a && (a.timeOut || a.time || a["เวลาออก"]));
-        var tb = parseTimeMinutes(b && (b.timeOut || b.time || a["เวลาออก"]));
+        var tb = parseTimeMinutes(b && (b.timeOut || b.time || b["เวลาออก"]));
         if (ta !== tb) return ta - tb;
         return 0;
       });
@@ -2883,7 +2981,7 @@ setTimeout(() => {
       banner.innerHTML =
         '<div class="text-xs sm:text-sm font-bold leading-snug">' +
           '⚠️ แจ้งเตือนเลขที่เอกสารซ้ำ ' + info.groups.length + ' ชุด (' + info.totalDupRows + ' รายการ): ' +
-          '<span class="underline">' + summaryText + '</span>' +
+          '<span class="underline">' + esc(summaryText) + '</span>' +
         '</div>' +
         '<div class="flex items-center gap-2">' +
           '<button type="button" id="khomongToggleDupBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ' +
@@ -2924,7 +3022,7 @@ setTimeout(() => {
           fb.className = "m-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950";
           fb.innerHTML =
             '<div class="font-bold mb-1">พบข้อผิดพลาดระหว่างแสดงผลตาราง</div>' +
-            '<div class="text-xs mb-3">' + String(err && err.message ? err.message : err) + '</div>' +
+            '<div class="text-xs mb-3">' + esc(err && err.message ? err.message : err) + '</div>' +
             '<button type="button" onclick="location.reload()" class="px-3 py-1.5 rounded-xl bg-amber-700 text-white text-xs font-bold">รีเฟรชหน้าเว็บ</button>';
           document.body.prepend(fb);
         }
@@ -2994,7 +3092,7 @@ function updateProjectAutocomplete() {
   const datalist = document.getElementById('projectList');
   if (!datalist) return;
   const destinations = [...new Set(trips.map(t => t.destination).filter(Boolean))];
-  datalist.innerHTML = destinations.map(d => `<option value="${d}">`).join('');
+  datalist.innerHTML = destinations.map(d => `<option value="${esc(d)}">`).join('');
 }
 
 function openAnalyticsModal() {
@@ -3038,20 +3136,57 @@ function renderAnalytics() {
 
   const sortedProjects = Object.entries(statsMap).sort((a, b) => b[1].totalCubes - a[1].totalCubes);
   const tbody = document.getElementById('anaProjectTableBody');
-  if (!tbody) return;
-
-  if (sortedProjects.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="3" class="p-3 text-center text-slate-500">ยังไม่มีข้อมูล</td></tr>';
-    return;
+  if (tbody) {
+    if (sortedProjects.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" class="p-3 text-center text-slate-500">ยังไม่มีข้อมูล</td></tr>';
+    } else {
+      tbody.innerHTML = sortedProjects.map(([proj, data]) => `
+        <tr class="hover:bg-slate-100 transition-colors">
+          <td class="p-2.5 font-bold text-slate-800">${esc(proj)}</td>
+          <td class="p-2.5 text-center font-mono-num font-semibold">${data.tripsCount} เที่ยว</td>
+          <td class="p-2.5 text-right font-mono-num font-bold text-amber-600">${data.totalCubes.toFixed(2)} คิว</td>
+        </tr>
+      `).join('');
+    }
   }
 
-  tbody.innerHTML = sortedProjects.map(([proj, data]) => `
-    <tr class="hover:bg-slate-100 transition-colors">
-      <td class="p-2.5 font-bold text-slate-800">${proj}</td>
-      <td class="p-2.5 text-center font-mono-num font-semibold">${data.tripsCount} เที่ยว</td>
-      <td class="p-2.5 text-right font-mono-num font-bold text-amber-600">${data.totalCubes.toFixed(2)} คิว</td>
-    </tr>
-  `).join('');
+  // Monthly Summary Calculation
+  const monthlyMap = {};
+  trips.forEach(t => {
+    let monthKey = 'ไม่ระบุเดือน';
+    const dStr = (t.date || '').trim();
+    const parts = dStr.split(/[\/\-]/);
+    if (parts.length === 3) {
+      if (parts[0].length === 4) {
+        monthKey = `${parts[1]}/${parts[0]}`;
+      } else {
+        monthKey = `${parts[1]}/${parts[2]}`;
+      }
+    }
+    if (!monthlyMap[monthKey]) {
+      monthlyMap[monthKey] = { tripsCount: 0, totalDist: 0, totalCubes: 0 };
+    }
+    monthlyMap[monthKey].tripsCount += 1;
+    monthlyMap[monthKey].totalDist += (parseFloat(t.loadedDist) || 0);
+    monthlyMap[monthKey].totalCubes += (parseFloat(t.cubes) || 0);
+  });
+
+  const sortedMonths = Object.entries(monthlyMap).sort((a, b) => b[0].localeCompare(a[0]));
+  const monthlyTbody = document.getElementById('anaMonthlyTableBody');
+  if (monthlyTbody) {
+    if (sortedMonths.length === 0) {
+      monthlyTbody.innerHTML = '<tr><td colspan="4" class="p-3 text-center text-slate-500">ยังไม่มีข้อมูล</td></tr>';
+    } else {
+      monthlyTbody.innerHTML = sortedMonths.map(([m, data]) => `
+        <tr class="hover:bg-slate-100 transition-colors">
+          <td class="p-2.5 font-bold text-slate-800">${m}</td>
+          <td class="p-2.5 text-center font-mono-num font-semibold">${data.tripsCount} เที่ยว</td>
+          <td class="p-2.5 text-center font-mono-num font-semibold text-blue-700">${data.totalDist.toFixed(1)} กม.</td>
+          <td class="p-2.5 text-right font-mono-num font-bold text-amber-600">${data.totalCubes.toFixed(2)} คิว</td>
+        </tr>
+      `).join('');
+    }
+  }
 }
 
 

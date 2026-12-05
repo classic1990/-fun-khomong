@@ -1,17 +1,20 @@
 /* ==========================================
-   GLOBAL STYLES & FONTS
+   GLOBAL STYLES & FONTS (Enterprise UI Polish)
    ========================================== */
 @import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap');
 
 :root {
-  --pro-bg: #f1f5f9;
+  --pro-bg: #f4f7fb;
   --pro-surface: #ffffff;
-  --pro-ink: #0f172a;
+  --pro-ink: #0b1329;
   --pro-muted: #64748b;
-  --pro-accent: #1d4ed8;
+  --pro-accent: #2563eb;
+  --pro-accent-hover: #1d4ed8;
   --pro-accent-soft: #eff6ff;
   --pro-amber: #d97706;
-  --pro-border: #e2e8f0;
+  --pro-emerald: #059669;
+  --pro-border: #cbd5e1;
+  --pro-shadow: 0 10px 30px -5px rgba(11, 19, 41, 0.07), 0 6px 12px -6px rgba(11, 19, 41, 0.03);
 }
 
 html, body {
@@ -24,36 +27,41 @@ html, body {
 body {
   font-family: 'Prompt', 'Kanit', 'Sarabun', system-ui, -apple-system, sans-serif;
   background:
-    radial-gradient(circle at 10% 0%, rgba(29, 78, 216, 0.06), transparent 42%),
-    radial-gradient(circle at 90% 8%, rgba(245, 158, 11, 0.07), transparent 40%),
+    radial-gradient(circle at 10% 0%, rgba(37, 99, 235, 0.08), transparent 40%),
+    radial-gradient(circle at 90% 10%, rgba(217, 119, 6, 0.07), transparent 35%),
     var(--pro-bg);
   color: var(--pro-ink);
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "tnum" on, "lnum" on;
   min-height: 100vh;
-  padding-bottom: 6rem;
+  padding-bottom: 7rem;
 }
 
 /* ==========================================
-   UTILITIES
+   TYPOGRAPHY & UTILITIES
    ========================================== */
 .font-mono-num {
   font-family: 'Plus Jakarta Sans', monospace;
   font-variant-numeric: tabular-nums;
 }
 
-.selection\:bg-blue-600::selection { background-color: #2563eb; }
-.selection\:text-white::selection { color: #ffffff; }
+::selection {
+  background-color: var(--pro-accent);
+  color: #ffffff;
+}
 
 /* ==========================================
-   COMPONENTS
+   COMPONENTS & POLISH
    ========================================== */
 
 /* Cards & Panels */
 .bg-white.rounded-3xl,
-.bg-white.rounded-2xl {
-  border: 1px solid rgba(203, 213, 225, 0.75) !important;
-  box-shadow: 0 6px 20px -10px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+.bg-white.rounded-2xl,
+div[class*="rounded-3xl"],
+div[class*="rounded-2xl"] {
+  border: 1px solid rgba(203, 213, 225, 0.8) !important;
+  box-shadow: var(--pro-shadow) !important;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
 }
 
 /* Form Inputs */
@@ -62,24 +70,44 @@ input[type="number"],
 input[type="date"],
 input[type="tel"],
 input[type="time"],
-select {
-  transition: all 0.15s ease;
+select,
+textarea {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
 }
 
-input:focus, select:focus {
+input:hover, select:hover, textarea:hover {
+  border-color: #94a3b8;
+  background-color: #ffffff;
+}
+
+input:focus, select:focus, textarea:focus {
   outline: none !important;
   border-color: var(--pro-accent) !important;
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14) !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15) !important;
 }
 
 /* Buttons */
-button {
+button,
+[role="button"] {
   cursor: pointer;
   user-select: none;
+  touch-action: manipulation;
+  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 button:active {
-  transform: scale(0.97);
+  transform: scale(0.96);
+}
+
+/* Header Glassmorphism */
+header {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  border-bottom: 1px solid rgba(203, 213, 225, 0.8);
 }
 
 /* ==========================================
@@ -87,73 +115,34 @@ button:active {
    ========================================== */
 .sheet-scroll {
   overflow-x: auto;
+  border-radius: 1.25rem;
 }
 
 .sheet-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   text-align: center;
   white-space: nowrap;
 }
 
 .sheet-table th, .sheet-table td {
   border: 1px solid #cbd5e1;
+  padding: 0.65rem 0.6rem;
 }
 
 .sheet-table thead th {
   background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
   color: #f8fafc !important;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   border-bottom: 2px solid #334155;
-  padding: 0.75rem 0.5rem;
+  padding: 0.85rem 0.6rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 
-.sheet-table tbody tr:hover {
-  background-color: #f8fafc !important;
-}
-
-/* Summary Row */
-.sheet-table tbody tr td[colspan="16"] {
-  background: linear-gradient(90deg, #e0ecff 0%, #f1f5f9 65%, #fef3c7 100%) !important;
-  border-top: 1px solid #cbd5e1;
-  border-bottom: 1px solid #cbd5e1;
-}
-
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #f1f5f9;
-}
-::-webkit-scrollbar-thumb {
-  background: #94a3b8;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #64748b;
-}
-
-/* ==========================================
-   UI POLISH & MOBILE ERGONOMICS
-   ========================================== */
-body {
-  font-feature-settings: "tnum" on, "lnum" on;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.sheet-table td,
-input[type="number"],
-input[type="time"] {
-  font-variant-numeric: tabular-nums;
-}
-
-.sheet-table td {
-  padding: 0.6rem 0.5rem;
-  color: #0f172a;
+.sheet-table tbody tr {
+  transition: background-color 0.12s ease;
 }
 
 .sheet-table tbody tr:nth-child(even):not(:last-child) {
@@ -162,17 +151,46 @@ input[type="time"] {
 
 .sheet-table tbody tr:hover td {
   background-color: #eff6ff !important;
+  color: #1e3a8a !important;
 }
 
-button,
-[role="button"] {
-  touch-action: manipulation;
+/* Summary Row */
+.sheet-table tbody tr td[colspan="16"] {
+  background: linear-gradient(90deg, #e0ecff 0%, #f1f5f9 65%, #fef3c7 100%) !important;
+  border-top: 2px solid #94a3b8;
+  border-bottom: 2px solid #94a3b8;
+  font-weight: 700;
+  color: #0f172a;
+  padding: 0.85rem;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+  transition: background 0.2s ease;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 /* ==========================================
    PRINT STYLES (@media print)
    ========================================== */
 @media print {
+  @page {
+    size: landscape;
+    margin: 8mm;
+  }
+
   header,
   #viewerBanner,
   section.flex.flex-col.lg\:flex-row,
@@ -200,11 +218,338 @@ button,
   }
 
   .sheet-table {
-    font-size: 10px !important;
+    font-size: 8.5px !important;
+    width: 100% !important;
   }
 
   .sheet-table th, .sheet-table td {
-    border: 1px solid #000 !important;
-    padding: 4px !important;
+    border: 1px solid #334155 !important;
+    padding: 3px 2px !important;
+    white-space: nowrap !important;
+  }
+
+  .sheet-table thead th {
+    background: #1e293b !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
+
+/* ==========================================
+   DARK MODE & SKELETON LOADER (Enterprise)
+   ========================================== */
+body.dark-mode {
+  --pro-bg: #090d16;
+  --pro-surface: #111827;
+  --pro-ink: #f3f4f6;
+  --pro-muted: #9ca3af;
+  --pro-border: #374151;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.12), transparent 45%),
+    radial-gradient(circle at 88% 5%, rgba(217, 119, 6, 0.1), transparent 40%),
+    #090d16 !important;
+  color: #f3f4f6 !important;
+}
+
+body.dark-mode header {
+  background-color: rgba(17, 24, 39, 0.95) !important;
+  border-bottom: 1px solid rgba(55, 65, 81, 0.8) !important;
+}
+
+body.dark-mode .bg-white {
+  background-color: #111827 !important;
+  color: #f3f4f6 !important;
+  border-color: #374151 !important;
+}
+
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+  background-color: #1f2937 !important;
+  color: #f3f4f6 !important;
+  border-color: #4b5563 !important;
+}
+
+body.dark-mode .sheet-table thead th {
+  background: linear-gradient(180deg, #1f2937 0%, #111827 100%) !important;
+  color: #f3f4f6 !important;
+  border-bottom: 2px solid #4b5563;
+}
+
+body.dark-mode .sheet-table tbody tr:nth-child(even):not(:last-child) {
+  background-color: #1f2937 !important;
+}
+
+body.dark-mode .sheet-table tbody tr:hover td {
+  background-color: #1e3a8a !important;
+  color: #93c5fd !important;
+}
+
+@keyframes skeletonPulse {
+  0% { opacity: 0.6; }
+  50% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+
+.skeleton {
+  animation: skeletonPulse 1.5s infinite ease-in-out;
+  background: linear-gradient(90deg, #e2e8f0 25%, #cbd5e1 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  border-radius: 0.5rem;
+}
+
+body.dark-mode .skeleton {
+  background: linear-gradient(90deg, #1f2937 25%, #374151 50%, #1f2937 75%);
+  background-size: 200% 100%;
+}
+
+/* Additional Enterprise UI Polish */
+.bg-white {
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05), 0 4px 6px -4px rgba(15, 23, 42, 0.03);
+}
+
+body.dark-mode .bg-white {
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.3), 0 4px 6px -4px rgba(0, 0, 0, 0.2);
+}
+
+/* ==========================================
+   UI POLISH v2 — Motion, Depth & Dark Mode
+   ========================================== */
+html {
+  scroll-behavior: smooth;
+}
+
+::placeholder {
+  color: #94a3b8;
+  opacity: 0.85;
+}
+
+body.dark-mode ::placeholder {
+  color: #64748b;
+  opacity: 0.9;
+}
+
+/* Modal & overlay entrance animation
+   (แทน animate-in/fade-in/zoom-in-95 ที่ต้องใช้ plugin เสริม) */
+@keyframes fkFadeZoom {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes fkBackdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+[id$="Modal"] {
+  animation: fkBackdropIn 0.2s ease both;
+}
+
+[id$="Modal"] > div.animate-in,
+[id$="Modal"] > div:last-child {
+  animation: fkFadeZoom 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* การ์ดหลัก: ยกขึ้นเล็กน้อยเมื่อ hover (เฉพาะอุปกรณ์ที่มี mouse) */
+@media (hover: hover) {
+  main section.bg-white {
+    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease !important;
+  }
+  main section.bg-white:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.18) !important;
+  }
+}
+
+/* ปุ่ม: Highlight สีสดขึ้นเล็กน้อยเมื่อ hover + ลบ tap highlight บนมือถือ */
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  button[class*="shadow-md"]:hover,
+  button[class*="shadow-lg"]:hover,
+  button[class*="shadow-xl"]:hover {
+    filter: brightness(1.07) saturate(1.04);
+  }
+}
+
+/* Header: เส้นแสงใต้แถบหัว */
+header {
+  position: relative;
+}
+header::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.55), transparent);
+  pointer-events: none;
+}
+
+/* Toast: เด้งขึ้นเบาๆ */
+#toastBox {
+  animation: fkToastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes fkToastIn {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* ตาราง: header มีมิติ + แถวลอยตัวชัดขึ้น */
+.sheet-table thead th {
+  letter-spacing: 0.03em;
+}
+
+.sheet-table tbody tr {
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* ==========================================
+   DARK MODE — ขยายความคลุม (v2)
+   ========================================== */
+body.dark-mode .text-slate-900,
+body.dark-mode .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+body.dark-mode .text-slate-700 {
+  color: #e2e8f0 !important;
+}
+body.dark-mode .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+body.dark-mode .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+body.dark-mode .bg-slate-50,
+body.dark-mode [class*="bg-slate-50/"],
+body.dark-mode .bg-slate-100 {
+  background-color: rgba(30, 41, 59, 0.55) !important;
+}
+body.dark-mode .bg-slate-200 {
+  background-color: #334155 !important;
+}
+body.dark-mode .bg-slate-200\/90 {
+  background-color: rgba(51, 65, 85, 0.9) !important;
+}
+
+body.dark-mode .border-slate-100,
+body.dark-mode .border-slate-200,
+body.dark-mode [class*="border-slate-200/"],
+body.dark-mode [class*="border-slate-300"] {
+  border-color: #334155 !important;
+}
+
+/* กล่องสีข้อมูล (ฟอร์มสแกน / การ์ดสถิติ) → โทนมืดโปร่งแสง */
+body.dark-mode [class*="bg-sky-50"],
+body.dark-mode [class*="bg-sky-100"] { background-color: rgba(14, 165, 233, 0.12) !important; }
+body.dark-mode [class*="bg-amber-50"],
+body.dark-mode [class*="bg-amber-100"] { background-color: rgba(245, 158, 11, 0.12) !important; }
+body.dark-mode [class*="bg-orange-50"],
+body.dark-mode [class*="bg-orange-100"] { background-color: rgba(249, 115, 22, 0.12) !important; }
+body.dark-mode [class*="bg-emerald-50"],
+body.dark-mode [class*="bg-emerald-100"] { background-color: rgba(16, 185, 129, 0.12) !important; }
+body.dark-mode [class*="bg-blue-50"],
+body.dark-mode [class*="bg-blue-100"] { background-color: rgba(59, 130, 246, 0.12) !important; }
+body.dark-mode [class*="bg-indigo-50"],
+body.dark-mode [class*="bg-indigo-100"] { background-color: rgba(99, 102, 241, 0.12) !important; }
+body.dark-mode [class*="bg-rose-50"],
+body.dark-mode [class*="bg-rose-100"],
+body.dark-mode [class*="bg-red-50"],
+body.dark-mode [class*="bg-red-100"] { background-color: rgba(244, 63, 94, 0.12) !important; }
+
+/* ตัวอักษรเข้มบนพื้นสีอ่อน → เปลี่ยนเป็นโทนสว่างใน dark mode */
+body.dark-mode .text-sky-950, body.dark-mode .text-sky-900 { color: #bae6fd !important; }
+body.dark-mode .text-amber-950, body.dark-mode .text-amber-900 { color: #fde68a !important; }
+body.dark-mode .text-orange-950, body.dark-mode .text-orange-900 { color: #fed7aa !important; }
+body.dark-mode .text-emerald-950, body.dark-mode .text-emerald-900 { color: #a7f3d0 !important; }
+body.dark-mode .text-blue-950, body.dark-mode .text-blue-900 { color: #bfdbfe !important; }
+body.dark-mode .text-indigo-950, body.dark-mode .text-indigo-900 { color: #c7d2fe !important; }
+body.dark-mode .text-rose-950, body.dark-mode .text-rose-900 { color: #fecdd3 !important; }
+body.dark-mode .text-red-950, body.dark-mode .text-red-900 { color: #fecaca !important; }
+
+/* เส้นขอบกล่องสี → โปร่งแสงเข้ม */
+body.dark-mode [class*="border-sky-100"], body.dark-mode [class*="border-sky-200"], body.dark-mode [class*="border-sky-300"] { border-color: rgba(14, 165, 233, 0.3) !important; }
+body.dark-mode [class*="border-amber-100"], body.dark-mode [class*="border-amber-200"], body.dark-mode [class*="border-amber-300"] { border-color: rgba(245, 158, 11, 0.3) !important; }
+body.dark-mode [class*="border-orange-100"], body.dark-mode [class*="border-orange-200"], body.dark-mode [class*="border-orange-300"] { border-color: rgba(249, 115, 22, 0.3) !important; }
+body.dark-mode [class*="border-emerald-100"], body.dark-mode [class*="border-emerald-200"], body.dark-mode [class*="border-emerald-300"] { border-color: rgba(16, 185, 129, 0.3) !important; }
+body.dark-mode [class*="border-blue-100"], body.dark-mode [class*="border-blue-200"], body.dark-mode [class*="border-blue-300"] { border-color: rgba(59, 130, 246, 0.3) !important; }
+body.dark-mode [class*="border-indigo-100"], body.dark-mode [class*="border-indigo-200"], body.dark-mode [class*="border-indigo-300"] { border-color: rgba(99, 102, 241, 0.3) !important; }
+body.dark-mode [class*="border-rose-100"], body.dark-mode [class*="border-rose-200"], body.dark-mode [class*="border-rose-300"],
+body.dark-mode [class*="border-red-100"], body.dark-mode [class*="border-red-200"], body.dark-mode [class*="border-red-300"] { border-color: rgba(244, 63, 94, 0.3) !important; }
+
+/* Datalist suggestion popup ใน dark mode */
+body.dark-mode datalist option {
+  background-color: #1f2937;
+  color: #f3f4f6;
+}
+
+/* ==========================================
+   SIGNATURE THEME — Deep Ocean × Indigo
+   ========================================== */
+/* Header: gradient ลึก + แสง indigo ด้านข้าง */
+header.bg-gradient-to-r {
+  background: linear-gradient(115deg, #070d1a 0%, #101d3f 38%, #1e3a8a 72%, #0f172a 100%) !important;
+  background-size: 180% 180% !important;
+  animation: fkHeaderDrift 18s ease-in-out infinite alternate;
+}
+@keyframes fkHeaderDrift {
+  from { background-position: 0% 50%; }
+  to   { background-position: 100% 50%; }
+}
+
+/* ปุ่มหลัก → gradient นุ่ม (น้ำเงิน = brand, เขียว = sync/success) */
+.bg-blue-600 {
+  background-image: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%) !important;
+  background-color: #3b82f6;
+}
+.bg-emerald-600 {
+  background-image: linear-gradient(135deg, #10b981 0%, #0d9488 100%) !important;
+  background-color: #10b981;
+}
+.bg-amber-500 {
+  background-image: linear-gradient(135deg, #f59e0b 0%, #f97316 100%) !important;
+  background-color: #f59e0b;
+}
+
+/* หัวตาราง: gradient ลึก + เส้นแบ่งแสง */
+.sheet-table thead th {
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
+  border-bottom: 1px solid rgba(96, 165, 250, 0.18) !important;
+}
+
+/* KPI number: font-weight เด่นขึ้นเล็กน้อย */
+.font-mono.font-black.text-xl,
+.font-mono.font-black.text-2xl {
+  letter-spacing: -0.02em;
+}
+
+/* Scrollbar thumb ให้เข้ากับโทน indigo */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #6366f1, #3b82f6);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #818cf8, #4f46e5);
+}
+
+/* Badge "รอ Sync" ให้เด่นขึ้น */
+.bg-amber-100.text-amber-800 {
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+}
+
+/* Badge "ซิงค์แล้ว" โทนเขียวมรกตสดขึ้น */
+.bg-emerald-100.text-emerald-800 {
+  background-image: linear-gradient(135deg, #d1fae5, #a7f3d0) !important;
+  color: #065f46 !important;
+}
+
+/* ปุ่มสลับมุมมอง active → เด่นด้วย ring */
+#btnViewTable.bg-blue-600,
+#btnViewCards.bg-blue-600 {
+  box-shadow: 0 4px 14px -4px rgba(79, 70, 229, 0.55) !important;
+}
+
+

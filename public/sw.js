@@ -1,19 +1,19 @@
-const CACHE_NAME = 'mixer-logbook-v2';
-const ASSETS = [
+const CACHE_NAME = 'mixer-logbook-v4';
+const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/style.css',
   '/app.js',
-  'https://cdn.tailwindcss.com',
-  'https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js',
-  'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js',
-  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'
+  '/odo-auto.js',
+  '/manifest.json'
 ];
+const APP_ORIGIN = self.location.origin;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS).catch(err => console.warn("Cache add skipped some external assets:", err));
+      // add ทีละไฟล์: CDN ตัวใดล่มจะไม่ทำให้ precache ทั้งหมดล้มเหลว
+      return Promise.allSettled(PRECACHE_ASSETS.map((u) => cache.add(u)));
     })
   );
   self.skipWaiting();
@@ -30,17 +30,58 @@ self.addEventListener('activate', (event) => {
   self.clientsClaim();
 });
 
+function isCacheableResponse(res) {
+  return res && res.ok && res.type !== 'opaque' && res.type !== 'opaqueredirect';
+}
+
 self.addEventListener('fetch', (event) => {
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request).catch(() => {
-        if (event.request.mode === 'navigate') {
-          return caches.match('/index.html');
+  const request = event.request;
+
+  // ปล่อย request ที่ไม่ใช่ GET (เช่น POST ไป Google Apps Script / Gemini API) ผ่านตรงๆ
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+
+  // 1) ไฟล์ในเว็บเดียวกัน: Network-first -> cache fallback
+  //    ทำให้ผู้ใช้ได้รับ app.js/index.html เวอร์ชันใหม่หลัง deploy เสมอ
+  //    และยังใช้งาน offline ได้จาก cache
+  if (url.origin === APP_ORIGIN) {
+    event.respondWith(
+      fetch(request).then((res) => {
+        if (isCacheableResponse(res)) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
         }
+        return res;
+      }).catch(() => {
+        return caches.match(request).then((cached) => {
+          if (cached) return cached;
+          if (request.mode === 'navigate') {
+            return caches.match('/index.html');
+          }
+          return Response.error();
+        });
+      })
+    );
+    return;
+  }
+
+  // 2) CDN/ไฟล์ภายนอก: Cache-first + อัปเดตเบื้องหลัง (stale-while-revalidate)
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      const networkPromise = fetch(request).then((res) => {
+        if (isCacheableResponse(res)) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
+        }
+        return res;
       });
+
+      if (cached) {
+        networkPromise.catch(() => {});
+        return cached;
+      }
+      return networkPromise.catch(() => Response.error());
     })
   );
 });

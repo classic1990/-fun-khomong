@@ -320,6 +320,9 @@
     }
   };
 
+  // ===== Cascade v2: เติมเฉพาะช่องว่าง/ค่าที่ระบบเคยเติมเอง ห้ามทับค่าผู้ใช้ =====
+  // marker t.__odoAuto[field]=true = ค่าถูกคำนวณโดยระบบ (เขียนทับได้)
+  // ไม่มี marker / false = ค่าผู้ใช้กรอก (ห้ามแตะเด็ดขาด)
   window.cascadeAllOdometers = function() {
     const list = (typeof trips !== 'undefined' && Array.isArray(trips)) ? trips : (window.trips || []);
     if (!Array.isArray(list) || list.length === 0) return;
@@ -328,48 +331,99 @@
       ? window.sortTripsUnified(list)
       : [...list].sort((a, b) => (parseInt(a.tripNo) || 0) - (parseInt(b.tripNo) || 0));
 
+    const isAuto = (t, f) => !!(t.__odoAuto && t.__odoAuto[f] === true);
+    const setAuto = (t, f, v) => {
+      t[f] = fmt(v);
+      t.__odoAuto = t.__odoAuto || {};
+      t.__odoAuto[f] = true;
+    };
+    const clearAuto = (t, f) => { if (t.__odoAuto) t.__odoAuto[f] = false; };
+    // เขียนได้เฉพาะ: ช่องว่าง หรือช่องที่เป็น auto อยู่แล้ว
+    const canWrite = (t, f) => {
+      const v = toNum(t[f]);
+      return !Number.isFinite(v) || isAuto(t, f);
+    };
+
+    const warnings = [];
     let changed = false;
+
     for (let i = 0; i < ordered.length; i++) {
       const curr = ordered[i];
       if (!curr) continue;
+      const tag = `เที่ยว #${curr.tripNo || i + 1} (${curr.date || '?'})`;
 
+      // ---- 1) ตรวจสอบค่าที่มีอยู่: ห้ามเดา/ซ่อมเงียบๆ ----
+      let l = toNum(curr.leaveOdo);
+      let a = toNum(curr.arriveOdo);
+      let r = toNum(curr.returnOdo);
+      let d = toNum(curr.loadedDist);
+
+      if (Number.isFinite(l) && Number.isFinite(a) && a < l) {
+        warnings.push(`${tag}: เลขไมล์ถึง (${curr.arriveOdo}) น้อยกว่าเลขไมล์ออก (${curr.leaveOdo}) — หยุดคำนวณเที่ยวนี้`);
+        continue;
+      }
+      if (Number.isFinite(a) && Number.isFinite(r) && r < a) {
+        warnings.push(`${tag}: เลขไมล์กลับ (${curr.returnOdo}) น้อยกว่าเลขไมล์ถึง (${curr.arriveOdo}) — หยุดคำนวณเที่ยวนี้`);
+        continue;
+      }
+
+      // ---- 2) ต่อเนื่องไมล์ขาออก (chain) ----
       if (i > 0) {
         const prevReturn = toNum(ordered[i - 1].returnOdo);
-        if (Number.isFinite(prevReturn) && prevReturn > 0 && toNum(curr.leaveOdo) !== prevReturn) {
-          curr.leaveOdo = fmt(prevReturn);
-          changed = true;
+        if (Number.isFinite(prevReturn) && prevReturn > 0) {
+          if (!Number.isFinite(l)) {
+            setAuto(curr, 'leaveOdo', prevReturn); changed = true;
+            l = prevReturn;
+          } else if (isAuto(curr, 'leaveOdo')) {
+            if (l !== prevReturn) { setAuto(curr, 'leaveOdo', prevReturn); changed = true; l = prevReturn; }
+          } else if (Math.abs(l - prevReturn) > 0.001) {
+            warnings.push(`${tag}: เลขไมล์ออก (${curr.leaveOdo}) ไม่ตรงกับไมล์กลับเที่ยวก่อน (${fmt(prevReturn)}) — คงค่าที่กรอกไว้`);
+          }
         }
       }
 
-      const lOdo = toNum(curr.leaveOdo);
-      let aOdo = toNum(curr.arriveOdo);
-      let rOdo = toNum(curr.returnOdo);
-      let goDist = toNum(curr.loadedDist);
-
-      if (Number.isFinite(lOdo) && Number.isFinite(aOdo) && aOdo >= lOdo) {
-        goDist = aOdo - lOdo;
-      } else if (Number.isFinite(lOdo) && Number.isFinite(goDist) && goDist >= 0) {
-        aOdo = lOdo + goDist;
-      }
-
-      const backDist = (Number.isFinite(aOdo) && Number.isFinite(rOdo) && rOdo >= aOdo)
-        ? (rOdo - aOdo) : goDist;
-
-      if (Number.isFinite(goDist) && goDist >= 0 && curr.loadedDist !== fmt(goDist)) {
-        curr.loadedDist = fmt(goDist);
-        changed = true;
-      }
-      if (Number.isFinite(aOdo) && aOdo > 0 && toNum(curr.arriveOdo) !== aOdo) {
-        curr.arriveOdo = fmt(aOdo);
-        changed = true;
-      }
-      if (Number.isFinite(aOdo) && Number.isFinite(backDist) && backDist >= 0) {
-        const nextReturn = aOdo + backDist;
-        if (toNum(curr.returnOdo) !== nextReturn) {
-          curr.returnOdo = fmt(nextReturn);
-          changed = true;
+      // ---- 3) คำนวณ/เติมเฉพาะช่องว่างหรือค่า auto ----
+      // arriveOdo: ใช้ leaveOdo + loadedDist
+      if (canWrite(curr, 'arriveOdo')) {
+        if (Number.isFinite(l) && Number.isFinite(d) && d >= 0) {
+          const expected = l + d;
+          if (!Number.isFinite(a) || isAuto(curr, 'arriveOdo')) {
+            if (!Number.isFinite(a) || Math.abs(a - expected) > 0.001) { setAuto(curr, 'arriveOdo', expected); changed = true; a = expected; }
+          }
         }
       }
+      // loadedDist: ใช้ arriveOdo - leaveOdo (เมื่อยังไม่มี)
+      if (canWrite(curr, 'loadedDist') && !Number.isFinite(d)) {
+        if (Number.isFinite(l) && Number.isFinite(a) && a >= l) {
+          setAuto(curr, 'loadedDist', a - l); changed = true; d = a - l;
+        }
+      }
+      // returnOdo: ใช้ arriveOdo + loadedDist (ถือว่าขากลับเท่าขาไป ถ้าไม่ได้ระบุ)
+      if (canWrite(curr, 'returnOdo')) {
+        if (Number.isFinite(a) && Number.isFinite(d) && d >= 0) {
+          const expected = a + d;
+          if (!Number.isFinite(r) || isAuto(curr, 'returnOdo')) {
+            if (!Number.isFinite(r) || Math.abs(r - expected) > 0.001) { setAuto(curr, 'returnOdo', expected); changed = true; r = expected; }
+          }
+        }
+      }
+      // เคลียร์ marker ของ field ที่มีค่าจริงและไม่ใช่ auto (กัน marker ค้าง)
+      ['leaveOdo', 'arriveOdo', 'returnOdo', 'loadedDist'].forEach(f => {
+        const v = toNum(curr[f]);
+        if (Number.isFinite(v) && !isAuto(curr, f)) clearAuto(curr, f);
+      });
+    }
+
+    if (warnings.length) {
+      window.__LAST_ODO_WARNINGS__ = warnings;
+      warnings.forEach(w => { try { console.warn('[OdoCascade]', w); } catch (e) {} });
+      try {
+        if (typeof window.showToast === 'function') {
+          window.showToast(`ระบบไมล์: พบ ${warnings.length} จุดต้องตรวจสอบ — ${warnings[0]}`, 'warning');
+        }
+      } catch (e) {}
+    } else {
+      window.__LAST_ODO_WARNINGS__ = [];
     }
 
     if (changed && typeof KEY_TRIPS !== 'undefined') {
