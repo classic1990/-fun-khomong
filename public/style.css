@@ -820,4 +820,15 @@ main {
   min-width: 1100px;
 }
 
+/* ==========================================
+   DESKTOP MODE — viewport 1280px เหมือนเปิดบนคอม
+   ========================================== */
+html.fk-desktop,
+html.fk-desktop body {
+  overflow-x: auto !important;
+}
+html.fk-desktop body {
+  min-width: 1280px;
+}
+
 

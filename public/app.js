@@ -69,6 +69,7 @@ async function initApp() {
   loadSettings();
   loadTrips();
   loadDarkMode();
+  loadDesktopMode();
   enforceLockedValues();
   updateRoleUI();
   renderTrips();
@@ -331,6 +332,41 @@ function toggleDarkMode() {
   const icon = document.getElementById('darkModeIcon');
   if (icon) icon.textContent = isDark ? '☀️' : '🌙';
   showToast(isDark ? 'เปิดโหมดมืด (Dark Mode)' : 'เปิดโหมดสว่าง (Light Mode)');
+}
+
+const KEY_DESKTOP_MODE = 'mixer_desktop_mode_v1';
+const DESKTOP_VIEWPORT = 'width=1280, initial-scale=1';
+const MOBILE_VIEWPORT = 'width=device-width, initial-scale=1.0';
+
+function isDesktopMode() {
+  return document.documentElement.classList.contains('fk-desktop');
+}
+
+function applyDesktopMode(on) {
+  document.documentElement.classList.toggle('fk-desktop', !!on);
+  const vp = document.getElementById('viewportMeta');
+  if (vp) vp.setAttribute('content', on ? DESKTOP_VIEWPORT : MOBILE_VIEWPORT);
+  const btn = document.getElementById('desktopModeBtn');
+  if (btn) {
+    btn.classList.toggle('bg-sky-600', !!on);
+    btn.classList.toggle('text-white', !!on);
+    btn.classList.toggle('bg-slate-800', !on);
+    btn.classList.toggle('text-sky-300', !on);
+  }
+}
+
+function loadDesktopMode() {
+  let on = false;
+  try { on = localStorage.getItem(KEY_DESKTOP_MODE) === '1'; } catch (e) {}
+  applyDesktopMode(on);
+}
+
+function toggleDesktopMode() {
+  const on = !isDesktopMode();
+  try { localStorage.setItem(KEY_DESKTOP_MODE, on ? '1' : '0'); } catch (e) {}
+  applyDesktopMode(on);
+  if (on && typeof setViewMode === 'function') setViewMode('table');
+  showToast(on ? 'โหมดคอม: แสดงผลแบบเดสก์ท็อป (เลื่อน/ซูมได้)' : 'โหมดคอม: กลับเป็นมือถือ');
 }
 
 const VIEW_MODE_ACTIVE = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition-all';
