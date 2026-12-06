@@ -983,19 +983,29 @@ function requestCloseTripModal(afterClose) {
     runAfterModalHistoryPop(afterClose);
     return;
   }
-  askConfirm(
-    'มีข้อมูลที่ยังไม่ได้บันทึก',
-    'ต้องการปิดแบบไม่บันทึกข้อมูลหรือไม่? (โหมดแก้ไขจะไม่ถูกเก็บเป็นร่าง)',
-    'ปิดโดยไม่บันทึก',
-    () => {
-      const editIdEl = document.getElementById('editTripId');
-      if (editIdEl && !editIdEl.value) clearTripDraft();
-      tripFormDirty = false;
-      closeTripModal();
-      runAfterModalHistoryPop(afterClose);
-    },
-    { skipHistory: true, cancelLabel: 'แก้ไขต่อ' }
-  );
+  const forceClose = () => {
+    closeTripModal();
+    runAfterModalHistoryPop(afterClose);
+  };
+  try {
+    askConfirm(
+      'มีข้อมูลที่ยังไม่ได้บันทึก',
+      'ต้องการปิดแบบไม่บันทึกข้อมูลหรือไม่? (โหมดแก้ไขจะไม่ถูกเก็บเป็นร่าง)',
+      'ปิดโดยไม่บันทึก',
+      () => {
+        const editIdEl = document.getElementById('editTripId');
+        if (editIdEl && !editIdEl.value) clearTripDraft();
+        tripFormDirty = false;
+        forceClose();
+      },
+      { skipHistory: true, cancelLabel: 'แก้ไขต่อ' }
+    );
+    // ถ้า confirm ไม่ขึ้นจริง ให้ปิดหน้าต่างทิ้งแทนการค้าง
+    const cm = document.getElementById('confirmModal');
+    if (!cm || cm.classList.contains('hidden')) forceClose();
+  } catch (e) {
+    forceClose();
+  }
 }
 
 function updateTripRemark(id, val) {
@@ -1215,17 +1225,27 @@ function requestCloseScanModal(afterClose) {
     runAfterModalHistoryPop(afterClose);
     return;
   }
-  askConfirm(
-    'มีข้อมูลสแกนที่ยังไม่ได้บันทึก',
-    'ต้องการปิดแบบไม่บันทึกข้อมูลหรือไม่?',
-    'ปิดโดยไม่บันทึก',
-    () => {
-      scanFormDirty = false;
-      closeScanModal();
-      runAfterModalHistoryPop(afterClose);
-    },
-    { skipHistory: true, cancelLabel: 'แก้ไขต่อ' }
-  );
+  const forceClose = () => {
+    closeScanModal();
+    runAfterModalHistoryPop(afterClose);
+  };
+  try {
+    askConfirm(
+      'มีข้อมูลสแกนที่ยังไม่ได้บันทึก',
+      'ต้องการปิดแบบไม่บันทึกข้อมูลหรือไม่?',
+      'ปิดโดยไม่บันทึก',
+      () => {
+        scanFormDirty = false;
+        forceClose();
+      },
+      { skipHistory: true, cancelLabel: 'แก้ไขต่อ' }
+    );
+    // ถ้า confirm ไม่ขึ้นจริง ให้ปิดหน้าต่างทิ้งแทนการค้าง
+    const cm = document.getElementById('confirmModal');
+    if (!cm || cm.classList.contains('hidden')) forceClose();
+  } catch (e) {
+    forceClose();
+  }
 }
 
 async function onTicketSelected(e) {
