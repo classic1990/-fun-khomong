@@ -72,6 +72,7 @@ async function initApp() {
   enforceLockedValues();
   updateRoleUI();
   renderTrips();
+  stripModalHashIfIdle();
   initFormDraftTracking();
   persistAutoBackup('init');
   // หน้าจอมือถือแคบให้เริ่มที่มุมมองการ์ด (ผู้ใช้สลับกลับเป็นตารางได้ตลอด)
@@ -364,10 +365,30 @@ function pushModalHistory(modalId) {
   }
 }
 
+const MODAL_HASH_IDS = ["tripModal", "scanModal", "settingsModal", "confirmModal", "analyticsModal"];
+
+function anyModalVisible() {
+  return MODAL_HASH_IDS.some(id => {
+    const el = document.getElementById(id);
+    return el && !el.classList.contains('hidden');
+  });
+}
+
+function stripModalHashIfIdle() {
+  const h = (location.hash || '').replace('#', '');
+  if (!MODAL_HASH_IDS.includes(h)) return;
+  if (anyModalVisible()) return;
+  try {
+    history.replaceState(null, '', location.pathname + location.search);
+  } catch (e) {}
+}
+
 function popModalHistoryIfNeeded() {
   if (history.state && history.state.modalId) {
     history.back();
+    return;
   }
+  stripModalHashIfIdle();
 }
 
 // history.back() เป็น async — ถ้าจะเปิด modal ถัดไปต้องรอ popstate ก่อน
@@ -393,9 +414,8 @@ function runAfterModalHistoryPop(cb) {
 }
 
 window.addEventListener("popstate", () => {
-  const modalIds = ["tripModal", "scanModal", "settingsModal", "confirmModal", "analyticsModal"];
   let closed = false;
-  modalIds.forEach(id => {
+  MODAL_HASH_IDS.forEach(id => {
     const el = document.getElementById(id);
     if (el && !el.classList.contains("hidden")) {
       el.classList.add("hidden");
@@ -410,6 +430,7 @@ window.addEventListener("popstate", () => {
       confirmModalPushedHistory = false;
     }
   }
+  stripModalHashIfIdle();
 });
 
 // ==========================================
