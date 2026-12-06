@@ -335,8 +335,15 @@ function toggleDarkMode() {
 }
 
 const KEY_DESKTOP_MODE = 'mixer_desktop_mode_v1';
-const DESKTOP_VIEWPORT = 'width=1280, initial-scale=1';
+const DESKTOP_VIEWPORT_WIDTH = 1280;
 const MOBILE_VIEWPORT = 'width=device-width, initial-scale=1.0';
+
+// ล็อกขนาดให้พอดีจอ: ย่อ layout 1280px ให้เท่าความกว้างหน้าจอจริง
+function getDesktopViewport() {
+  const w = Math.max(320, window.innerWidth || 390);
+  const scale = Math.min(1, w / DESKTOP_VIEWPORT_WIDTH);
+  return `width=${DESKTOP_VIEWPORT_WIDTH}, initial-scale=${scale.toFixed(3)}`;
+}
 
 function isDesktopMode() {
   return document.documentElement.classList.contains('fk-desktop');
@@ -345,7 +352,7 @@ function isDesktopMode() {
 function applyDesktopMode(on) {
   document.documentElement.classList.toggle('fk-desktop', !!on);
   const vp = document.getElementById('viewportMeta');
-  if (vp) vp.setAttribute('content', on ? DESKTOP_VIEWPORT : MOBILE_VIEWPORT);
+  if (vp) vp.setAttribute('content', on ? getDesktopViewport() : MOBILE_VIEWPORT);
   const btn = document.getElementById('desktopModeBtn');
   if (btn) {
     btn.classList.toggle('bg-sky-600', !!on);
