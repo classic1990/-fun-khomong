@@ -39,15 +39,22 @@
 
   function findFieldByKeyword(keyword) {
     const nodes = Array.from(document.querySelectorAll('label, div, span, p'));
+    const matches = [];
     for (const el of nodes) {
       if (el.children.length > 2) continue;
       const txt = (el.textContent || '').trim();
-      if (!txt.includes(keyword)) continue;
+      // กัน container ใหญ่ (เช่น #scanModal) ที่มี keyword อยู่ใน descendant มาชนะ label จริง
+      if (!txt.includes(keyword) || txt.length > 160) continue;
+      matches.push({ el, txt });
+    }
+    // เลือก node ที่เฉพาะเจาะจงที่สุดก่อน (ข้อความสั้นสุด) แล้วค่อย fallback ตามลำดับเดิม
+    matches.sort((a, b) => a.txt.length - b.txt.length);
 
+    for (const { el } of matches) {
       const box = el.closest('div.space-y-1, div.space-y-1\\.5, div.space-y-2, div.rounded-2xl, div.rounded-xl, div') || el.parentElement;
       if (!box) continue;
 
-      const inp = box.querySelector('input, textarea, select');
+      const inp = Array.from(box.querySelectorAll('input, textarea, select')).find(x => x.type !== 'file');
       if (inp) return { kind: 'input', el: inp, box };
 
       const leaves = Array.from(box.querySelectorAll('div, span, p')).filter(x => x !== el && x.children.length === 0);

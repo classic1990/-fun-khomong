@@ -208,39 +208,92 @@
 
     <!-- KPI SUMMARY & PRIMARY ACTIONS -->
     <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <div class="grid grid-cols-3 gap-3">
-        <div class="bg-white rounded-2xl border border-slate-200/90 px-4 py-3.5 shadow-xs hover:shadow-md transition-all border-l-4 border-l-slate-800">
-          <div class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">เที่ยววิ่งวันนี้</div>
-          <div class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5"><span id="statTrips">0</span> <span class="text-xs font-normal text-slate-500">เที่ยว</span></div>
+      <div class="grid grid-cols-3 gap-3 flex-1">
+        <div class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl border border-slate-700 px-4 py-3.5 shadow-lg shadow-slate-900/20 transition-all border-l-4 border-l-blue-500 group overflow-hidden relative">
+          <div class="absolute -right-2 -top-2 opacity-10 group-hover:scale-110 transition-transform">
+             <svg class="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase tracking-widest">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            เที่ยววิ่งวันนี้
+          </div>
+          <div class="text-lg sm:text-xl font-black text-white mt-0.5"><span id="statTrips">0</span> <span class="text-[10px] font-normal text-slate-400 uppercase">Trips</span></div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200/90 px-4 py-3.5 shadow-xs hover:shadow-md transition-all border-l-4 border-l-amber-500">
-          <div class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">รวมจำนวนคิว</div>
-          <div class="text-lg sm:text-xl font-bold text-amber-600 mt-0.5"><span id="statCubes">0</span> <span class="text-xs font-normal text-slate-500">คิว</span></div>
+        <div class="bg-gradient-to-br from-amber-50 to-white rounded-2xl border border-amber-200/60 px-4 py-3.5 shadow-md shadow-amber-500/10 transition-all border-l-4 border-l-amber-500 group overflow-hidden relative">
+          <div class="absolute -right-2 -top-2 opacity-10 group-hover:scale-110 transition-transform">
+             <svg class="w-16 h-16 text-amber-600" fill="currentColor" viewBox="0 0 24 24"><path d="M21 16.5C21 16.88 20.79 17.21 20.47 17.38L12.57 21.82C12.41 21.94 12.21 22 12 22C11.79 22 11.59 21.94 11.43 21.82L3.53 17.38C3.21 17.21 3 16.88 3 16.5V7.5C3 7.12 3.21 6.79 3.53 6.62L11.43 2.18C11.59 2.06 11.79 2 12 2C12.21 2 12.41 2.06 12.57 2.18L20.47 6.62C20.79 6.79 21 7.12 21 7.5V16.5Z"/></svg>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px] text-amber-700 font-bold uppercase tracking-widest">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            รวมจำนวนคิว
+          </div>
+          <div class="text-lg sm:text-xl font-black text-amber-600 mt-0.5"><span id="statCubes">0</span> <span class="text-[10px] font-normal text-amber-500 uppercase">m³</span></div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200/90 px-4 py-3.5 shadow-xs hover:shadow-md transition-all border-l-4 border-l-blue-600">
-          <div class="text-[11px] text-slate-500 font-bold uppercase tracking-wider">ระยะทางรถหนัก</div>
-          <div class="text-lg sm:text-xl font-bold text-blue-700 mt-0.5"><span id="statDist">0</span> <span class="text-xs font-normal text-slate-500">กม.</span></div>
+        <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl border border-blue-200/60 px-4 py-3.5 shadow-md shadow-blue-500/10 transition-all border-l-4 border-l-blue-600 group overflow-hidden relative">
+          <div class="absolute -right-2 -top-2 opacity-10 group-hover:scale-110 transition-transform">
+             <svg class="w-16 h-16 text-blue-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+          </div>
+          <div class="flex items-center gap-1.5 text-[10px] text-blue-700 font-bold uppercase tracking-widest">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+            ระยะทางรถหนัก
+          </div>
+          <div class="text-lg sm:text-xl font-black text-blue-700 mt-0.5"><span id="statDist">0</span> <span class="text-[10px] font-normal text-blue-500 uppercase">Km</span></div>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2.5 lg:justify-end">
+        <!-- LINE Summary Button -->
+        <button onclick="copyLineSummary()" class="bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 active:scale-95 font-bold px-3 py-2.5 rounded-2xl flex items-center gap-2 text-xs transition-all shadow-sm">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.46 14.88l-1.05.07c-2.73.18-4.59.13-6.04-.13-1.45-.26-2.53-.74-3.24-1.43-.71-.69-1.07-1.54-1.07-2.54 0-1 .36-1.85 1.07-2.54.71-.69 1.79-1.17 3.24-1.43 1.45-.26 3.31-.31 6.04-.13l1.05.07v8.04z"/></svg>
+          <span class="hidden sm:inline">คัดลอกสรุปส่ง LINE</span>
+          <span class="sm:hidden">สรุป LINE</span>
+        </button>
+
         <!-- View Switcher -->
-        <div class="bg-slate-200/90 p-1 rounded-2xl flex items-center border border-slate-300/80 shadow-xs">
-          <button onclick="setViewMode('table')" id="btnViewTable" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition-all">ตาราง</button>
-          <button onclick="setViewMode('cards')" id="btnViewCards" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 transition-all">การ์ดมือถือ</button>
+        <div class="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200 shadow-inner">
+          <button onclick="setViewMode('table')" id="btnViewTable" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition-all">ตาราง</button>
+          <button onclick="setViewMode('cards')" id="btnViewCards" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 transition-all">การ์ด</button>
         </div>
 
-        <!-- Unified Action Group (Add Trip & AI Scan) -->
+        <!-- Unified Action Group -->
         <div class="flex items-center gap-1.5 flex-1 sm:flex-none">
-          <button onclick="openTripModal()" id="addTripBtn" class="flex-1 sm:flex-none bg-gradient-to-r from-blue-700 to-indigo-600 hover:from-blue-600 hover:to-indigo-500 active:scale-95 text-white font-bold px-4 py-3 rounded-2xl shadow-md shadow-blue-700/20 flex items-center justify-center gap-2 text-xs sm:text-sm transition-all">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            <span>เพิ่มเที่ยววิ่งใหม่</span>
+          <button onclick="openTripModal()" id="addTripBtn" class="flex-1 sm:flex-none bg-gradient-to-r from-blue-700 to-indigo-600 hover:from-blue-600 hover:to-indigo-500 active:scale-95 text-white font-bold px-4 py-3 rounded-2xl shadow-lg shadow-blue-700/20 flex items-center justify-center gap-2 text-xs sm:text-sm transition-all border-b-2 border-blue-900/30">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>เพิ่มเที่ยว</span>
           </button>
-          <button onclick="openScanModal()" id="scanBtn" class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold px-3.5 py-3 rounded-2xl shadow-md shadow-blue-600/20 flex items-center justify-center gap-1.5 text-xs sm:text-sm transition-all shrink-0" title="สแกนรูปบิล AI">
+          <button onclick="openScanModal()" id="scanBtn" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold px-3.5 py-3 rounded-2xl shadow-lg shadow-slate-900/20 flex items-center justify-center gap-1.5 text-xs sm:text-sm transition-all shrink-0 border-b-2 border-black/30" title="สแกนบิล AI">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
-            <span class="hidden sm:inline">สแกนบิล AI</span>
           </button>
         </div>
+      </div>
+    </section>
+
+    <!-- JOBSITE SHARE DASHBOARD -->
+    <section id="jobsiteDashboard" class="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-sm transition-all hover:shadow-md">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/20 shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/></svg>
+          </div>
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm sm:text-base">สรุปสัดส่วนงานตามหน่วยงาน</h2>
+            <p id="jobsiteDashboardScope" class="text-[11px] sm:text-xs text-slate-500 font-medium mt-0.5">คำนวณจากรายการที่กำลังแสดงอยู่</p>
+          </div>
+        </div>
+        <button onclick="openAnalyticsModal()" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold px-3.5 py-2.5 rounded-2xl text-xs transition-all shadow-sm shrink-0">
+          ดูสถิติทั้งหมด
+        </button>
+      </div>
+
+      <div class="mt-4 flex flex-col sm:flex-row items-center sm:items-start gap-5">
+        <div class="relative w-40 h-40 shrink-0">
+          <div id="jobsiteDonut" role="img" aria-label="กราฟสัดส่วนงานตามหน่วยงาน" class="w-full h-full rounded-full border border-slate-200 bg-slate-100 shadow-inner"></div>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+            <span id="jobsiteDonutTotal" class="text-xl font-black text-slate-900 font-mono-num">0</span>
+            <span id="jobsiteDonutUnit" class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">คิว</span>
+          </div>
+        </div>
+        <div id="jobsiteLegend" class="w-full flex-1 space-y-2 min-w-0"></div>
       </div>
     </section>
 
@@ -328,7 +381,7 @@
     <div class="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
       <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
         <h2 id="tripModalTitle" class="font-bold text-sm sm:text-base">บันทึกเที่ยววิ่งใหม่</h2>
-        <button type="button" onclick="closeTripModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold transition-colors">✕</button>
+        <button type="button" onclick="requestCloseTripModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold transition-colors">✕</button>
       </div>
 
       <form id="tripForm" onsubmit="saveTripForm(event)" class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
@@ -336,7 +389,7 @@
 
         <div class="bg-gradient-to-r from-blue-950 to-slate-900 text-white p-3.5 rounded-2xl flex items-center justify-between gap-3 shadow-sm">
           <span class="text-xs font-semibold">มีใบส่งของ? ถ่ายรูปบิลเพื่อกรอกอัตโนมัติได้เลย</span>
-          <button type="button" onclick="closeTripModal(false, true); openScanModal();" class="bg-blue-400 hover:bg-blue-300 active:scale-95 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl shrink-0 shadow transition-all">สแกนรูปบิล</button>
+          <button type="button" onclick="requestCloseTripModal(() => openScanModal())" class="bg-blue-400 hover:bg-blue-300 active:scale-95 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl shrink-0 shadow transition-all">สแกนรูปบิล</button>
         </div>
 
         <div class="grid grid-cols-3 gap-3">
@@ -422,7 +475,7 @@
         </div>
 
         <div class="pt-2 flex gap-3">
-          <button type="button" onclick="closeTripModal()" class="bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-800 font-bold py-3.5 px-5 rounded-2xl text-xs transition-all">ยกเลิก</button>
+          <button type="button" onclick="requestCloseTripModal()" class="bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-800 font-bold py-3.5 px-5 rounded-2xl text-xs transition-all">ยกเลิก</button>
           <button type="submit" name="mode" value="save" onclick="window.__lastTripSubmitMode='save'" class="flex-1 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold py-3.5 rounded-2xl shadow-md transition-all">บันทึกในใบงาน</button>
           <button type="submit" name="mode" value="sync" onclick="window.__lastTripSubmitMode='sync'" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold py-3.5 rounded-2xl shadow-md shadow-emerald-600/20 transition-all">บันทึก & ส่งเข้า Sheet</button>
         </div>
@@ -440,7 +493,7 @@
           <h2 class="font-bold text-sm sm:text-base">สแกนรูปบิลส่งปูน (ดึงข้อมูลอัตโนมัติ)</h2>
           <p id="scanModeLabel" class="text-[11px] text-blue-300 font-medium">โหมด: Gemini AI อัตโนมัติ (สำรอง OCR พื้นฐาน)</p>
         </div>
-        <button type="button" onclick="closeScanModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold transition-colors">✕</button>
+        <button type="button" onclick="requestCloseScanModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold transition-colors">✕</button>
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
@@ -469,7 +522,7 @@
               <span>สแกนด้วย AI</span>
             </button>
           </div>
-          <button type="button" id="btnOpenKeySettingsFromScan" onclick="if(typeof closeScanModal==='function')closeScanModal();if(typeof openSettingsModal==='function')openSettingsModal();" class="px-3 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-md shadow-emerald-500/20 shrink-0 transition-all cursor-pointer">
+          <button type="button" id="btnOpenKeySettingsFromScan" onclick="if(typeof requestCloseScanModal==='function')requestCloseScanModal(function(){openSettingsModal()});else{closeScanModal();openSettingsModal();}" class="px-3 py-2.5 rounded-xl text-[11px] sm:text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-md shadow-emerald-500/20 shrink-0 transition-all cursor-pointer">
             🔑 ตั้งค่าคีย์
           </button>
         </div>
@@ -575,7 +628,7 @@
             </div>
 
             <div class="pt-2 flex gap-2.5">
-              <button type="button" onclick="closeScanModal()" class="bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-800 font-bold py-3 px-4 rounded-2xl text-xs transition-all">ปิด</button>
+              <button type="button" onclick="requestCloseScanModal()" class="bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-800 font-bold py-3 px-4 rounded-2xl text-xs transition-all">ปิด</button>
               <button type="submit" name="mode" value="save" class="flex-1 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold py-3 rounded-xl text-xs transition-all">เพิ่มลงตาราง</button>
               <button type="submit" name="mode" value="sync" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold py-3 rounded-xl text-xs transition-all">บันทึก & ส่งเข้า Sheet</button>
             </div>
@@ -614,8 +667,16 @@
           </div>
         </div>
 
+        <div class="bg-sky-50/80 border border-sky-200 p-4 rounded-2xl space-y-2.5">
+          <label class="flex items-center gap-2.5 font-bold text-sky-950">
+            <input type="checkbox" id="settingAutoSync" onchange="saveAutoSyncSetting()" class="w-4 h-4 accent-sky-600" />
+            3. เปิด Auto-Sync อัตโนมัติ
+          </label>
+          <p class="text-[11px] leading-relaxed text-sky-900/80">ส่งข้อมูลค้างเข้า Google Sheet อัตโนมัติเมื่อออนไลน์ เปิดแอป หรือหลังบันทึกงาน และพยายามส่งต่อให้เบราว์เซอร์ตอนปิดหน้า (best-effort)</p>
+        </div>
+
         <div class="bg-amber-50/80 border border-amber-200 p-4 rounded-2xl space-y-2.5">
-          <label class="block font-bold text-amber-950">3. สำรองข้อมูล / กู้คืนข้อมูล (Backup & Restore JSON):</label>
+          <label class="block font-bold text-amber-950">4. สำรองข้อมูล / กู้คืนข้อมูล (Backup & Restore JSON):</label>
           <div class="flex flex-wrap gap-2.5">
             <button onclick="exportTripsJSON()" class="bg-amber-600 hover:bg-amber-500 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition-all flex items-center gap-1.5">
               <span>📥 ดาวน์โหลดสำรองข้อมูล (JSON)</span>
@@ -624,6 +685,9 @@
               <span>📤 นำเข้าข้อมูล (Restore JSON)</span>
               <input type="file" accept=".json" onchange="importTripsJSON(event)" class="hidden" />
             </label>
+            <button onclick="restoreAutoBackup()" class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition-all flex items-center gap-1.5" title="กู้คืนจาก snapshot ล่าสุดที่ระบบบันทึกอัตโนมัติ">
+              <span>↩️ กู้คืน Auto-Backup ล่าสุด</span>
+            </button>
           </div>
         </div>
 
@@ -961,6 +1025,13 @@ function json_(object) {
                 <tr><td colspan="3" class="p-3 text-center text-slate-500">ยังไม่มีข้อมูล</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-slate-800 text-xs sm:text-sm">📊 กราฟแสดงปริมาณคิวรายเดือน (Monthly Visual Chart)</h3>
+          <div id="anaMonthlyChart" class="space-y-2 pt-1">
+            <div class="text-center text-slate-400 py-3 text-xs">ยังไม่มีข้อมูลสำหรับแสดงกราฟ</div>
           </div>
         </div>
 

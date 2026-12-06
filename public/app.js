@@ -23,6 +23,9 @@ const KEY_PROFILE = 'mixer_profile_v2';
 const KEY_GAS = 'mixer_gas_v2';
 const KEY_GEMINI = 'mixer_gemini_v2';
 const KEY_ROLE = 'mixer_role_v2';
+const KEY_AUTO_BACKUP = 'mixer_auto_backup_v1';
+const KEY_AUTO_SYNC = 'mixer_auto_sync_v1';
+const KEY_TRIP_DRAFT = 'mixer_trip_draft_v1';
 
 const AUTHORIZED_OWNER_EMAIL = 'duy.kan1234@gmail.com';
 const LOCKED_COMPANY_NAME = 'เสริมสิน';
@@ -37,13 +40,24 @@ let viewMode = 'table';
 let currentRole = 'viewer'; // สิทธิ์เจ้าของต้องยืนยันผ่าน Firebase Auth ทุกครั้ง
 let isSavingTrip = false;
 let toastTimer = null;
+let autoSyncTimer = null;
+let autoBackupTimer = null;
+let autoSyncSuppress = 0;
+let tripFormDirty = false;
+let tripModalSkipCloseConfirm = false;
+let scanFormDirty = false;
+let scanModalSkipCloseConfirm = false;
 
 // ==========================================
 // 3. INITIALIZATION
 // ==========================================
 
-if (!firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig);
+try {
+  if (typeof firebase !== 'undefined' && firebase.apps && !firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+} catch (e) {
+  console.warn("Firebase initialization warning:", e);
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -59,6 +73,8 @@ async function initApp() {
   enforceLockedValues();
   updateRoleUI();
   renderTrips();
+  initFormDraftTracking();
+  persistAutoBackup('init');
   // หน้าจอมือถือแคบให้เริ่มที่มุมมองการ์ด (ผู้ใช้สลับกลับเป็นตารางได้ตลอด)
   if (window.innerWidth < 640 && typeof setViewMode === 'function') {
     setViewMode('cards');
@@ -67,10 +83,22 @@ async function initApp() {
   // 1. Offline & Online Sync Queue Listener
   window.addEventListener('online', () => {
     showToast('📶 อินเทอร์เน็ตกลับมาแล้ว กำลังซิงค์ข้อมูลค้างส่ง...');
-    if (typeof syncAllPending === 'function') syncAllPending();
+    queueAutoSync(600, 'online');
   });
   window.addEventListener('offline', () => {
     showToast('📴 ออฟไลน์: บันทึกข้อมูลในเครื่องเรียบร้อย จะซิงค์เมื่อออนไลน์');
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      persistAutoBackup('visibility-hidden');
+    } else if (document.visibilityState === 'visible') {
+      queueAutoSync(800, 'visible');
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    persistAutoBackup('pagehide');
+    flushPendingOnHide();
   });
 
   // 3. Weekly Backup Reminder
@@ -84,25 +112,31 @@ async function initApp() {
   }
 
   // ไม่ใช้ค่า role จาก localStorage เป็นหลักฐานสิทธิ์
-  try {
-    firebase.auth().onAuthStateChanged((user) => {
-      if (user) {
-        validateUser(user);
-      } else {
-        currentRole = 'viewer';
-        localStorage.setItem(KEY_ROLE, 'viewer');
-        updateRoleUI();
-        renderTrips();
-      }
-    });
-  } catch (err) {
-    console.error('Firebase Auth state error:', err);
+  if (typeof firebase !== 'undefined' && firebase.auth) {
+    try {
+      firebase.auth().onAuthStateChanged((user) => {
+        if (user) {
+          validateUser(user);
+        } else {
+          currentRole = 'viewer';
+          localStorage.setItem(KEY_ROLE, 'viewer');
+          updateRoleUI();
+          renderTrips();
+        }
+      });
+    } catch (err) {
+      console.error('Firebase Auth state error:', err);
+      currentRole = 'viewer';
+      updateRoleUI();
+    }
+  } else {
     currentRole = 'viewer';
     updateRoleUI();
   }
 }
 
 async function handleAuthRedirect() {
+  if (typeof firebase === 'undefined' || !firebase.auth) return;
   try {
     const result = await firebase.auth().getRedirectResult();
     if (result && result.user) {
@@ -148,7 +182,7 @@ async function toggleRole() {
 }
 
 function friendlyAuthError(err) {
-  const code = (err && err.code) || '';
+  const code = String(err && err.code || '').trim().toLowerCase().replace(/\.+$/, '');
   const map = {
     'auth/permission-denied-on-the-service': 'Firebase ปฏิเสธการให้บริการ — ตรวจสอบว่าเปิด Google Sign-In provider ใน Firebase Console และ API key ไม่ได้จำกัด referrer',
     'auth/operation-not-allowed': 'ยังไม่ได้เปิดใช้งาน Google Sign-In ใน Firebase Console (Authentication > Sign-in method)',
@@ -215,6 +249,7 @@ function validateUser(user) {
   }
   updateRoleUI();
   renderTrips();
+  if (currentRole === 'owner') queueAutoSync(900, 'auth');
 }
 
 function updateRoleUI() {
@@ -266,6 +301,12 @@ function showToast(msg) {
   box.classList.remove('hidden');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+}
+
+function triggerHaptic(ms = 8) {
+  try {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  } catch (e) {}
 }
 
 function esc(v) {
@@ -343,6 +384,11 @@ window.addEventListener("popstate", () => {
   if (closed) {
     document.body.style.overflow = "";
     isSavingTrip = false;
+    const confirmModal = document.getElementById("confirmModal");
+    if (confirmModal && confirmModal.classList.contains("hidden")) {
+      confirmModalCallback = null;
+      confirmModalPushedHistory = false;
+    }
   }
 });
 
@@ -370,6 +416,7 @@ function saveProfile() {
     month: document.getElementById('hdrMonth').value.trim()
   };
   localStorage.setItem(KEY_PROFILE, JSON.stringify(p));
+  scheduleAutoBackup('profile');
 }
 
 function loadTrips() {
@@ -386,11 +433,37 @@ function loadTrips() {
 
 function saveTrips() {
   localStorage.setItem(KEY_TRIPS, JSON.stringify(trips));
+  scheduleAutoBackup('trips');
+  queueAutoSync(1200, 'save');
+}
+
+function scheduleAutoBackup(reason = 'change', delay = 600) {
+  clearTimeout(autoBackupTimer);
+  autoBackupTimer = setTimeout(() => persistAutoBackup(reason), delay);
+}
+
+function persistAutoBackup(reason = 'manual') {
+  clearTimeout(autoBackupTimer);
+  try {
+    const profile = JSON.parse(localStorage.getItem(KEY_PROFILE) || '{}');
+    const storedTrips = JSON.parse(localStorage.getItem(KEY_TRIPS) || '[]');
+    const snapshot = {
+      version: 'auto-backup-v1',
+      exportedAt: new Date().toISOString(),
+      reason: String(reason || 'manual').slice(0, 40),
+      profile: profile && typeof profile === 'object' ? profile : {},
+      trips: Array.isArray(storedTrips) ? storedTrips : []
+    };
+    localStorage.setItem(KEY_AUTO_BACKUP, JSON.stringify(snapshot));
+  } catch (e) {
+    console.warn('Auto backup skipped:', e);
+  }
 }
 
 let confirmModalCallback = null;
+let confirmModalPushedHistory = false;
 
-function askConfirm(title, msg, okLabel, cb) {
+function askConfirm(title, msg, okLabel, cb, options = {}) {
   const titleEl = document.getElementById('confirmModalTitle');
   const msgEl = document.getElementById('confirmModalMsg');
   const okBtn = document.getElementById('confirmModalOkBtn');
@@ -398,8 +471,9 @@ function askConfirm(title, msg, okLabel, cb) {
   if (msgEl) msgEl.textContent = msg;
   if (okBtn && okLabel) okBtn.textContent = okLabel;
   confirmModalCallback = cb || null;
+  confirmModalPushedHistory = !(options && options.skipHistory);
   document.getElementById('confirmModal').classList.remove('hidden');
-  pushModalHistory('confirmModal');
+  if (confirmModalPushedHistory) pushModalHistory('confirmModal');
 }
 
 function confirmModalOk() {
@@ -433,7 +507,10 @@ function executeClearAll() {
 function closeConfirmModal() {
   document.getElementById('confirmModal').classList.add('hidden');
   confirmModalCallback = null;
-  popModalHistoryIfNeeded();
+  if (confirmModalPushedHistory) {
+    confirmModalPushedHistory = false;
+    popModalHistoryIfNeeded();
+  }
 }
 
 // ==========================================
@@ -461,6 +538,8 @@ function renderTrips() {
   document.getElementById('statDist').textContent = distSum;
   document.getElementById('pendingCount').textContent = pending;
 
+  renderJobsiteDashboard(list, filter, today);
+
   const tbody = document.getElementById('tripTableBody');
   const cardsContainer = document.getElementById('cardsView');
 
@@ -484,6 +563,103 @@ function renderTrips() {
   renderCardsView(list, dayStats, isOwner);
 }
 
+const JOBSITE_DONUT_COLORS = [
+  '#2563eb', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#06b6d4',
+  '#f97316', '#84cc16', '#ec4899', '#14b8a6', '#eab308', '#64748b'
+];
+
+function fmtDashboardNum(n) {
+  const num = Number(n) || 0;
+  return Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.00$/, '');
+}
+
+function renderJobsiteDashboard(list, filter, today) {
+  const donut = document.getElementById('jobsiteDonut');
+  const legend = document.getElementById('jobsiteLegend');
+  const totalEl = document.getElementById('jobsiteDonutTotal');
+  const unitEl = document.getElementById('jobsiteDonutUnit');
+  const scopeEl = document.getElementById('jobsiteDashboardScope');
+  if (!donut || !legend || !totalEl || !unitEl) return;
+
+  const rows = Array.isArray(list) ? list : [];
+  const grouped = {};
+  rows.forEach(t => {
+    const name = (sanitizeThaiText(t && t.destination || '') || 'ไม่ระบุ').trim();
+    if (!grouped[name]) grouped[name] = { name, trips: 0, cubes: 0 };
+    grouped[name].trips += 1;
+    grouped[name].cubes += parseFloat(t && t.cubes) || 0;
+  });
+
+  const entries = Object.values(grouped).sort((a, b) =>
+    (b.cubes - a.cubes) || (b.trips - a.trips) || a.name.localeCompare(b.name, 'th')
+  );
+  const totalCubes = entries.reduce((sum, item) => sum + item.cubes, 0);
+  const totalTrips = rows.length;
+  const useCubes = totalCubes > 0;
+  const totalMetric = useCubes ? totalCubes : totalTrips;
+
+  if (scopeEl) {
+    scopeEl.textContent = filter === 'TODAY'
+      ? `วันที่ ${today || getTodayThai()} • แสดง ${totalTrips} เที่ยว`
+      : `ทั้งหมด ${trips.length} เที่ยวในระบบ • แสดง ${totalTrips} เที่ยว`;
+  }
+
+  if (!entries.length || totalMetric <= 0) {
+    donut.style.background = '#e2e8f0';
+    totalEl.textContent = '0';
+    unitEl.textContent = useCubes ? 'คิว' : 'เที่ยว';
+    legend.innerHTML = '<div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-xs font-semibold text-slate-400">ยังไม่มีข้อมูลหน่วยงานสำหรับแสดงกราฟ</div>';
+    return;
+  }
+
+  const maxSlices = 6;
+  let slices = entries.slice(0, maxSlices - 1);
+  const rest = entries.slice(maxSlices - 1);
+  if (rest.length) {
+    slices = slices.concat([{
+      name: `อื่นๆ (${rest.length} หน่วยงาน)`,
+      trips: rest.reduce((sum, item) => sum + item.trips, 0),
+      cubes: rest.reduce((sum, item) => sum + item.cubes, 0),
+      isOther: true
+    }]);
+  }
+
+  let cursor = 0;
+  const stops = [];
+  slices.forEach((item, index) => {
+    const value = useCubes ? item.cubes : item.trips;
+    const pct = totalMetric > 0 ? (value / totalMetric) * 100 : 0;
+    const start = cursor;
+    cursor += pct;
+    if (pct > 0) {
+      stops.push(`${JOBSITE_DONUT_COLORS[index % JOBSITE_DONUT_COLORS.length]} ${start.toFixed(3)}% ${cursor.toFixed(3)}%`);
+    }
+  });
+
+  donut.style.background = stops.length
+    ? `conic-gradient(${stops.join(', ')})`
+    : '#e2e8f0';
+  totalEl.textContent = fmtDashboardNum(totalMetric);
+  unitEl.textContent = useCubes ? 'คิว' : 'เที่ยว';
+
+  legend.innerHTML = slices.map((item, index) => {
+    const value = useCubes ? item.cubes : item.trips;
+    const pct = totalMetric > 0 ? Math.round((value / totalMetric) * 1000) / 10 : 0;
+    const color = JOBSITE_DONUT_COLORS[index % JOBSITE_DONUT_COLORS.length];
+    return `
+      <div class="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3 py-2" title="${esc(item.name)}">
+        <span class="w-3 h-3 rounded-full shrink-0 shadow-sm" style="background:${color}"></span>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="truncate text-xs font-bold text-slate-800">${esc(item.name)}</span>
+            <span class="font-mono-num text-xs font-black text-slate-900 shrink-0">${pct}%</span>
+          </div>
+          <div class="text-[11px] text-slate-500 font-medium">${item.trips} เที่ยว • ${fmtDashboardNum(item.cubes)} คิว</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
 function renderTableView(list, dayStats, isOwner) {
   const tbody = document.getElementById('tripTableBody');
   let html = '';
@@ -504,9 +680,15 @@ function renderTableView(list, dayStats, isOwner) {
       </tr>`;
     }
 
-    const remarkCell = `<div class="flex items-center gap-1.5 min-w-[170px]">
-      <input type="text" value="${esc(t.remark || '')}" onchange="updateTripRemark('${jsId(t.id)}', this.value)" placeholder="" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-medium focus:bg-white focus:border-blue-600 focus:outline-none" ${isOwner ? '' : 'disabled'} />
-      ${isOwner ? `<button onclick="openTripModal('${jsId(t.id)}')" class="text-slate-500 hover:text-blue-600 p-1 text-xs font-bold shrink-0" title="แก้ไข">✏️</button><button onclick="deleteTrip('${jsId(t.id)}')" class="text-rose-500 hover:text-rose-700 p-1 text-xs font-bold shrink-0" title="ลบ">🗑️</button>` : ''}
+    const syncBadge = t.synced === true
+      ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300" title="ส่งเข้า Google Sheet แล้ว">Sheet ✓</span>'
+      : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300" title="ยังไม่ได้ยืนยันการส่ง Google Sheet">ค้างส่ง</span>';
+    const remarkCell = `<div class="min-w-[170px] space-y-1">
+      <div class="flex items-center gap-1.5">
+        <input type="text" value="${esc(t.remark || '')}" onchange="updateTripRemark('${jsId(t.id)}', this.value)" placeholder="" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-medium focus:bg-white focus:border-blue-600 focus:outline-none" ${isOwner ? '' : 'disabled'} />
+        ${isOwner ? `<button onclick="openTripModal('${jsId(t.id)}')" class="text-slate-500 hover:text-blue-600 p-1 text-xs font-bold shrink-0" title="แก้ไข">✏️</button><button onclick="deleteTrip('${jsId(t.id)}')" class="text-rose-500 hover:text-rose-700 p-1 text-xs font-bold shrink-0" title="ลบ">🗑️</button>` : ''}
+      </div>
+      <div class="flex items-center gap-1.5">${syncBadge}<span class="text-[10px] text-slate-400 font-medium">สถานะ Sheet</span></div>
     </div>`;
 
     html += `<tr class="hover:bg-slate-50/80 transition-colors">
@@ -608,6 +790,97 @@ function renderCardsView(list, dayStats, isOwner) {
 // 9. FORM HANDLERS
 // ==========================================
 
+const TRIP_FORM_FIELD_IDS = [
+  'fDate', 'fTripNo', 'fTicketNo', 'fDestination',
+  'fLeaveTime', 'fLeaveOdo', 'fArriveTime', 'fArriveOdo',
+  'fPourStart', 'fPourEnd', 'fReturnTime', 'fReturnOdo',
+  'fCubes', 'fRemark', 'fOneWayDist', 'fReturnDist'
+];
+
+function getTripFormSnapshot() {
+  const snap = {};
+  TRIP_FORM_FIELD_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) snap[id] = el.value || '';
+  });
+  return snap;
+}
+
+function tripSnapshotHasUserData(snap) {
+  const autoOnly = new Set(['fDate', 'fTripNo', 'fLeaveTime']);
+  return TRIP_FORM_FIELD_IDS.some(id => {
+    if (autoOnly.has(id)) return false;
+    return String(snap[id] || '').trim() !== '';
+  });
+}
+
+function saveTripDraft() {
+  const editIdEl = document.getElementById('editTripId');
+  if (editIdEl && editIdEl.value) return;
+  const snap = getTripFormSnapshot();
+  if (!tripSnapshotHasUserData(snap)) {
+    clearTripDraft();
+    return;
+  }
+  try {
+    localStorage.setItem(KEY_TRIP_DRAFT, JSON.stringify({ savedAt: Date.now(), values: snap }));
+  } catch (e) {}
+}
+
+function restoreTripDraft() {
+  try {
+    const raw = localStorage.getItem(KEY_TRIP_DRAFT);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    const values = data && data.values ? data.values : null;
+    if (!values) return false;
+    TRIP_FORM_FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el && Object.prototype.hasOwnProperty.call(values, id)) el.value = values[id] || '';
+    });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function clearTripDraft() {
+  try { localStorage.removeItem(KEY_TRIP_DRAFT); } catch (e) {}
+}
+
+function onTripModalFormInput() {
+  const modal = document.getElementById('tripModal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  const editIdEl = document.getElementById('editTripId');
+  if (editIdEl && editIdEl.value) {
+    tripFormDirty = true;
+  } else {
+    saveTripDraft();
+    tripFormDirty = false;
+  }
+}
+
+function onScanModalFormInput() {
+  const modal = document.getElementById('scanModal');
+  if (!modal || modal.classList.contains('hidden')) return;
+  scanFormDirty = true;
+}
+
+function initFormDraftTracking() {
+  const tripModal = document.getElementById('tripModal');
+  if (tripModal && !tripModal.dataset.draftBound) {
+    tripModal.dataset.draftBound = '1';
+    tripModal.addEventListener('input', onTripModalFormInput);
+    tripModal.addEventListener('change', onTripModalFormInput);
+  }
+  const scanModal = document.getElementById('scanModal');
+  if (scanModal && !scanModal.dataset.draftBound) {
+    scanModal.dataset.draftBound = '1';
+    scanModal.addEventListener('input', onScanModalFormInput);
+    scanModal.addEventListener('change', onScanModalFormInput);
+  }
+}
+
 function openTripModal(editId = null) {
   if (!checkOwner()) return;
   const modal = document.getElementById('tripModal');
@@ -615,6 +888,7 @@ function openTripModal(editId = null) {
   const editIdEl = document.getElementById('editTripId');
 
   editIdEl.value = editId || '';
+  tripFormDirty = false;
   if (editId) {
     const t = trips.find(x => x.id === editId);
     if (!t) return;
@@ -623,7 +897,11 @@ function openTripModal(editId = null) {
   } else {
     title.textContent = 'เพิ่มเที่ยววิ่งใหม่';
     resetTripForm();
+    if (restoreTripDraft()) {
+      showToast('กู้คืนข้อมูลร่างล่าสุดแล้ว');
+    }
   }
+  tripModalSkipCloseConfirm = false;
 
   autoCalcFormDist();
   modal.classList.remove('hidden');
@@ -664,9 +942,38 @@ function resetTripForm() {
 }
 
 function closeTripModal() {
-  document.getElementById('tripModal').classList.add('hidden');
+  const modal = document.getElementById('tripModal');
+  modal.classList.add('hidden');
   document.body.style.overflow = '';
   popModalHistoryIfNeeded();
+  tripFormDirty = false;
+  tripModalSkipCloseConfirm = false;
+}
+
+function requestCloseTripModal(afterClose) {
+  const modal = document.getElementById('tripModal');
+  if (!modal || modal.classList.contains('hidden')) {
+    if (typeof afterClose === 'function') afterClose();
+    return;
+  }
+  if (!tripFormDirty || tripModalSkipCloseConfirm) {
+    closeTripModal();
+    if (typeof afterClose === 'function') afterClose();
+    return;
+  }
+  askConfirm(
+    'มีข้อมูลที่ยังไม่ได้บันทึก',
+    'ต้องการปิดแบบไม่บันทึกข้อมูลหรือไม่? (โหมดแก้ไขจะไม่ถูกเก็บเป็นร่าง)',
+    'ปิดโดยไม่บันทึก',
+    () => {
+      const editIdEl = document.getElementById('editTripId');
+      if (editIdEl && !editIdEl.value) clearTripDraft();
+      tripFormDirty = false;
+      closeTripModal();
+      if (typeof afterClose === 'function') afterClose();
+    },
+    { skipHistory: true }
+  );
 }
 
 function updateTripRemark(id, val) {
@@ -718,7 +1025,11 @@ async function saveTripForm(e) {
 
   saveTrips();
   renderTrips();
+  tripFormDirty = false;
+  tripModalSkipCloseConfirm = true;
+  clearTripDraft();
   closeTripModal();
+  tripModalSkipCloseConfirm = false;
 
   if (mode === 'sync') {
     await syncSingle(item.id);
@@ -850,6 +1161,8 @@ function openScanModal() {
   if (typeof syncScanEngineButtons === "function") syncScanEngineButtons();
 
   resetScanFields();
+  scanFormDirty = false;
+  scanModalSkipCloseConfirm = false;
   document.getElementById('scanModal').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
   pushModalHistory('scanModal');
@@ -897,9 +1210,36 @@ function resetScanFields() {
 }
 
 function closeScanModal() {
-  document.getElementById('scanModal').classList.add('hidden');
+  const modal = document.getElementById('scanModal');
+  modal.classList.add('hidden');
   document.body.style.overflow = '';
   popModalHistoryIfNeeded();
+  scanFormDirty = false;
+  scanModalSkipCloseConfirm = false;
+}
+
+function requestCloseScanModal(afterClose) {
+  const modal = document.getElementById('scanModal');
+  if (!modal || modal.classList.contains('hidden')) {
+    if (typeof afterClose === 'function') afterClose();
+    return;
+  }
+  if (!scanFormDirty || scanModalSkipCloseConfirm) {
+    closeScanModal();
+    if (typeof afterClose === 'function') afterClose();
+    return;
+  }
+  askConfirm(
+    'มีข้อมูลสแกนที่ยังไม่ได้บันทึก',
+    'ต้องการปิดแบบไม่บันทึกข้อมูลหรือไม่?',
+    'ปิดโดยไม่บันทึก',
+    () => {
+      scanFormDirty = false;
+      closeScanModal();
+      if (typeof afterClose === 'function') afterClose();
+    },
+    { skipHistory: true }
+  );
 }
 
 async function onTicketSelected(e) {
@@ -1266,7 +1606,10 @@ async function saveScannedTrip(e) {
   trips.unshift(item);
   saveTrips();
   renderTrips();
+  scanFormDirty = false;
+  scanModalSkipCloseConfirm = true;
   closeScanModal();
+  scanModalSkipCloseConfirm = false;
 
   if (mode === 'sync') {
     await syncSingle(item.id);
@@ -1280,6 +1623,55 @@ async function saveScannedTrip(e) {
 // ==========================================
 // 11. SYNC & EXPORT
 // ==========================================
+
+function isAutoSyncEnabled() {
+  return localStorage.getItem(KEY_AUTO_SYNC) !== '0';
+}
+
+function queueAutoSync(delay = 1000, reason = 'auto') {
+  if (autoSyncSuppress > 0 || !isAutoSyncEnabled() || currentRole !== 'owner') return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  clearTimeout(autoSyncTimer);
+  autoSyncTimer = setTimeout(() => {
+    autoSyncTimer = null;
+    syncAllPending({ silent: true, reason });
+  }, Math.max(0, delay));
+}
+
+function buildGasPayload(trip) {
+  const profile = JSON.parse(localStorage.getItem(KEY_PROFILE) || '{}');
+  return JSON.stringify({ ...profile, ...trip, id: trip.id || ('trip-' + Date.now()) });
+}
+
+function sendGasPayloadOnHide(url, body) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.sendBeacon && typeof Blob === 'function') {
+      const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
+      if (navigator.sendBeacon(url, blob)) return;
+    }
+    if (typeof fetch === 'function') {
+      fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        keepalive: true,
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body
+      }).catch(() => {});
+    }
+  } catch (e) {}
+}
+
+function flushPendingOnHide() {
+  if (!isAutoSyncEnabled() || currentRole !== 'owner') return;
+  const url = (localStorage.getItem(KEY_GAS) || '').trim();
+  if (!url || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+
+  const pending = (Array.isArray(trips) ? trips : []).filter(t => t && !t.synced).slice(0, 30);
+  pending.forEach((t, index) => {
+    const payload = { ...t, id: t.id || (`trip-hide-${Date.now()}-${index}`) };
+    sendGasPayloadOnHide(url, buildGasPayload(payload));
+  });
+}
 
 async function syncSingle(id) {
   if (!checkOwner()) return;
@@ -1309,15 +1701,29 @@ async function syncSingle(id) {
   }
 }
 
-async function syncAllPending() {
-  if (!checkOwner()) return;
-  const url = localStorage.getItem(KEY_GAS);
-  if (!url) return showToast('ยังไม่ตั้งค่า URL');
-  
-  const pending = trips.filter(x => !x.synced);
-  if (pending.length === 0) return showToast('ไม่มีข้อมูลค้างส่ง');
+async function syncAllPending(options = {}) {
+  const silent = !!(options && options.silent);
+  const notify = (msg) => { if (!silent) showToast(msg); };
+  const emptyResult = { confirmedCount: 0, unconfirmedCount: 0, failedCount: 0, pendingCount: 0 };
 
-  showToast(`กำลังส่ง ${pending.length} รายการ...`);
+  if (currentRole !== 'owner') {
+    if (!silent) showToast('คุณอยู่ใน "โหมดผู้ชม" ไม่สามารถดำเนินการนี้ได้');
+    return emptyResult;
+  }
+
+  const url = (localStorage.getItem(KEY_GAS) || '').trim();
+  if (!url) {
+    notify('ยังไม่ตั้งค่า URL');
+    return emptyResult;
+  }
+
+  const pending = (Array.isArray(trips) ? trips : []).filter(x => x && !x.synced);
+  if (pending.length === 0) {
+    notify('ไม่มีข้อมูลค้างส่ง');
+    return emptyResult;
+  }
+
+  if (!silent) showToast(`กำลังส่ง ${pending.length} รายการ...`);
   let confirmedCount = 0, unconfirmedCount = 0, failedCount = 0;
   for (const t of pending) {
     try {
@@ -1332,22 +1738,27 @@ async function syncAllPending() {
       failedCount++;
     }
   }
-  saveTrips();
-  renderTrips();
-  if (failedCount === 0 && unconfirmedCount === 0) {
-    showToast(`ส่งและยืนยันครบ ${confirmedCount} รายการใน Google Sheet แล้ว`);
-  } else {
-    showToast(`ยืนยันสำเร็จ ${confirmedCount} • รอยืนยัน ${unconfirmedCount} • ล้มเหลว ${failedCount} รายการ`);
+  autoSyncSuppress++;
+  try {
+    saveTrips();
+  } finally {
+    autoSyncSuppress--;
   }
+  renderTrips();
+  const result = { confirmedCount, unconfirmedCount, failedCount, pendingCount: pending.length };
+  if (failedCount === 0 && unconfirmedCount === 0) {
+    notify(`ส่งและยืนยันครบ ${confirmedCount} รายการใน Google Sheet แล้ว`);
+  } else {
+    notify(`ยืนยันสำเร็จ ${confirmedCount} • รอยืนยัน ${unconfirmedCount} • ล้มเหลว ${failedCount} รายการ`);
+  }
+  return result;
 }
 
 async function postToGas(trip) {
   const url = (localStorage.getItem(KEY_GAS) || '').trim();
   if (!url) throw new Error('ยังไม่ได้ตั้งค่า Google Apps Script URL');
 
-  const profile = JSON.parse(localStorage.getItem(KEY_PROFILE) || '{}');
-  const payload = { ...profile, ...trip, id: trip.id || ('trip-' + Date.now()) };
-  const body = JSON.stringify(payload);
+  const body = buildGasPayload(trip);
   const headers = { 'Content-Type': 'text/plain;charset=utf-8' };
 
   // ลำดับที่ 1: ส่งแบบอ่าน response ได้ — Apps Script ContentService ส่ง JSON กลับมา
@@ -1485,18 +1896,31 @@ function exportExcel() {
 function loadSettings() {
   const gasEl = document.getElementById('settingGasUrl');
   const gemEl = document.getElementById('settingGeminiKey');
+  const autoSyncEl = document.getElementById('settingAutoSync');
   if (gasEl) gasEl.value = localStorage.getItem(KEY_GAS) || '';
   if (gemEl) gemEl.value = ((window.currentScanEngineMode || currentScanEngineMode) === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI)) || '';
+  if (autoSyncEl) autoSyncEl.checked = isAutoSyncEnabled();
   updateConnUI();
+}
+
+function saveAutoSyncSetting() {
+  const autoSyncEl = document.getElementById('settingAutoSync');
+  if (!autoSyncEl) return;
+  localStorage.setItem(KEY_AUTO_SYNC, autoSyncEl.checked ? '1' : '0');
+  showToast(autoSyncEl.checked ? 'เปิด Auto-Sync อัตโนมัติแล้ว' : 'ปิด Auto-Sync อัตโนมัติแล้ว');
+  if (autoSyncEl.checked) queueAutoSync(800, 'settings');
 }
 
 function saveSettings() {
   const gas = document.getElementById('settingGasUrl').value.trim();
   const gem = document.getElementById('settingGeminiKey').value.trim();
+  const autoSyncEl = document.getElementById('settingAutoSync');
   localStorage.setItem(KEY_GAS, gas);
   localStorage.setItem(KEY_GEMINI, gem);
+  if (autoSyncEl) localStorage.setItem(KEY_AUTO_SYNC, autoSyncEl.checked ? '1' : '0');
   updateConnUI();
   showToast('บันทึกการตั้งค่าแล้ว');
+  if (autoSyncEl && autoSyncEl.checked) queueAutoSync(800, 'settings');
 }
 
 function exportTripsJSON() {
@@ -1520,6 +1944,42 @@ function exportTripsJSON() {
   } catch (e) {
     showToast('เกิดข้อผิดพลาดในการส่งออกข้อมูล');
   }
+}
+
+function restoreAutoBackup() {
+  if (!checkOwner()) return;
+  let snapshot = null;
+  try {
+    snapshot = JSON.parse(localStorage.getItem(KEY_AUTO_BACKUP) || 'null');
+  } catch (e) {
+    snapshot = null;
+  }
+  if (!snapshot || !Array.isArray(snapshot.trips)) {
+    showToast('ยังไม่มีข้อมูล Auto-Backup ล่าสุด');
+    return;
+  }
+
+  const { cleaned, errors } = validateImportTrips(snapshot.trips);
+  if (errors.length) {
+    showToast(`กู้คืนไม่สำเร็จ — Auto-Backup ไม่ผ่านการตรวจสอบ (${errors[0]})`);
+    return;
+  }
+
+  const exportedAt = snapshot.exportedAt ? new Date(snapshot.exportedAt).toLocaleString('th-TH') : '-';
+  askConfirm(
+    'กู้คืน Auto-Backup ล่าสุด',
+    `พบข้อมูลเที่ยววิ่ง ${cleaned.length} รายการ (บันทึกเมื่อ ${exportedAt}) — จะแทนที่ข้อมูลเดิมทั้งหมด ดำเนินการต่อ?`,
+    'กู้คืน',
+    () => {
+      localStorage.setItem(KEY_TRIPS, JSON.stringify(cleaned));
+      if (snapshot.profile && typeof snapshot.profile === 'object') {
+        localStorage.setItem(KEY_PROFILE, JSON.stringify(snapshot.profile));
+      }
+      showToast('กู้คืน Auto-Backup แล้ว กำลังรีเฟรช...');
+      setTimeout(() => location.reload(), 1000);
+    },
+    { skipHistory: true }
+  );
 }
 
 // whitelist field ที่อนุญาตให้นำเข้า — กัน field แปลกปลอมหลุดเข้าระบบ
@@ -1608,7 +2068,7 @@ function importTripsJSON(event) {
         }
         showToast('นำเข้าข้อมูลสำเร็จแล้ว กำลังรีเฟรช...');
         setTimeout(() => location.reload(), 1000);
-      });
+      }, { skipHistory: true });
     } catch (err) {
       showToast('ไม่สามารถอ่านไฟล์ JSON ได้: ' + (err && err.message ? err.message : err));
     }
@@ -1630,6 +2090,7 @@ function updateConnUI() {
 
 function openSettingsModal() {
   if (!checkOwner()) return;
+  loadSettings();
   document.getElementById('settingsModal').classList.remove('hidden');
   pushModalHistory('settingsModal');
 }
@@ -2128,8 +2589,14 @@ document.addEventListener("click", function(ev) {
   } else if (t.closest("#btnOpenKeySettingsFromScan")) {
     ev.preventDefault();
     ev.stopPropagation();
-    if (typeof closeScanModal === "function") closeScanModal();
-    if (typeof openSettingsModal === "function") openSettingsModal();
+    if (typeof requestCloseScanModal === "function") {
+      requestCloseScanModal(function() {
+        if (typeof openSettingsModal === "function") openSettingsModal();
+      });
+    } else if (typeof closeScanModal === "function") {
+      closeScanModal();
+      if (typeof openSettingsModal === "function") openSettingsModal();
+    }
   }
 }, true);
 
@@ -2830,81 +3297,143 @@ function renderAnalytics() {
   const totalDist = trips.reduce((sum, t) => sum + (parseFloat(t.loadedDist) || 0), 0);
   const avgCubes = totalTrips > 0 ? (totalCubes / totalTrips).toFixed(2) : 0;
 
-  const tTrips = document.getElementById('anaTotalTrips');
-  const tCubes = document.getElementById('anaTotalCubes');
-  const tDist = document.getElementById('anaTotalDist');
-  const aCubes = document.getElementById('anaAvgCubes');
+  // Update summary header stats
+  const anaTotalTrips = document.getElementById('anaTotalTrips');
+  const anaTotalCubes = document.getElementById('anaTotalCubes');
+  const anaTotalDist = document.getElementById('anaTotalDist');
+  const anaAvgCubes = document.getElementById('anaAvgCubes');
+  if (anaTotalTrips) anaTotalTrips.textContent = totalTrips;
+  if (anaTotalCubes) anaTotalCubes.textContent = Number.isInteger(totalCubes) ? totalCubes : totalCubes.toFixed(2);
+  if (anaTotalDist) anaTotalDist.textContent = totalDist.toFixed(1);
+  if (anaAvgCubes) anaAvgCubes.textContent = avgCubes;
 
-  if (tTrips) tTrips.textContent = totalTrips;
-  if (tCubes) tCubes.textContent = Number.isInteger(totalCubes) ? totalCubes : totalCubes.toFixed(2);
-  if (tDist) tDist.textContent = totalDist.toFixed(1);
-  if (aCubes) aCubes.textContent = avgCubes;
-
+  // Aggregate stats by project (Jobsite)
   const statsMap = {};
   trips.forEach(t => {
     const dest = (t.destination || 'ไม่ระบุ').trim();
-    if (!statsMap[dest]) {
-      statsMap[dest] = { tripsCount: 0, totalCubes: 0 };
-    }
+    if (!statsMap[dest]) statsMap[dest] = { tripsCount: 0, totalCubes: 0 };
     statsMap[dest].tripsCount += 1;
-    statsMap[dest].totalCubes += (parseFloat(t.cubes) || 0);
+    statsMap[dest].totalCubes += parseFloat(t.cubes) || 0;
   });
 
   const sortedProjects = Object.entries(statsMap).sort((a, b) => b[1].totalCubes - a[1].totalCubes);
-  const tbody = document.getElementById('anaProjectTableBody');
-  if (tbody) {
-    if (sortedProjects.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="3" class="p-3 text-center text-slate-500">ยังไม่มีข้อมูล</td></tr>';
-    } else {
-      tbody.innerHTML = sortedProjects.map(([proj, data]) => `
-        <tr class="hover:bg-slate-100 transition-colors">
-          <td class="p-2.5 font-bold text-slate-800">${esc(proj)}</td>
-          <td class="p-2.5 text-center font-mono-num font-semibold">${data.tripsCount} เที่ยว</td>
-          <td class="p-2.5 text-right font-mono-num font-bold text-amber-600">${data.totalCubes.toFixed(2)} คิว</td>
-        </tr>
-      `).join('');
-    }
+  const projectTbody = document.getElementById('anaProjectTableBody');
+  if (projectTbody) {
+    projectTbody.innerHTML = sortedProjects.length === 0
+      ? '<tr><td colspan="3" class="p-3 text-center text-slate-500">ยังไม่มีข้อมูล</td></tr>'
+      : sortedProjects.map(([proj, data]) => `
+          <tr class="hover:bg-slate-100 transition-colors">
+            <td class="p-2.5 font-bold text-slate-800">${esc(proj)}</td>
+            <td class="p-2.5 text-center font-mono-num font-semibold">${data.tripsCount} เที่ยว</td>
+            <td class="p-2.5 text-right font-mono-num font-bold text-amber-600">${data.totalCubes.toFixed(2)} คิว</td>
+          </tr>
+        `).join('');
   }
 
-  // Monthly Summary Calculation
+  // Aggregate stats by month
   const monthlyMap = {};
   trips.forEach(t => {
     let monthKey = 'ไม่ระบุเดือน';
     const dStr = (t.date || '').trim();
     const parts = dStr.split(/[\/\-]/);
     if (parts.length === 3) {
-      if (parts[0].length === 4) {
-        monthKey = `${parts[1]}/${parts[0]}`;
-      } else {
-        monthKey = `${parts[1]}/${parts[2]}`;
-      }
+      monthKey = parts[0].length === 4 ? `${parts[1]}/${parts[0]}` : `${parts[1]}/${parts[2]}`;
     }
-    if (!monthlyMap[monthKey]) {
-      monthlyMap[monthKey] = { tripsCount: 0, totalDist: 0, totalCubes: 0 };
-    }
+    if (!monthlyMap[monthKey]) monthlyMap[monthKey] = { tripsCount: 0, totalDist: 0, totalCubes: 0 };
     monthlyMap[monthKey].tripsCount += 1;
-    monthlyMap[monthKey].totalDist += (parseFloat(t.loadedDist) || 0);
-    monthlyMap[monthKey].totalCubes += (parseFloat(t.cubes) || 0);
+    monthlyMap[monthKey].totalDist += parseFloat(t.loadedDist) || 0;
+    monthlyMap[monthKey].totalCubes += parseFloat(t.cubes) || 0;
   });
 
   const sortedMonths = Object.entries(monthlyMap).sort((a, b) => b[0].localeCompare(a[0]));
+
+  // Update monthly table
   const monthlyTbody = document.getElementById('anaMonthlyTableBody');
   if (monthlyTbody) {
+    monthlyTbody.innerHTML = sortedMonths.length === 0
+      ? '<tr><td colspan="4" class="p-3 text-center text-slate-500">ยังไม่มีข้อมูล</td></tr>'
+      : sortedMonths.map(([m, data]) => `
+          <tr class="hover:bg-slate-100 transition-colors">
+            <td class="p-2.5 font-bold text-slate-800">${m}</td>
+            <td class="p-2.5 text-center font-mono-num font-semibold">${data.tripsCount} เที่ยว</td>
+            <td class="p-2.5 text-center font-mono-num font-semibold text-blue-700">${data.totalDist.toFixed(1)} กม.</td>
+            <td class="p-2.5 text-right font-mono-num font-bold text-amber-600">${data.totalCubes.toFixed(2)} คิว</td>
+          </tr>
+        `).join('');
+  }
+
+  // Update monthly visual chart
+  const monthlyChartBox = document.getElementById('anaMonthlyChart');
+  if (monthlyChartBox) {
     if (sortedMonths.length === 0) {
-      monthlyTbody.innerHTML = '<tr><td colspan="4" class="p-3 text-center text-slate-500">ยังไม่มีข้อมูล</td></tr>';
+      monthlyChartBox.innerHTML = '<div class="text-center text-slate-400 py-3 text-xs">ยังไม่มีข้อมูลสำหรับแสดงกราฟ</div>';
     } else {
-      monthlyTbody.innerHTML = sortedMonths.map(([m, data]) => `
-        <tr class="hover:bg-slate-100 transition-colors">
-          <td class="p-2.5 font-bold text-slate-800">${m}</td>
-          <td class="p-2.5 text-center font-mono-num font-semibold">${data.tripsCount} เที่ยว</td>
-          <td class="p-2.5 text-center font-mono-num font-semibold text-blue-700">${data.totalDist.toFixed(1)} กม.</td>
-          <td class="p-2.5 text-right font-mono-num font-bold text-amber-600">${data.totalCubes.toFixed(2)} คิว</td>
-        </tr>
-      `).join('');
+      const maxCubes = Math.max(...sortedMonths.map(x => x[1].totalCubes), 1);
+      monthlyChartBox.innerHTML = sortedMonths.map(([m, data]) => {
+        const pct = Math.min(100, Math.max(8, Math.round((data.totalCubes / maxCubes) * 100)));
+        return `
+          <div class="space-y-1">
+            <div class="flex justify-between text-[11px] font-bold text-slate-700">
+              <span>เดือน ${m}</span>
+              <span class="text-amber-700 font-mono-num">${data.totalCubes.toFixed(2)} คิว (${data.tripsCount} เที่ยว)</span>
+            </div>
+            <div class="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+              <div class="bg-gradient-to-r from-amber-500 to-indigo-600 h-3 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
   }
 }
 
+async function copyLineSummary() {
+  const filter = document.getElementById('filterDate').value;
+  const today = getTodayThai();
+  const filtered = filter === 'TODAY' ? trips.filter(t => t.date === today) : trips;
+  const list = sortTripsByDateAndNo(filtered);
+
+  if (list.length === 0) {
+    showToast('ยังไม่มีข้อมูลสำหรับสรุป');
+    return;
+  }
+
+  let cubesSum = 0, distSum = 0;
+  list.forEach(t => {
+    cubesSum += parseFloat(t.cubes) || 0;
+    distSum += parseFloat(t.loadedDist) || 0;
+  });
+
+  const dateStr = filter === 'TODAY' ? today : 'สรุปทั้งหมด';
+  const profile = JSON.parse(localStorage.getItem(KEY_PROFILE) || '{}');
+  const plate = profile.plate || '-';
+
+  const summary = [
+    `🚛 *สรุปรายการวิ่งงาน* (${dateStr})`,
+    `ทะเบียน: ${plate}`,
+    `--------------------------`,
+    `✅ จำนวน: ${list.length} เที่ยว`,
+    `💎 ปริมาณคิว: ${cubesSum.toFixed(2)} คิว`,
+    `🛣️ ระยะทางรวม: ${distSum.toFixed(1)} กม.`,
+    `--------------------------`,
+    `สร้างโดย Fun-Khomong App`
+  ].join('\n');
+
+  try {
+    await navigator.clipboard.writeText(summary);
+    showToast('คัดลอกสรุปสำหรับ LINE แล้ว!');
+  } catch (err) {
+    console.error('Clipboard error:', err);
+    showToast('คัดลอกไม่สำเร็จ');
+  }
+}
+
+document.addEventListener('pointerdown', (e) => {
+  const target = e.target;
+  if (target && target.closest && target.closest('button, [role="button"]')) {
+    triggerHaptic(8);
+  }
+}, { passive: true });
 
 // --- GTM / GA4 Event Tracker ---
 function trackEvent(eventName, params = {}) {

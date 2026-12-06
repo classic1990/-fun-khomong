@@ -40,6 +40,10 @@ body {
 /* ==========================================
    TYPOGRAPHY & UTILITIES
    ========================================== */
+.hidden {
+  display: none !important;
+}
+
 .font-mono-num {
   font-family: 'Plus Jakarta Sans', monospace;
   font-variant-numeric: tabular-nums;
