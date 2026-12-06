@@ -38,7 +38,6 @@ const LOCKED_ORIGIN_NAME = 'Plant';
 let trips = [];
 let viewMode = 'table';
 let currentRole = 'viewer'; // สิทธิ์เจ้าของต้องยืนยันผ่าน Firebase Auth ทุกครั้ง
-let isSavingTrip = false;
 let toastTimer = null;
 let autoSyncTimer = null;
 let autoBackupTimer = null;
@@ -383,7 +382,6 @@ window.addEventListener("popstate", () => {
   });
   if (closed) {
     document.body.style.overflow = "";
-    isSavingTrip = false;
     const confirmModal = document.getElementById("confirmModal");
     if (confirmModal && confirmModal.classList.contains("hidden")) {
       confirmModalCallback = null;
@@ -1110,42 +1108,6 @@ function quickStamp(id, field) {
 
 
 let currentScanEngineMode = localStorage.getItem("mixer_scan_engine_mode") || "ai";
-
-function syncScanEngineButtons() {
-  const btnOcr = document.getElementById("btnModeOcr");
-  const btnAi = document.getElementById("btnModeAi");
-  const label = document.getElementById("scanModeLabel");
-  const gemKey = (typeof KEY_GEMINI !== "undefined" ? ((currentScanEngineMode === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI)) || "") : "").trim();
-
-  if (btnOcr && btnAi) {
-    if (currentScanEngineMode === "ocr") {
-      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-white text-slate-900 shadow-xs border border-slate-200";
-      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-900";
-    } else {
-      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm";
-      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-900";
-    }
-  }
-
-  if (label) {
-    if (currentScanEngineMode === "ocr") {
-      label.textContent = "โหมด: สแกนปกติ (OCR ในเครื่อง - ประหยัดโควตา AI)";
-    } else {
-      label.textContent = gemKey
-        ? "โหมด: สแกนด้วย AI (Gemini Vision - อ่านลายมือ/บิลยับแม่นยำ)"
-        : "โหมด: สแกนด้วย AI (ยังไม่ได้ใส่ Gemini API Key - กด ตั้งค่าคีย์)";
-    }
-  }
-}
-
-function setScanEngineMode(mode) {
-  currentScanEngineMode = (mode === "ocr") ? "ocr" : "ai";
-  try { localStorage.setItem("mixer_scan_engine_mode", currentScanEngineMode); } catch (e) {}
-  syncScanEngineButtons();
-  if (typeof showToast === "function") {
-    showToast(currentScanEngineMode === "ocr" ? "สลับเป็น: สแกนปกติ (OCR)" : "สลับเป็น: สแกนด้วย AI");
-  }
-}
 
 function openScanModal() {
   if (!checkOwner()) return;
@@ -2674,10 +2636,6 @@ setTimeout(() => {
     return info ? info.display : String(input || "").trim();
   };
 
-  // ทับฟังก์ชันแปลงวันที่เดิมทุกตัวให้ชี้มาที่ตัวกลางตัวเดียวกัน
-  window.parseThaiDateToSortableNum = window.getUnifiedDateSortKey;
-  window.parseThaiDateSortKey = window.getUnifiedDateSortKey;
-
   // 3) ตัวเรียงลำดับเที่ยวมาตรฐานเดียวทั้งระบบ: วันที่ (เก่า->ใหม่) -> ลำดับเที่ยว (1,2,3...) -> เวลาออก
   window.sortTripsUnified = function(arr) {
     if (!Array.isArray(arr)) return [];
@@ -2976,13 +2934,6 @@ setTimeout(() => {
       if (warn) {
         warn.textContent = "เลขที่เอกสารนี้ซ้ำกับรายการวันที่ " + (dup.date || "-") + " เที่ยวที่ " + (dup.tripNo || "-");
         warn.classList.remove("hidden");
-      }
-      if (typeof window.showKhomongStatus === "function") {
-        window.showKhomongStatus("แจ้งเตือน: เลขที่เอกสาร " + inp.value.trim() + " ซ้ำกับข้อมูลในระบบ", {
-          type: "warn",
-          badge: "ซ้ำ",
-          autoHideMs: 2600
-        });
       }
       return false;
     } else {
