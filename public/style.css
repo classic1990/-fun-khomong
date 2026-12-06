@@ -810,43 +810,14 @@ main {
 }
 
 /* ==========================================
-   MOBILE DESKTOP-FIT — ตารางเห็นครบทุกคอลัมน์บนจอเล็ก
+   DESKTOP TABLE VIEW — มุมมองตารางเหมือนบนคอม
    ========================================== */
-@media (max-width: 640px) {
-  #tableView .sheet-table {
-    table-layout: fixed;
-    width: 100%;
-    font-size: 11px;
-  }
-  #tableView .sheet-table th,
-  #tableView .sheet-table td {
-    padding: 0.3rem 0.25rem !important;
-    white-space: normal !important;
-    word-break: break-word;
-    overflow-wrap: anywhere;
-  }
-  #tableView .sheet-table thead th {
-    font-size: 10px;
-    padding-top: 0.4rem;
-    padding-bottom: 0.4rem;
-  }
-  #tableView .sheet-table thead tr:last-child th {
-    font-size: 9px;
-    padding-top: 0.3rem;
-    padding-bottom: 0.3rem;
-  }
-  #tableView #tripTableBody .min-w-\[170px\] {
-    min-width: 0 !important;
-  }
-  #tableView #tripTableBody input {
-    min-width: 0;
-    font-size: 11px;
-    padding-left: 0.4rem;
-    padding-right: 0.4rem;
-  }
-  #tableView .sheet-scroll {
-    overflow-x: hidden;
-  }
+/* ไม่บีบตารางบนมือถือ ให้เลื่อนแนวนอนได้เหมือนคอม */
+#tableView .sheet-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+#tableView .sheet-table {
+  min-width: 1100px;
 }
 
 

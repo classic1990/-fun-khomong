@@ -75,10 +75,6 @@ async function initApp() {
   stripModalHashIfIdle();
   initFormDraftTracking();
   persistAutoBackup('init');
-  // หน้าจอมือถือแคบให้เริ่มที่มุมมองการ์ด (ผู้ใช้สลับกลับเป็นตารางได้ตลอด)
-  if (window.innerWidth < 640 && typeof setViewMode === 'function') {
-    setViewMode('cards');
-  }
 
   // 1. Offline & Online Sync Queue Listener
   window.addEventListener('online', () => {
