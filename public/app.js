@@ -370,6 +370,28 @@ function popModalHistoryIfNeeded() {
   }
 }
 
+// history.back() เป็น async — ถ้าจะเปิด modal ถัดไปต้องรอ popstate ก่อน
+// ไม่อย่างนั้น popstate ที่ตามมาอาจไปปิด modal ที่เพิ่งเปิดทิ้ง
+function runAfterModalHistoryPop(cb) {
+  if (typeof cb !== 'function') return;
+  const needsWait = !!(history.state && history.state.modalId);
+  if (!needsWait) {
+    cb();
+    return;
+  }
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener('popstate', onPop);
+    clearTimeout(timer);
+    cb();
+  };
+  function onPop() { finish(); }
+  const timer = setTimeout(finish, 500);
+  window.addEventListener('popstate', onPop);
+}
+
 window.addEventListener("popstate", () => {
   const modalIds = ["tripModal", "scanModal", "settingsModal", "confirmModal", "analyticsModal"];
   let closed = false;
@@ -465,9 +487,11 @@ function askConfirm(title, msg, okLabel, cb, options = {}) {
   const titleEl = document.getElementById('confirmModalTitle');
   const msgEl = document.getElementById('confirmModalMsg');
   const okBtn = document.getElementById('confirmModalOkBtn');
+  const cancelBtn = document.getElementById('confirmModalCancelBtn');
   if (titleEl) titleEl.textContent = title;
   if (msgEl) msgEl.textContent = msg;
   if (okBtn && okLabel) okBtn.textContent = okLabel;
+  if (cancelBtn) cancelBtn.textContent = (options && options.cancelLabel) || 'ยกเลิก';
   confirmModalCallback = cb || null;
   confirmModalPushedHistory = !(options && options.skipHistory);
   document.getElementById('confirmModal').classList.remove('hidden');
@@ -956,7 +980,7 @@ function requestCloseTripModal(afterClose) {
   }
   if (!tripFormDirty || tripModalSkipCloseConfirm) {
     closeTripModal();
-    if (typeof afterClose === 'function') afterClose();
+    runAfterModalHistoryPop(afterClose);
     return;
   }
   askConfirm(
@@ -968,9 +992,9 @@ function requestCloseTripModal(afterClose) {
       if (editIdEl && !editIdEl.value) clearTripDraft();
       tripFormDirty = false;
       closeTripModal();
-      if (typeof afterClose === 'function') afterClose();
+      runAfterModalHistoryPop(afterClose);
     },
-    { skipHistory: true }
+    { skipHistory: true, cancelLabel: 'แก้ไขต่อ' }
   );
 }
 
@@ -1188,7 +1212,7 @@ function requestCloseScanModal(afterClose) {
   }
   if (!scanFormDirty || scanModalSkipCloseConfirm) {
     closeScanModal();
-    if (typeof afterClose === 'function') afterClose();
+    runAfterModalHistoryPop(afterClose);
     return;
   }
   askConfirm(
@@ -1198,9 +1222,9 @@ function requestCloseScanModal(afterClose) {
     () => {
       scanFormDirty = false;
       closeScanModal();
-      if (typeof afterClose === 'function') afterClose();
+      runAfterModalHistoryPop(afterClose);
     },
-    { skipHistory: true }
+    { skipHistory: true, cancelLabel: 'แก้ไขต่อ' }
   );
 }
 

@@ -971,7 +971,7 @@ function json_(object) {
       <h3 id="confirmModalTitle" class="font-bold text-slate-900 text-base">ยืนยันการทำรายการ?</h3>
       <p id="confirmModalMsg" class="text-xs text-slate-600"></p>
       <div class="flex gap-2.5 pt-2">
-        <button onclick="closeConfirmModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-2xl text-xs transition-all">ยกเลิก</button>
+        <button id="confirmModalCancelBtn" onclick="closeConfirmModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-2xl text-xs transition-all">ยกเลิก</button>
         <button id="confirmModalOkBtn" onclick="confirmModalOk()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-2xl text-xs shadow-md shadow-rose-600/20 transition-all">ยืนยัน</button>
       </div>
     </div>
