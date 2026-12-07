@@ -472,12 +472,38 @@ function confirmModalOk() {
 
 function deleteTrip(id) {
   if (!checkOwner()) return;
-  askConfirm('ลบรายการเที่ยววิ่งนี้?', 'รายการนี้จะถูกลบออกจากเครื่องและไม่สามารถกู้คืนได้', 'ลบ', () => {
-    trips = trips.filter(x => x.id !== id);
+  askConfirm('ลบรายการเที่ยววิ่งนี้?', 'รายการนี้จะถูกลบออกจากเครื่อง (กด "เลิกทำ" ในกล่องข้อความเพื่อกู้คืนได้)', 'ลบ', () => {
+    const idx = trips.findIndex(x => x.id === id);
+    if (idx === -1) return;
+    const removed = trips[idx];
+    const nextId = trips[idx + 1] ? trips[idx + 1].id : null;
+    trips.splice(idx, 1);
     saveTrips();
     renderTrips();
-    showToast('ลบรายการแล้ว');
+    showUndoToast(removed, nextId);
   });
+}
+
+// Toast พร้อมปุ่ม "เลิกทำ" สำหรับ undo การลบ (แสดง 6 วินาที)
+function showUndoToast(trip, nextId) {
+  const box = document.getElementById('toastBox');
+  if (!box) { showToast('ลบรายการแล้ว'); return; }
+  box.innerHTML = `<span class="inline-flex items-center gap-3">ลบรายการแล้ว
+    <button type="button" id="toastUndoBtn" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/30 font-bold text-[11px] border border-white/25 transition-colors">เลิกทำ</button>
+  </span>`;
+  box.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  const btn = document.getElementById('toastUndoBtn');
+  if (btn) {
+    btn.onclick = () => {
+      const pos = nextId ? trips.findIndex(x => x.id === nextId) : -1;
+      if (pos === -1) trips.push(trip); else trips.splice(pos, 0, trip);
+      saveTrips();
+      renderTrips();
+      showToast('กู้คืนรายการแล้ว');
+    };
+  }
+  toastTimer = setTimeout(() => box.classList.add('hidden'), 6000);
 }
 
 function confirmClearAll() {

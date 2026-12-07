@@ -7,9 +7,16 @@
   "theme_color": "#071f12",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/2954/2954848.png",
-      "sizes": "512x512",
-      "type": "image/png"
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }

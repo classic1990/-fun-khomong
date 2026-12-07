@@ -1,11 +1,12 @@
-const CACHE_NAME = 'mixer-logbook-v4';
+const CACHE_NAME = 'mixer-logbook-v5';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/style.css',
   '/app.js',
   '/odo-auto.js',
-  '/manifest.json'
+  '/manifest.json',
+  '/icon.svg'
 ];
 const APP_ORIGIN = self.location.origin;
 
