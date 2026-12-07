@@ -78,10 +78,7 @@ async function initApp() {
   auditAndFixTripModalButtons();
   syncScanEngineButtons();
   persistAutoBackup('init');
-  // หน้าจอมือถือแคบให้เริ่มที่มุมมองการ์ด (ผู้ใช้สลับกลับเป็นตารางได้ตลอด)
-  if (window.innerWidth < 640 && typeof setViewMode === 'function') {
-    setViewMode('cards');
-  }
+  // มุมมองเริ่มต้นเป็นตารางทุกขนาดจอ (ผู้ใช้สลับเป็นการ์ดได้ตลอด)
 
   // 1. Offline & Online Sync Queue Listener
   window.addEventListener('online', () => {
@@ -333,6 +330,16 @@ function setViewMode(mode) {
   const cardsView = document.getElementById('cardsView');
   if (tableView) tableView.classList.toggle('hidden', !isTable);
   if (cardsView) cardsView.classList.toggle('hidden', isTable);
+
+  // เล่นแอนิเมชัน fade-in เฉพาะตอนสลับมุมมอง (ไม่ให้ replay ตอน render ข้อมูล)
+  const shown = isTable ? tableView : cardsView;
+  if (shown) {
+    shown.classList.remove('fk-view-in');
+    requestAnimationFrame(() => {
+      shown.classList.add('fk-view-in');
+      setTimeout(() => shown.classList.remove('fk-view-in'), 700);
+    });
+  }
 
   const btnTable = document.getElementById('btnViewTable');
   const btnCards = document.getElementById('btnViewCards');

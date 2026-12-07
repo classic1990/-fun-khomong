@@ -492,3 +492,50 @@ header.bg-gradient-to-r {
   border-radius: 2px;
   user-select: none;
 }
+
+/* ==========================================
+   MOTION — Fade-up แบบ staggered (smooth feel)
+   ========================================== */
+@keyframes fkFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* แต่ละ section เลื่อนขึ้นมาตอนโหลดหน้า (stagger ตามลำดับ) */
+main > * {
+  animation: fkFadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+main > *:nth-child(1)  { animation-delay: 0.00s; }
+main > *:nth-child(2)  { animation-delay: 0.05s; }
+main > *:nth-child(3)  { animation-delay: 0.10s; }
+main > *:nth-child(4)  { animation-delay: 0.15s; }
+main > *:nth-child(5)  { animation-delay: 0.20s; }
+main > *:nth-child(n+6) { animation-delay: 0.25s; }
+
+/* สลับมุมมองแล้ว section ค่อยๆ fade-in ใหม่ (class fk-view-in ใส่โดย JSชั่วคราว) */
+#tableView.fk-view-in, #cardsView.fk-view-in {
+  animation: fkFadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* การ์ดมือถือ: cascade ลงมาเป็นระเบียบ (เฉพาะตอนเพิ่งสลับมา) */
+#cardsView.fk-view-in > * {
+  animation: fkFadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+#cardsView > *:nth-child(1)  { animation-delay: 0.00s; }
+#cardsView > *:nth-child(2)  { animation-delay: 0.04s; }
+#cardsView > *:nth-child(3)  { animation-delay: 0.08s; }
+#cardsView > *:nth-child(4)  { animation-delay: 0.12s; }
+#cardsView > *:nth-child(5)  { animation-delay: 0.16s; }
+#cardsView > *:nth-child(6)  { animation-delay: 0.20s; }
+#cardsView > *:nth-child(7)  { animation-delay: 0.24s; }
+#cardsView > *:nth-child(8)  { animation-delay: 0.28s; }
+#cardsView > *:nth-child(9)  { animation-delay: 0.32s; }
+#cardsView > *:nth-child(n+10) { animation-delay: 0.36s; }
+
+/* เคารพผู้ใช้ที่ปิด animation */
+@media (prefers-reduced-motion: reduce) {
+  main > *, #tableView.fk-view-in, #cardsView.fk-view-in, #cardsView.fk-view-in > * {
+    animation: none !important;
+  }
+  html { scroll-behavior: auto; }
+}
