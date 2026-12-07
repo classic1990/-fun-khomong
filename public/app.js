@@ -38,6 +38,7 @@ const LOCKED_ORIGIN_NAME = 'Plant';
 let trips = [];
 let viewMode = 'table';
 let currentRole = 'viewer'; // สิทธิ์เจ้าของต้องยืนยันผ่าน Firebase Auth ทุกครั้ง
+let isSavingTrip = false;
 let toastTimer = null;
 let autoSyncTimer = null;
 let autoBackupTimer = null;
@@ -69,13 +70,15 @@ async function initApp() {
   loadSettings();
   loadTrips();
   loadDarkMode();
-  loadDesktopMode();
   enforceLockedValues();
   updateRoleUI();
   renderTrips();
-  stripModalHashIfIdle();
   initFormDraftTracking();
   persistAutoBackup('init');
+  // หน้าจอมือถือแคบให้เริ่มที่มุมมองการ์ด (ผู้ใช้สลับกลับเป็นตารางได้ตลอด)
+  if (window.innerWidth < 640 && typeof setViewMode === 'function') {
+    setViewMode('cards');
+  }
 
   // 1. Offline & Online Sync Queue Listener
   window.addEventListener('online', () => {
@@ -334,48 +337,6 @@ function toggleDarkMode() {
   showToast(isDark ? 'เปิดโหมดมืด (Dark Mode)' : 'เปิดโหมดสว่าง (Light Mode)');
 }
 
-const KEY_DESKTOP_MODE = 'mixer_desktop_mode_v1';
-const DESKTOP_VIEWPORT_WIDTH = 1280;
-const MOBILE_VIEWPORT = 'width=device-width, initial-scale=1.0';
-
-// ล็อกขนาดให้พอดีจอ: ย่อ layout 1280px ให้เท่าความกว้างหน้าจอจริง
-function getDesktopViewport() {
-  const w = Math.max(320, window.innerWidth || 390);
-  const scale = Math.min(1, w / DESKTOP_VIEWPORT_WIDTH);
-  return `width=${DESKTOP_VIEWPORT_WIDTH}, initial-scale=${scale.toFixed(3)}`;
-}
-
-function isDesktopMode() {
-  return document.documentElement.classList.contains('fk-desktop');
-}
-
-function applyDesktopMode(on) {
-  document.documentElement.classList.toggle('fk-desktop', !!on);
-  const vp = document.getElementById('viewportMeta');
-  if (vp) vp.setAttribute('content', on ? getDesktopViewport() : MOBILE_VIEWPORT);
-  const btn = document.getElementById('desktopModeBtn');
-  if (btn) {
-    btn.classList.toggle('bg-sky-600', !!on);
-    btn.classList.toggle('text-white', !!on);
-    btn.classList.toggle('bg-slate-800', !on);
-    btn.classList.toggle('text-sky-300', !on);
-  }
-}
-
-function loadDesktopMode() {
-  let on = false;
-  try { on = localStorage.getItem(KEY_DESKTOP_MODE) === '1'; } catch (e) {}
-  applyDesktopMode(on);
-}
-
-function toggleDesktopMode() {
-  const on = !isDesktopMode();
-  try { localStorage.setItem(KEY_DESKTOP_MODE, on ? '1' : '0'); } catch (e) {}
-  applyDesktopMode(on);
-  if (on && typeof setViewMode === 'function') setViewMode('table');
-  showToast(on ? 'โหมดคอม: แสดงผลแบบเดสก์ท็อป (เลื่อน/ซูมได้)' : 'โหมดคอม: กลับเป็นมือถือ');
-}
-
 const VIEW_MODE_ACTIVE = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition-all';
 const VIEW_MODE_IDLE = 'px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 transition-all';
 
@@ -404,57 +365,16 @@ function pushModalHistory(modalId) {
   }
 }
 
-const MODAL_HASH_IDS = ["tripModal", "scanModal", "settingsModal", "confirmModal", "analyticsModal"];
-
-function anyModalVisible() {
-  return MODAL_HASH_IDS.some(id => {
-    const el = document.getElementById(id);
-    return el && !el.classList.contains('hidden');
-  });
-}
-
-function stripModalHashIfIdle() {
-  const h = (location.hash || '').replace('#', '');
-  if (!MODAL_HASH_IDS.includes(h)) return;
-  if (anyModalVisible()) return;
-  try {
-    history.replaceState(null, '', location.pathname + location.search);
-  } catch (e) {}
-}
-
 function popModalHistoryIfNeeded() {
   if (history.state && history.state.modalId) {
     history.back();
-    return;
   }
-  stripModalHashIfIdle();
-}
-
-// history.back() เป็น async — ถ้าจะเปิด modal ถัดไปต้องรอ popstate ก่อน
-// ไม่อย่างนั้น popstate ที่ตามมาอาจไปปิด modal ที่เพิ่งเปิดทิ้ง
-function runAfterModalHistoryPop(cb) {
-  if (typeof cb !== 'function') return;
-  const needsWait = !!(history.state && history.state.modalId);
-  if (!needsWait) {
-    cb();
-    return;
-  }
-  let done = false;
-  const finish = () => {
-    if (done) return;
-    done = true;
-    window.removeEventListener('popstate', onPop);
-    clearTimeout(timer);
-    cb();
-  };
-  function onPop() { finish(); }
-  const timer = setTimeout(finish, 500);
-  window.addEventListener('popstate', onPop);
 }
 
 window.addEventListener("popstate", () => {
+  const modalIds = ["tripModal", "scanModal", "settingsModal", "confirmModal", "analyticsModal"];
   let closed = false;
-  MODAL_HASH_IDS.forEach(id => {
+  modalIds.forEach(id => {
     const el = document.getElementById(id);
     if (el && !el.classList.contains("hidden")) {
       el.classList.add("hidden");
@@ -463,13 +383,13 @@ window.addEventListener("popstate", () => {
   });
   if (closed) {
     document.body.style.overflow = "";
+    isSavingTrip = false;
     const confirmModal = document.getElementById("confirmModal");
     if (confirmModal && confirmModal.classList.contains("hidden")) {
       confirmModalCallback = null;
       confirmModalPushedHistory = false;
     }
   }
-  stripModalHashIfIdle();
 });
 
 // ==========================================
@@ -547,11 +467,9 @@ function askConfirm(title, msg, okLabel, cb, options = {}) {
   const titleEl = document.getElementById('confirmModalTitle');
   const msgEl = document.getElementById('confirmModalMsg');
   const okBtn = document.getElementById('confirmModalOkBtn');
-  const cancelBtn = document.getElementById('confirmModalCancelBtn');
   if (titleEl) titleEl.textContent = title;
   if (msgEl) msgEl.textContent = msg;
   if (okBtn && okLabel) okBtn.textContent = okLabel;
-  if (cancelBtn) cancelBtn.textContent = (options && options.cancelLabel) || 'ยกเลิก';
   confirmModalCallback = cb || null;
   confirmModalPushedHistory = !(options && options.skipHistory);
   document.getElementById('confirmModal').classList.remove('hidden');
@@ -599,12 +517,25 @@ function closeConfirmModal() {
 // 8. RENDER LOGIC
 // ==========================================
 
+function tripMatchesQuery(t, q) {
+  return [t.date, t.tripNo, t.ticketNo, t.origin, t.destination, t.remark]
+    .some(v => String(v ?? '').toLowerCase().includes(q));
+}
+
+function getFilteredTrips() {
+  const filter = (document.getElementById('filterDate') || {}).value || 'ALL';
+  const today = getTodayThai();
+  const q = ((document.getElementById('searchTrips') || {}).value || '').trim().toLowerCase();
+  let list = filter === 'TODAY' ? trips.filter(t => t.date === today) : trips;
+  if (q) list = list.filter(t => tripMatchesQuery(t, q));
+  return sortTripsByDateAndNo(list);
+}
+
 function renderTrips() {
   updateProjectAutocomplete();
   const filter = document.getElementById('filterDate').value;
   const today = getTodayThai();
-  const filtered = filter === 'TODAY' ? trips.filter(t => t.date === today) : trips;
-  const list = sortTripsByDateAndNo(filtered);
+  const list = getFilteredTrips();
   const isOwner = currentRole === 'owner';
 
   // Stats calculation
@@ -1040,32 +971,22 @@ function requestCloseTripModal(afterClose) {
   }
   if (!tripFormDirty || tripModalSkipCloseConfirm) {
     closeTripModal();
-    runAfterModalHistoryPop(afterClose);
+    if (typeof afterClose === 'function') afterClose();
     return;
   }
-  const forceClose = () => {
-    closeTripModal();
-    runAfterModalHistoryPop(afterClose);
-  };
-  try {
-    askConfirm(
-      'มีข้อมูลที่ยังไม่ได้บันทึก',
-      'ต้องการปิดแบบไม่บันทึกข้อมูลหรือไม่? (โหมดแก้ไขจะไม่ถูกเก็บเป็นร่าง)',
-      'ปิดโดยไม่บันทึก',
-      () => {
-        const editIdEl = document.getElementById('editTripId');
-        if (editIdEl && !editIdEl.value) clearTripDraft();
-        tripFormDirty = false;
-        forceClose();
-      },
-      { skipHistory: true, cancelLabel: 'แก้ไขต่อ' }
-    );
-    // ถ้า confirm ไม่ขึ้นจริง ให้ปิดหน้าต่างทิ้งแทนการค้าง
-    const cm = document.getElementById('confirmModal');
-    if (!cm || cm.classList.contains('hidden')) forceClose();
-  } catch (e) {
-    forceClose();
-  }
+  askConfirm(
+    'มีข้อมูลที่ยังไม่ได้บันทึก',
+    'ต้องการปิดแบบไม่บันทึกข้อมูลหรือไม่? (โหมดแก้ไขจะไม่ถูกเก็บเป็นร่าง)',
+    'ปิดโดยไม่บันทึก',
+    () => {
+      const editIdEl = document.getElementById('editTripId');
+      if (editIdEl && !editIdEl.value) clearTripDraft();
+      tripFormDirty = false;
+      closeTripModal();
+      if (typeof afterClose === 'function') afterClose();
+    },
+    { skipHistory: true }
+  );
 }
 
 function updateTripRemark(id, val) {
@@ -1203,6 +1124,42 @@ function quickStamp(id, field) {
 
 let currentScanEngineMode = localStorage.getItem("mixer_scan_engine_mode") || "ai";
 
+function syncScanEngineButtons() {
+  const btnOcr = document.getElementById("btnModeOcr");
+  const btnAi = document.getElementById("btnModeAi");
+  const label = document.getElementById("scanModeLabel");
+  const gemKey = (typeof KEY_GEMINI !== "undefined" ? ((currentScanEngineMode === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI)) || "") : "").trim();
+
+  if (btnOcr && btnAi) {
+    if (currentScanEngineMode === "ocr") {
+      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-white text-slate-900 shadow-xs border border-slate-200";
+      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-900";
+    } else {
+      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm";
+      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-900";
+    }
+  }
+
+  if (label) {
+    if (currentScanEngineMode === "ocr") {
+      label.textContent = "โหมด: สแกนปกติ (OCR ในเครื่อง - ประหยัดโควตา AI)";
+    } else {
+      label.textContent = gemKey
+        ? "โหมด: สแกนด้วย AI (Gemini Vision - อ่านลายมือ/บิลยับแม่นยำ)"
+        : "โหมด: สแกนด้วย AI (ยังไม่ได้ใส่ Gemini API Key - กด ตั้งค่าคีย์)";
+    }
+  }
+}
+
+function setScanEngineMode(mode) {
+  currentScanEngineMode = (mode === "ocr") ? "ocr" : "ai";
+  try { localStorage.setItem("mixer_scan_engine_mode", currentScanEngineMode); } catch (e) {}
+  syncScanEngineButtons();
+  if (typeof showToast === "function") {
+    showToast(currentScanEngineMode === "ocr" ? "สลับเป็น: สแกนปกติ (OCR)" : "สลับเป็น: สแกนด้วย AI");
+  }
+}
+
 function openScanModal() {
   if (!checkOwner()) return;
   
@@ -1282,30 +1239,20 @@ function requestCloseScanModal(afterClose) {
   }
   if (!scanFormDirty || scanModalSkipCloseConfirm) {
     closeScanModal();
-    runAfterModalHistoryPop(afterClose);
+    if (typeof afterClose === 'function') afterClose();
     return;
   }
-  const forceClose = () => {
-    closeScanModal();
-    runAfterModalHistoryPop(afterClose);
-  };
-  try {
-    askConfirm(
-      'มีข้อมูลสแกนที่ยังไม่ได้บันทึก',
-      'ต้องการปิดแบบไม่บันทึกข้อมูลหรือไม่?',
-      'ปิดโดยไม่บันทึก',
-      () => {
-        scanFormDirty = false;
-        forceClose();
-      },
-      { skipHistory: true, cancelLabel: 'แก้ไขต่อ' }
-    );
-    // ถ้า confirm ไม่ขึ้นจริง ให้ปิดหน้าต่างทิ้งแทนการค้าง
-    const cm = document.getElementById('confirmModal');
-    if (!cm || cm.classList.contains('hidden')) forceClose();
-  } catch (e) {
-    forceClose();
-  }
+  askConfirm(
+    'มีข้อมูลสแกนที่ยังไม่ได้บันทึก',
+    'ต้องการปิดแบบไม่บันทึกข้อมูลหรือไม่?',
+    'ปิดโดยไม่บันทึก',
+    () => {
+      scanFormDirty = false;
+      closeScanModal();
+      if (typeof afterClose === 'function') afterClose();
+    },
+    { skipHistory: true }
+  );
 }
 
 async function onTicketSelected(e) {
@@ -1891,6 +1838,37 @@ function parseCsvDateKey(dStr) {
     return y * 10000 + mo * 100 + d;
   }
   return 99999999;
+}
+
+function csvEscape(v) {
+  const s = String(v ?? '');
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+function exportCSV() {
+  const list = getFilteredTrips();
+  if (!list.length) {
+    showToast('ไม่มีข้อมูลสำหรับดาวน์โหลด');
+    return;
+  }
+
+  const headers = ['ว/ด/ป', 'เที่ยว', 'ต้นทาง', 'หน่วยงาน', 'เลขบิล', 'เวลาออก', 'ไมล์ออก', 'เวลาถึง', 'ไมล์ถึง', 'ระยะทาง', 'เริ่มหมุน', 'เสร็จ', 'เวลากลับ', 'ไมล์กลับ', 'คิว', 'หมายเหตุ'];
+  const rows = list.map(t => [
+    t.date, t.tripNo, t.origin, t.destination, t.ticketNo,
+    t.leaveTime, t.leaveOdo, t.arriveTime, t.arriveOdo, t.loadedDist,
+    t.pourStart, t.pourEnd, t.returnTime, t.returnOdo, t.cubes, t.remark
+  ]);
+
+  const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(csvEscape).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `mixer_logbook_${getTodayThai().replace(/\//g, '-')}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+  showToast(`ดาวน์โหลด CSV ${list.length} รายการสำเร็จ`);
 }
 
 function exportExcel() {
@@ -2740,6 +2718,10 @@ setTimeout(() => {
     return info ? info.display : String(input || "").trim();
   };
 
+  // ทับฟังก์ชันแปลงวันที่เดิมทุกตัวให้ชี้มาที่ตัวกลางตัวเดียวกัน
+  window.parseThaiDateToSortableNum = window.getUnifiedDateSortKey;
+  window.parseThaiDateSortKey = window.getUnifiedDateSortKey;
+
   // 3) ตัวเรียงลำดับเที่ยวมาตรฐานเดียวทั้งระบบ: วันที่ (เก่า->ใหม่) -> ลำดับเที่ยว (1,2,3...) -> เวลาออก
   window.sortTripsUnified = function(arr) {
     if (!Array.isArray(arr)) return [];
@@ -3038,6 +3020,13 @@ setTimeout(() => {
       if (warn) {
         warn.textContent = "เลขที่เอกสารนี้ซ้ำกับรายการวันที่ " + (dup.date || "-") + " เที่ยวที่ " + (dup.tripNo || "-");
         warn.classList.remove("hidden");
+      }
+      if (typeof window.showKhomongStatus === "function") {
+        window.showKhomongStatus("แจ้งเตือน: เลขที่เอกสาร " + inp.value.trim() + " ซ้ำกับข้อมูลในระบบ", {
+          type: "warn",
+          badge: "ซ้ำ",
+          autoHideMs: 2600
+        });
       }
       return false;
     } else {

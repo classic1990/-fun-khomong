@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" id="viewportMeta" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#070d1a" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚚</text></svg>" />
   <title>ระบบบันทึกการปฏิบัติงานรถโม่ปูน เสริมสิน | Ready-Mix Concrete Truck Logbook & AI OCR</title>
@@ -140,9 +140,6 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button onclick="toggleDesktopMode()" id="desktopModeBtn" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-sky-300 border border-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all" title="สลับโหมดคอม/มือถือ">
-          <span id="desktopModeIcon">🖥️</span>
-        </button>
         <button onclick="toggleDarkMode()" id="darkModeBtn" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-300 border border-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all" title="สลับโหมดสว่าง/มืด">
           <span id="darkModeIcon">🌙</span>
         </button>
@@ -308,6 +305,8 @@
           <option value="ALL">ทั้งหมดทุกวัน</option>
           <option value="TODAY">เฉพาะวันนี้</option>
         </select>
+        <input id="searchTrips" type="search" oninput="renderTrips()" placeholder="🔍 ค้นหา เลขบิล / ลูกค้า / ต้นทาง / หมายเหตุ"
+          class="border border-slate-300 rounded-xl px-3.5 py-2 font-semibold bg-slate-50/80 focus:outline-none focus:border-blue-600 transition-colors w-full sm:w-64" />
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button onclick="openAnalyticsModal()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-md transition-all flex items-center gap-1">
@@ -317,6 +316,10 @@
         <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-bold px-3 py-2 rounded-xl transition-all flex items-center gap-1">
           <span>🖨️</span>
           <span>พิมพ์</span>
+        </button>
+        <button onclick="exportCSV()" class="bg-teal-600 hover:bg-teal-500 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-md shadow-teal-600/20 transition-all flex items-center gap-1" title="ดาวน์โหลดรายการที่กรองอยู่เป็นไฟล์ CSV">
+          <span>📄</span>
+          <span>CSV</span>
         </button>
         <div id="ownerActionsGroup" class="contents">
           <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-md shadow-emerald-600/20 transition-all flex items-center gap-1">
@@ -479,8 +482,8 @@
 
         <div class="pt-2 flex gap-3">
           <button type="button" onclick="requestCloseTripModal()" class="bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-800 font-bold py-3.5 px-5 rounded-2xl text-xs transition-all">ยกเลิก</button>
-          <button type="submit" name="mode" value="save" class="flex-1 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold py-3.5 rounded-2xl shadow-md transition-all">บันทึกในใบงาน</button>
-          <button type="submit" name="mode" value="sync" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold py-3.5 rounded-2xl shadow-md shadow-emerald-600/20 transition-all">บันทึก & ส่งเข้า Sheet</button>
+          <button type="submit" name="mode" value="save" onclick="window.__lastTripSubmitMode='save'" class="flex-1 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold py-3.5 rounded-2xl shadow-md transition-all">บันทึกในใบงาน</button>
+          <button type="submit" name="mode" value="sync" onclick="window.__lastTripSubmitMode='sync'" class="flex-1 bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold py-3.5 rounded-2xl shadow-md shadow-emerald-600/20 transition-all">บันทึก & ส่งเข้า Sheet</button>
         </div>
       </form>
     </div>
@@ -974,7 +977,7 @@ function json_(object) {
       <h3 id="confirmModalTitle" class="font-bold text-slate-900 text-base">ยืนยันการทำรายการ?</h3>
       <p id="confirmModalMsg" class="text-xs text-slate-600"></p>
       <div class="flex gap-2.5 pt-2">
-        <button id="confirmModalCancelBtn" onclick="closeConfirmModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-2xl text-xs transition-all">ยกเลิก</button>
+        <button onclick="closeConfirmModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-2xl text-xs transition-all">ยกเลิก</button>
         <button id="confirmModalOkBtn" onclick="confirmModalOk()" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-2xl text-xs shadow-md shadow-rose-600/20 transition-all">ยืนยัน</button>
       </div>
     </div>
