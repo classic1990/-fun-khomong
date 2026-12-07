@@ -74,6 +74,10 @@ async function initApp() {
   updateRoleUI();
   renderTrips();
   initFormDraftTracking();
+  bindSequentialAutoFocus();
+  bindTripFormDuplicateGuard();
+  auditAndFixTripModalButtons();
+  syncScanEngineButtons();
   persistAutoBackup('init');
   // หน้าจอมือถือแคบให้เริ่มที่มุมมองการ์ด (ผู้ใช้สลับกลับเป็นตารางได้ตลอด)
   if (window.innerWidth < 640 && typeof setViewMode === 'function') {
@@ -432,6 +436,7 @@ function loadTrips() {
 }
 
 function saveTrips() {
+  sanitizeTripsInPlace();
   localStorage.setItem(KEY_TRIPS, JSON.stringify(trips));
   scheduleAutoBackup('trips');
   queueAutoSync(1200, 'save');
@@ -524,17 +529,31 @@ function tripMatchesQuery(t, q) {
 
 function getFilteredTrips() {
   const filter = (document.getElementById('filterDate') || {}).value || 'ALL';
-  const today = getTodayThai();
   const q = ((document.getElementById('searchTrips') || {}).value || '').trim().toLowerCase();
-  let list = filter === 'TODAY' ? trips.filter(t => t.date === today) : trips;
+  let list = trips;
+  if (filter === 'TODAY') {
+    const todayKey = getUnifiedDateSortKey(getTodayInputDate());
+    list = trips.filter(t => getUnifiedDateSortKey(t.date) === todayKey);
+  }
   if (q) list = list.filter(t => tripMatchesQuery(t, q));
   return sortTripsByDateAndNo(list);
 }
 
 function renderTrips() {
+  try {
+    sanitizeTripsInPlace();
+    renderTripsView();
+    setTimeout(refreshDuplicateTicketUI, 30);
+  } catch (err) {
+    console.error('renderTrips error:', err);
+    showRenderFallback(err);
+  }
+}
+
+function renderTripsView() {
   updateProjectAutocomplete();
   const filter = document.getElementById('filterDate').value;
-  const today = getTodayThai();
+  const today = formatUnifiedDate(getTodayInputDate());
   const list = getFilteredTrips();
   const isOwner = currentRole === 'owner';
 
@@ -920,6 +939,16 @@ function openTripModal(editId = null) {
   modal.classList.remove('hidden');
   document.body.style.overflow = 'hidden';
   pushModalHistory('tripModal');
+
+  bindSequentialAutoFocus();
+  setTimeout(() => {
+    const firstTarget = !editId
+      ? (document.getElementById('fTicketNo') || document.getElementById('fDestination'))
+      : document.getElementById('fDestination');
+    if (firstTarget && firstTarget.offsetParent !== null) {
+      firstTarget.focus();
+    }
+  }, 60);
 }
 
 function fillTripForm(t) {
@@ -955,6 +984,15 @@ function resetTripForm() {
 }
 
 function closeTripModal() {
+  try {
+    closeTripModalInternal();
+  } catch (e) {
+    const m = document.getElementById('tripModal');
+    if (m) m.classList.add('hidden');
+  }
+}
+
+function closeTripModalInternal() {
   const modal = document.getElementById('tripModal');
   modal.classList.add('hidden');
   document.body.style.overflow = '';
@@ -1121,44 +1159,6 @@ function quickStamp(id, field) {
 // 10. OCR & AI LOGIC
 // ==========================================
 
-
-let currentScanEngineMode = localStorage.getItem("mixer_scan_engine_mode") || "ai";
-
-function syncScanEngineButtons() {
-  const btnOcr = document.getElementById("btnModeOcr");
-  const btnAi = document.getElementById("btnModeAi");
-  const label = document.getElementById("scanModeLabel");
-  const gemKey = (typeof KEY_GEMINI !== "undefined" ? ((currentScanEngineMode === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI)) || "") : "").trim();
-
-  if (btnOcr && btnAi) {
-    if (currentScanEngineMode === "ocr") {
-      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-white text-slate-900 shadow-xs border border-slate-200";
-      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-900";
-    } else {
-      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm";
-      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all text-slate-600 hover:text-slate-900";
-    }
-  }
-
-  if (label) {
-    if (currentScanEngineMode === "ocr") {
-      label.textContent = "โหมด: สแกนปกติ (OCR ในเครื่อง - ประหยัดโควตา AI)";
-    } else {
-      label.textContent = gemKey
-        ? "โหมด: สแกนด้วย AI (Gemini Vision - อ่านลายมือ/บิลยับแม่นยำ)"
-        : "โหมด: สแกนด้วย AI (ยังไม่ได้ใส่ Gemini API Key - กด ตั้งค่าคีย์)";
-    }
-  }
-}
-
-function setScanEngineMode(mode) {
-  currentScanEngineMode = (mode === "ocr") ? "ocr" : "ai";
-  try { localStorage.setItem("mixer_scan_engine_mode", currentScanEngineMode); } catch (e) {}
-  syncScanEngineButtons();
-  if (typeof showToast === "function") {
-    showToast(currentScanEngineMode === "ocr" ? "สลับเป็น: สแกนปกติ (OCR)" : "สลับเป็น: สแกนด้วย AI");
-  }
-}
 
 function openScanModal() {
   if (!checkOwner()) return;
@@ -2188,9 +2188,11 @@ function extractLastSixDocNo(raw) {
 }
 
 function getNextTripNoForDate(dateStr) {
-  const sameDay = trips.filter(t => t.date === dateStr);
-  if (sameDay.length === 0) return 1;
-  return Math.max(...sameDay.map(t => parseInt(t.tripNo) || 0)) + 1;
+  const key = getUnifiedDateSortKey(dateStr);
+  const list = normalizeTripsArrayInPlace() || [];
+  const sameDay = list.filter(t => t && getUnifiedDateSortKey(t.date) === key);
+  if (!sameDay.length) return 1;
+  return sameDay.reduce((mx, t) => Math.max(mx, parseInt(t.tripNo, 10) || 0), 0) + 1;
 }
 
 function getNextStep(t) {
@@ -2422,15 +2424,205 @@ function cleanSlipValue(v) {
   return String(v || '').replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-// __DUYDODEE_ENHANCEMENTS_V1__
-// 2) ตรวจสอบเลขตั๋วซ้ำ
+// ==========================================
+// 13. DATE, SORTING & DATA HYGIENE
+// ==========================================
+
+// รวมทุกรูปแบบวันที่ (พ.ศ. 2 หลัก, ค.ศ., dd/mm/yyyy) เป็น key เดียวสำหรับเรียง/เทียบ
+function parseUnifiedDate(input) {
+  if (!input) return null;
+  const raw = String(input).trim();
+  if (!raw) return null;
+
+  let d, m, yRaw;
+  const m1 = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  const m2 = raw.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+
+  if (m1) {
+    d = parseInt(m1[1], 10);
+    m = parseInt(m1[2], 10);
+    yRaw = parseInt(m1[3], 10);
+    if (m > 12 && d <= 12) {
+      const tmp = d;
+      d = m;
+      m = tmp;
+    }
+  } else if (m2) {
+    yRaw = parseInt(m2[1], 10);
+    m = parseInt(m2[2], 10);
+    d = parseInt(m2[3], 10);
+  } else {
+    return null;
+  }
+
+  if (d < 1 || d > 31 || m < 1 || m > 12 || isNaN(yRaw)) return null;
+
+  let yAd;
+  if (yRaw >= 2400) {
+    yAd = yRaw - 543;
+  } else if (yRaw >= 1900) {
+    yAd = yRaw;
+  } else if (yRaw >= 60 && yRaw <= 99) {
+    // เลขปี 2 หลักโซน 60-99 ในบริบทบิลไทยมักเป็น พ.ศ. เช่น 69 -> 2569 -> 2026
+    yAd = (2500 + yRaw) - 543;
+  } else {
+    // เลขปี 2 หลักโซน 00-59 เช่น 26 -> 2026
+    yAd = 2000 + yRaw;
+  }
+
+  const dd = String(d).padStart(2, '0');
+  const mm = String(m).padStart(2, '0');
+  const yyyy = String(yAd);
+
+  return {
+    day: d,
+    month: m,
+    yearAd: yAd,
+    yearBe: yAd + 543,
+    adKey: yAd * 10000 + m * 100 + d,
+    display: `${dd}/${mm}/${yyyy}`
+  };
+}
+
+function getUnifiedDateSortKey(input) {
+  const info = parseUnifiedDate(input);
+  return info ? info.adKey : 99999999;
+}
+
+function formatUnifiedDate(input) {
+  const info = parseUnifiedDate(input);
+  return info ? info.display : String(input || '').trim();
+}
+
+// alias เก่าที่โค้ดภายนอกอาจอ้างถึง
+window.parseThaiDateToSortableNum = getUnifiedDateSortKey;
+window.parseThaiDateSortKey = getUnifiedDateSortKey;
+
+// เรียงมาตรฐานเดียวทั้งระบบ: วันที่ (เก่า->ใหม่) -> เลขเที่ยว -> เวลาออก
+function sortTripsUnified(arr) {
+  if (!Array.isArray(arr)) return [];
+  return arr.slice().sort((a, b) => {
+    const da = getUnifiedDateSortKey(a && a.date);
+    const db = getUnifiedDateSortKey(b && b.date);
+    if (da !== db) return da - db;
+
+    const ta = parseInt((a && a.tripNo) || 0, 10) || 0;
+    const tb = parseInt((b && b.tripNo) || 0, 10) || 0;
+    if (ta !== tb) return ta - tb;
+
+    return String((a && a.leaveTime) || '').localeCompare(String((b && b.leaveTime) || ''));
+  });
+}
+
+function sortTripsByDateAndNo(arr) {
+  return sortTripsUnified(arr);
+}
+
+// ปรับรูปแบบวันที่ใน trips ให้เป็น DD/MM/YYYY (ค.ศ.) และเรียงใหม่
+function normalizeTripsArrayInPlace() {
+  if (!Array.isArray(trips)) return null;
+  for (const t of trips) {
+    if (t && t.date) t.date = formatUnifiedDate(t.date);
+  }
+  const sorted = sortTripsUnified(trips);
+  trips.length = 0;
+  for (const item of sorted) trips.push(item);
+  window.trips = trips;
+  return trips;
+}
+
+const HYGIENE_DEFAULT_AD_YEAR = 2026;
+
+function repairDateString(rawDate) {
+  if (!rawDate) return '';
+  const s = String(rawDate).trim();
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (!m) return s;
+
+  let d = parseInt(m[1], 10);
+  let mo = parseInt(m[2], 10);
+  let y = parseInt(m[3], 10);
+  if (d < 1 || d > 31 || mo < 1 || mo > 12 || isNaN(y)) return s;
+
+  if (m[3].length === 2) {
+    if (y >= 60 && y <= 99) y = (2500 + y) - 543;
+    else if (y <= 35) y = 2000 + y;
+    else y = 1900 + y;
+  } else if (y > 2400) {
+    y = y - 543;
+  }
+
+  // ถ้าได้ปีเก่าหลุดผิดปกติ (เช่น 2006) ให้ดึงกลับมาเป็นปีปัจจุบันของระบบ
+  if (y < 2020 || y > 2035) {
+    y = HYGIENE_DEFAULT_AD_YEAR;
+  }
+
+  const dd = String(d).padStart(2, '0');
+  const mm = String(mo).padStart(2, '0');
+  return `${dd}/${mm}/${y}`;
+}
+
+function timeToMinutes(tStr) {
+  if (!tStr) return 999999;
+  const m = String(tStr).trim().match(/^(\d{1,2})[:.](\d{2})$/);
+  if (!m) return 999999;
+  return (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
+}
+
+// ทำความสะอาดรายการ: แก้วันที่ -> เรียงวัน/เวลา -> รันเลขเที่ยว 1,2,3... ต่อวัน
+// (ไม่ตัดรายการที่เลขบิลซ้ำ — ระบบ banner เป็นผู้แจ้งเตือนแทน)
+function sanitizeAndSequenceTrips(arr) {
+  if (!Array.isArray(arr)) return [];
+
+  const cleaned = arr.filter(Boolean).map(item => {
+    const copy = Object.assign({}, item);
+    if (copy.date) copy.date = repairDateString(copy.date);
+    return copy;
+  });
+
+  cleaned.sort((a, b) => {
+    const ka = getUnifiedDateSortKey(a.date);
+    const kb = getUnifiedDateSortKey(b.date);
+    if (ka !== kb) return ka - kb;
+
+    const ma = timeToMinutes(a.leaveTime);
+    const mb = timeToMinutes(b.leaveTime);
+    if (ma !== mb) return ma - mb;
+
+    return (parseInt(a.tripNo || 0, 10) || 0) - (parseInt(b.tripNo || 0, 10) || 0);
+  });
+
+  const dayCounter = {};
+  for (const r of cleaned) {
+    const dayKey = String(r.date || '');
+    dayCounter[dayKey] = (dayCounter[dayKey] || 0) + 1;
+    r.tripNo = String(dayCounter[dayKey]);
+  }
+
+  return cleaned;
+}
+
+// จุดเดียวที่ใช้ก่อน render/save: sanitize + normalize format + sort
+function sanitizeTripsInPlace() {
+  if (!Array.isArray(trips)) return;
+  const fixed = sanitizeAndSequenceTrips(trips);
+  trips.length = 0;
+  for (const item of fixed) trips.push(item);
+  normalizeTripsArrayInPlace();
+  window.trips = trips;
+}
+
+// ==========================================
+// 14. TICKET FORM HELPERS (auto-advance & duplicate guard)
+// ==========================================
+
 function findDuplicateTicketTrip(ticketNo, ignoreId = null) {
-  const clean = String(ticketNo || "").trim().toLowerCase();
-  if (!clean || typeof trips === "undefined" || !Array.isArray(trips)) return null;
-  return trips.find((t) => {
+  const clean = String(ticketNo || '').trim().toLowerCase();
+  if (!clean || !Array.isArray(trips)) return null;
+  return trips.find(t => {
     if (!t) return false;
     if (ignoreId && String(t.id) === String(ignoreId)) return false;
-    const existing = String(t.ticketNo || t.docNo || "").trim().toLowerCase();
+    const existing = String(t.ticketNo || t.docNo || '').trim().toLowerCase();
     return existing && existing === clean;
   }) || null;
 }
@@ -2439,31 +2631,29 @@ function validateTicketNoField(inputEl, ignoreId = null) {
   if (!inputEl) return true;
   const dup = findDuplicateTicketTrip(inputEl.value, ignoreId);
   if (dup) {
-    inputEl.classList.add("border-rose-500", "bg-rose-50");
-    if (typeof showToast === "function") {
-      showToast(`เลขตั๋ว "${inputEl.value.trim()}" ซ้ำกับเที่ยวที่ ${dup.tripNo || "-"} (${dup.date || ""})`);
+    inputEl.classList.add('border-rose-500', 'bg-rose-50');
+    if (typeof showToast === 'function') {
+      showToast(`เลขตั๋ว "${inputEl.value.trim()}" ซ้ำกับเที่ยวที่ ${dup.tripNo || '-'} (${dup.date || ''})`);
     }
     return false;
-  } else {
-    inputEl.classList.remove("border-rose-500", "bg-rose-50");
-    return true;
   }
+  inputEl.classList.remove('border-rose-500', 'bg-rose-50');
+  return true;
 }
 
-// 3) เคอร์เซอร์เด้งอัตโนมัติตามลำดับช่องกรอก
 const AUTO_ADVANCE_ORDER = [
-  "fTicketNo",
-  "fOrigin",
-  "fDestination",
-  "fLeaveTime",
-  "fLeaveOdo",
-  "fArriveTime",
-  "fArriveOdo",
-  "fPourStart",
-  "fPourEnd",
-  "fReturnTime",
-  "fReturnOdo",
-  "fCubes"
+  'fTicketNo',
+  'fOrigin',
+  'fDestination',
+  'fLeaveTime',
+  'fLeaveOdo',
+  'fArriveTime',
+  'fArriveOdo',
+  'fPourStart',
+  'fPourEnd',
+  'fReturnTime',
+  'fReturnOdo',
+  'fCubes'
 ];
 
 function focusNextFieldInOrder(currentId) {
@@ -2473,7 +2663,7 @@ function focusNextFieldInOrder(currentId) {
     const nextEl = document.getElementById(AUTO_ADVANCE_ORDER[i]);
     if (nextEl && !nextEl.disabled && nextEl.offsetParent !== null) {
       nextEl.focus();
-      if (typeof nextEl.select === "function" && nextEl.type !== "number") {
+      if (typeof nextEl.select === 'function' && nextEl.type !== 'number') {
         try { nextEl.select(); } catch (e) {}
       }
       break;
@@ -2481,32 +2671,35 @@ function focusNextFieldInOrder(currentId) {
   }
 }
 
+let autoFocusBound = false;
 function bindSequentialAutoFocus() {
-  if (window.__duydodeeAutoFocusBound) return;
-  window.__duydodeeAutoFocusBound = true;
+  if (autoFocusBound) return;
+  autoFocusBound = true;
 
-  const ticketEl = document.getElementById("fTicketNo");
+  const ticketEl = document.getElementById('fTicketNo');
   if (ticketEl) {
-    ticketEl.addEventListener("input", () => {
-      const editId = (document.getElementById("editTripId") && document.getElementById("editTripId").value) || null;
+    ticketEl.addEventListener('input', () => {
+      const editIdEl = document.getElementById('editTripId');
+      const editId = (editIdEl && editIdEl.value) || null;
       validateTicketNoField(ticketEl, editId);
-      const maxLen = parseInt(ticketEl.getAttribute("maxlength") || "6", 10);
+      const maxLen = parseInt(ticketEl.getAttribute('maxlength') || '6', 10);
       if (ticketEl.value.trim().length >= maxLen) {
-        focusNextFieldInOrder("fTicketNo");
+        focusNextFieldInOrder('fTicketNo');
       }
     });
-    ticketEl.addEventListener("blur", () => {
-      const editId = (document.getElementById("editTripId") && document.getElementById("editTripId").value) || null;
+    ticketEl.addEventListener('blur', () => {
+      const editIdEl = document.getElementById('editTripId');
+      const editId = (editIdEl && editIdEl.value) || null;
       validateTicketNoField(ticketEl, editId);
     });
   }
 
-  AUTO_ADVANCE_ORDER.forEach((id) => {
-    if (id === "fTicketNo") return;
+  AUTO_ADVANCE_ORDER.forEach(id => {
+    if (id === 'fTicketNo') return;
     const el = document.getElementById(id);
     if (!el) return;
-    el.addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter") {
+    el.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter') {
         ev.preventDefault();
         focusNextFieldInOrder(id);
       }
@@ -2514,802 +2707,374 @@ function bindSequentialAutoFocus() {
   });
 }
 
-// ผูกครอบ renderTrips ให้เรียงวันที่ 1 -> 31 เสมอ
-if (typeof renderTrips === "function" && !window.__duydodeeRenderWrapped) {
-  window.__duydodeeRenderWrapped = true;
-  const origRenderTrips = renderTrips;
-  window.renderTrips = function(...args) {
-    if (typeof trips !== "undefined" && Array.isArray(trips)) {
-      sortTripsAscByDay(trips);
+// ดักตรวจสอบเลขตั๋วซ้ำก่อน submit ฟอร์มเที่ยววิ่ง (capture phase)
+function bindTripFormDuplicateGuard() {
+  const tripForm = document.getElementById('tripForm');
+  if (!tripForm || tripForm.dataset.dupGuardBound) return;
+  tripForm.dataset.dupGuardBound = '1';
+  tripForm.addEventListener('submit', ev => {
+    const ticketEl = document.getElementById('fTicketNo');
+    const editIdEl = document.getElementById('editTripId');
+    const editId = (editIdEl && editIdEl.value) || null;
+    if (ticketEl && !validateTicketNoField(ticketEl, editId)) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      ticketEl.focus();
     }
-    return origRenderTrips.apply(this, args);
-  };
-  renderTrips = window.renderTrips;
+  }, true);
 }
 
-// ผูกครอบ openTripModal ให้เคอร์เซอร์เด้งไปช่องแรกตามลำดับเมื่อเปิดเพิ่มเที่ยวใหม่
-if (typeof openTripModal === "function" && !window.__duydodeeOpenTripWrapped) {
-  window.__duydodeeOpenTripWrapped = true;
-  const origOpenTripModal = openTripModal;
-  window.openTripModal = function(editId = null) {
-    const res = origOpenTripModal.apply(this, arguments);
-    bindSequentialAutoFocus();
-    setTimeout(() => {
-      const firstTarget = !editId
-        ? (document.getElementById("fTicketNo") || document.getElementById("fDestination"))
-        : document.getElementById("fDestination");
-      if (firstTarget && firstTarget.offsetParent !== null) {
-        firstTarget.focus();
-      }
-    }, 60);
-    return res;
-  };
-  openTripModal = window.openTripModal;
-}
+// ==========================================
+// 15. SCAN ENGINE MODE (OCR / Gemini AI)
+// ==========================================
 
-// ดักตรวจสอบเลขตั๋วซ้ำก่อน submit ฟอร์มเที่ยววิ่ง
-document.addEventListener("DOMContentLoaded", () => {
-  bindSequentialAutoFocus();
-  if (typeof trips !== "undefined" && Array.isArray(trips) && typeof renderTrips === "function") {
-    sortTripsAscByDay(trips);
-    renderTrips();
-  }
-  const tripForm = document.getElementById("tripForm");
-  if (tripForm && !tripForm.dataset.dupGuardBound) {
-    tripForm.dataset.dupGuardBound = "1";
-    tripForm.addEventListener("submit", (ev) => {
-      const ticketEl = document.getElementById("fTicketNo");
-      const editId = (document.getElementById("editTripId") && document.getElementById("editTripId").value) || null;
-      if (ticketEl && !validateTicketNoField(ticketEl, editId)) {
-        ev.preventDefault();
-        ev.stopImmediatePropagation();
-        ticketEl.focus();
-      }
-    }, true);
-  }
-});
+let currentScanEngineMode = localStorage.getItem('mixer_scan_engine_mode') || 'ai';
+window.currentScanEngineMode = currentScanEngineMode;
 
-
-window.currentScanEngineMode = window.currentScanEngineMode || localStorage.getItem("mixer_scan_engine_mode") || "ai";
-
-window.syncScanEngineButtons = function() {
-  const mode = window.currentScanEngineMode === "ocr" ? "ocr" : "ai";
-  const btnOcr = document.getElementById("btnModeOcr");
-  const btnAi = document.getElementById("btnModeAi");
-  const label = document.getElementById("scanModeLabel");
-  const badge = document.getElementById("scanResultBadge");
-  const gemKey = (typeof KEY_GEMINI !== "undefined" ? (localStorage.getItem(KEY_GEMINI) || "") : "").trim();
+function syncScanEngineButtons() {
+  const mode = currentScanEngineMode === 'ocr' ? 'ocr' : 'ai';
+  const btnOcr = document.getElementById('btnModeOcr');
+  const btnAi = document.getElementById('btnModeAi');
+  const label = document.getElementById('scanModeLabel');
+  const badge = document.getElementById('scanResultBadge');
+  const gemKey = (localStorage.getItem(KEY_GEMINI) || '').trim();
 
   if (btnOcr && btnAi) {
-    if (mode === "ocr") {
-      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 shadow-md shadow-amber-400/30 scale-[1.01] cursor-pointer";
-      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-slate-800 text-slate-300 hover:text-cyan-200 hover:bg-slate-700 cursor-pointer";
+    if (mode === 'ocr') {
+      btnOcr.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 shadow-md shadow-amber-400/30 scale-[1.01] cursor-pointer';
+      btnAi.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-slate-800 text-slate-300 hover:text-cyan-200 hover:bg-slate-700 cursor-pointer';
     } else {
-      btnAi.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-gradient-to-r from-fuchsia-500 via-indigo-500 to-cyan-500 text-white shadow-md shadow-indigo-500/35 scale-[1.01] cursor-pointer";
-      btnOcr.className = "py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-slate-800 text-slate-300 hover:text-amber-300 hover:bg-slate-700 cursor-pointer";
+      btnAi.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-gradient-to-r from-fuchsia-500 via-indigo-500 to-cyan-500 text-white shadow-md shadow-indigo-500/35 scale-[1.01] cursor-pointer';
+      btnOcr.className = 'py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-slate-800 text-slate-300 hover:text-amber-300 hover:bg-slate-700 cursor-pointer';
     }
   }
 
   if (label) {
-    if (mode === "ocr") {
-      label.className = "text-[11px] text-amber-300 font-semibold";
-      label.textContent = "โหมด: สแกนปกติ (OCR ในเครื่อง • เร็ว & ประหยัดโควตา AI)";
+    if (mode === 'ocr') {
+      label.className = 'text-[11px] text-amber-300 font-semibold';
+      label.textContent = 'โหมด: สแกนปกติ (OCR ในเครื่อง • เร็ว & ประหยัดโควตา AI)';
     } else {
-      label.className = gemKey ? "text-[11px] text-cyan-300 font-semibold" : "text-[11px] text-rose-300 font-semibold";
+      label.className = gemKey ? 'text-[11px] text-cyan-300 font-semibold' : 'text-[11px] text-rose-300 font-semibold';
       label.textContent = gemKey
-        ? "โหมด: สแกนด้วย AI (Gemini Vision • อ่านลายมือ/บิลยับแม่นยำ)"
-        : "โหมด: สแกนด้วย AI (ยังไม่ได้ใส่ Gemini API Key • กด 🔑 ตั้งค่าคีย์)";
+        ? 'โหมด: สแกนด้วย AI (Gemini Vision • อ่านลายมือ/บิลยับแม่นยำ)'
+        : 'โหมด: สแกนด้วย AI (ยังไม่ได้ใส่ Gemini API Key • กด 🔑 ตั้งค่าคีย์)';
     }
   }
 
-  if (badge && badge.textContent === "รอรูปภาพ") {
-    badge.className = mode === "ocr"
-      ? "px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300"
-      : "px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300";
+  if (badge && badge.textContent === 'รอรูปภาพ') {
+    badge.className = mode === 'ocr'
+      ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300'
+      : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300';
   }
-};
+}
 
-window.setScanEngineMode = function(mode) {
-  window.currentScanEngineMode = mode === "ocr" ? "ocr" : "ai";
-  currentScanEngineMode = window.currentScanEngineMode;
-  try { localStorage.setItem("mixer_scan_engine_mode", window.currentScanEngineMode); } catch (e) {}
-  window.syncScanEngineButtons();
-  if (typeof showToast === "function") {
-    showToast(window.currentScanEngineMode === "ocr" ? "สลับเป็น: สแกนปกติ (OCR)" : "สลับเป็น: สแกนด้วย AI");
+function setScanEngineMode(mode) {
+  currentScanEngineMode = mode === 'ocr' ? 'ocr' : 'ai';
+  window.currentScanEngineMode = currentScanEngineMode;
+  try { localStorage.setItem('mixer_scan_engine_mode', currentScanEngineMode); } catch (e) {}
+  syncScanEngineButtons();
+  if (typeof showToast === 'function') {
+    showToast(currentScanEngineMode === 'ocr' ? 'สลับเป็น: สแกนปกติ (OCR)' : 'สลับเป็น: สแกนด้วย AI');
   }
-};
+}
 
-document.addEventListener("click", function(ev) {
+// รองรับการคลิกปุ่มสลับโหมดและปุ่มตั้งค่า API key ใน scan modal
+document.addEventListener('click', function(ev) {
   const t = ev.target && ev.target.closest ? ev.target : null;
   if (!t) return;
-  if (t.closest("#btnModeOcr")) {
+  if (t.closest('#btnModeOcr')) {
     ev.preventDefault();
     ev.stopPropagation();
-    window.setScanEngineMode("ocr");
-  } else if (t.closest("#btnModeAi")) {
+    setScanEngineMode('ocr');
+  } else if (t.closest('#btnModeAi')) {
     ev.preventDefault();
     ev.stopPropagation();
-    window.setScanEngineMode("ai");
-  } else if (t.closest("#btnOpenKeySettingsFromScan")) {
+    setScanEngineMode('ai');
+  } else if (t.closest('#btnOpenKeySettingsFromScan')) {
     ev.preventDefault();
     ev.stopPropagation();
-    if (typeof requestCloseScanModal === "function") {
+    if (typeof requestCloseScanModal === 'function') {
       requestCloseScanModal(function() {
-        if (typeof openSettingsModal === "function") openSettingsModal();
+        if (typeof openSettingsModal === 'function') openSettingsModal();
       });
-    } else if (typeof closeScanModal === "function") {
+    } else if (typeof closeScanModal === 'function') {
       closeScanModal();
-      if (typeof openSettingsModal === "function") openSettingsModal();
+      if (typeof openSettingsModal === 'function') openSettingsModal();
     }
   }
 }, true);
 
-setTimeout(() => {
-  if (typeof window.syncScanEngineButtons === "function") window.syncScanEngineButtons();
-}, 150);
+// ==========================================
+// 16. SCAN MODAL DATE & TICKET SYNC
+// ==========================================
 
+function normalizeTicketKey(v) {
+  return String(v || '').replace(/[^0-9A-Za-z]/g, '').trim().toLowerCase();
+}
 
-// __UNIFY_DATES_SYSTEM_V1__
-(function() {
-  // 1) แปลงสตริงวันที่ทุกรูปแบบ -> { d, m, yAd, yBe, adKey, display }
-  window.parseUnifiedDate = function(input) {
-    if (!input) return null;
-    var raw = String(input).trim();
-    if (!raw) return null;
+function scanDayKey(dStr) {
+  if (!dStr) return '';
+  const k = getUnifiedDateSortKey(dStr);
+  if (k && k !== 99999999) return String(k);
+  return String(dStr).trim();
+}
 
-    var d, m, yRaw;
-    var m1 = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-    var m2 = raw.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
-
-    if (m1) {
-      d = parseInt(m1[1], 10);
-      m = parseInt(m1[2], 10);
-      yRaw = parseInt(m1[3], 10);
-      if (m > 12 && d <= 12) {
-        var tmp = d;
-        d = m;
-        m = tmp;
-      }
-    } else if (m2) {
-      yRaw = parseInt(m2[1], 10);
-      m = parseInt(m2[2], 10);
-      d = parseInt(m2[3], 10);
-    } else {
-      return null;
+function computeNextScanTripNo(dateVal, excludeId) {
+  const dk = scanDayKey(dateVal);
+  if (!dk) return 1;
+  let maxNo = 0;
+  for (const item of trips) {
+    if (!item) continue;
+    if (excludeId && item.id && String(item.id) === String(excludeId)) continue;
+    if (scanDayKey(item.date) === dk) {
+      const n = parseInt(item.tripNo, 10) || 0;
+      if (n > maxNo) maxNo = n;
     }
-
-    if (d < 1 || d > 31 || m < 1 || m > 12 || isNaN(yRaw)) return null;
-
-    var yAd;
-    if (yRaw >= 2400) {
-      yAd = yRaw - 543;
-    } else if (yRaw >= 1900) {
-      yAd = yRaw;
-    } else if (yRaw >= 60 && yRaw <= 99) {
-      // เลขปี 2 หลักโซน 60-99 ในบริบทบิลไทยมักเป็น พ.ศ. เช่น 69 -> 2569 -> 2026
-      yAd = (2500 + yRaw) - 543;
-    } else {
-      // เลขปี 2 หลักโซน 00-59 เช่น 26 -> 2026
-      yAd = 2000 + yRaw;
-    }
-
-    var dd = String(d).padStart(2, "0");
-    var mm = String(m).padStart(2, "0");
-    var yyyy = String(yAd);
-
-    return {
-      day: d,
-      month: m,
-      yearAd: yAd,
-      yearBe: yAd + 543,
-      adKey: yAd * 10000 + m * 100 + d,
-      display: dd + "/" + mm + "/" + yyyy
-    };
-  };
-
-  // 2) ฟังก์ชันมาตรฐานกลางสำหรับคีย์เรียงวันที่และจัดรูปแบบวันที่แสดงผล
-  window.getUnifiedDateSortKey = function(input) {
-    var info = window.parseUnifiedDate(input);
-    return info ? info.adKey : 99999999;
-  };
-
-  window.formatUnifiedDate = function(input) {
-    var info = window.parseUnifiedDate(input);
-    return info ? info.display : String(input || "").trim();
-  };
-
-  // ทับฟังก์ชันแปลงวันที่เดิมทุกตัวให้ชี้มาที่ตัวกลางตัวเดียวกัน
-  window.parseThaiDateToSortableNum = window.getUnifiedDateSortKey;
-  window.parseThaiDateSortKey = window.getUnifiedDateSortKey;
-
-  // 3) ตัวเรียงลำดับเที่ยวมาตรฐานเดียวทั้งระบบ: วันที่ (เก่า->ใหม่) -> ลำดับเที่ยว (1,2,3...) -> เวลาออก
-  window.sortTripsUnified = function(arr) {
-    if (!Array.isArray(arr)) return [];
-    return arr.slice().sort(function(a, b) {
-      var da = window.getUnifiedDateSortKey(a && a.date);
-      var db = window.getUnifiedDateSortKey(b && b.date);
-      if (da !== db) return da - db;
-
-      var ta = parseInt((a && a.tripNo) || 0, 10) || 0;
-      var tb = parseInt((b && b.tripNo) || 0, 10) || 0;
-      if (ta !== tb) return ta - tb;
-
-      var la = String((a && a.leaveTime) || "");
-      var lb = String((b && b.leaveTime) || "");
-      return la.localeCompare(lb);
-    });
-  };
-
-  window.sortTripsByDateAndNo = function(arr) {
-    return window.sortTripsUnified(arr);
-  };
-
-  window.sortTripsAscByDay = function(list) {
-    if (!Array.isArray(list)) return list;
-    var sorted = window.sortTripsUnified(list);
-    list.length = 0;
-    for (var i = 0; i < sorted.length; i++) list.push(sorted[i]);
-    return list;
-  };
-
-  // 4) ปรับวันที่ในรายการให้เป็นรูปแบบเดียวกันก่อนบันทึก / เรนเดอร์ / ส่งออก
-  function normalizeTripsArrayInPlace() {
-    var target = (typeof trips !== "undefined" && Array.isArray(trips))
-      ? trips
-      : (Array.isArray(window.trips) ? window.trips : null);
-    if (!target) return null;
-
-    for (var i = 0; i < target.length; i++) {
-      if (target[i] && target[i].date) {
-        target[i].date = window.formatUnifiedDate(target[i].date);
-      }
-    }
-    var sorted = window.sortTripsUnified(target);
-    target.length = 0;
-    for (var j = 0; j < sorted.length; j++) target.push(sorted[j]);
-    window.trips = target;
-    return target;
   }
+  return maxNo + 1;
+}
 
-  if (typeof window.getNextTripNoForDate === "function") {
-    window.getNextTripNoForDate = function(dateStr) {
-      var key = window.getUnifiedDateSortKey(dateStr);
-      var list = normalizeTripsArrayInPlace() || [];
-      var sameDay = list.filter(function(t) {
-        return t && window.getUnifiedDateSortKey(t.date) === key;
+function findDuplicateScanTicket(ticketVal, excludeId) {
+  const code = normalizeTicketKey(ticketVal);
+  if (!code || code.length < 4) return null;
+  for (const item of trips) {
+    if (!item) continue;
+    if (excludeId && item.id && String(item.id) === String(excludeId)) continue;
+    const other = normalizeTicketKey(item.ticketNo || item.docNo);
+    if (other && other === code) return item;
+  }
+  return null;
+}
+
+function ensureScanTicketWarningEl(ticketInput) {
+  if (!ticketInput || !ticketInput.parentNode) return null;
+  let warn = document.getElementById('khomongTicketDupWarn');
+  if (!warn) {
+    warn = document.createElement('div');
+    warn.id = 'khomongTicketDupWarn';
+    warn.className = 'hidden mt-1 text-xs font-bold text-red-600';
+    warn.textContent = '';
+    ticketInput.parentNode.appendChild(warn);
+  }
+  return warn;
+}
+
+function validateScanTicketInModal() {
+  const inp = document.getElementById('sTicketNo');
+  if (!inp) return true;
+  const dup = findDuplicateScanTicket(inp.value, '');
+  const warn = ensureScanTicketWarningEl(inp);
+
+  if (dup) {
+    inp.classList.add('border-red-500', 'ring-2', 'ring-red-300');
+    if (warn) {
+      warn.textContent = `เลขที่เอกสารนี้ซ้ำกับรายการวันที่ ${dup.date || '-'} เที่ยวที่ ${dup.tripNo || '-'}`;
+      warn.classList.remove('hidden');
+    }
+    if (typeof window.showKhomongStatus === 'function') {
+      window.showKhomongStatus(`แจ้งเตือน: เลขที่เอกสาร ${inp.value.trim()} ซ้ำกับข้อมูลในระบบ`, {
+        type: 'warn',
+        badge: 'ซ้ำ',
+        autoHideMs: 2600
       });
-      if (!sameDay.length) return 1;
-      var maxNo = sameDay.reduce(function(mx, t) {
-        var n = parseInt((t && t.tripNo) || 0, 10) || 0;
-        return n > mx ? n : mx;
-      }, 0);
-      return maxNo + 1;
-    };
-  }
-
-  if (typeof window.saveTrips === "function" && !window.saveTrips.__unifiedWrapped) {
-    var origSaveTrips = window.saveTrips;
-    window.saveTrips = function() {
-      normalizeTripsArrayInPlace();
-      return origSaveTrips.apply(this, arguments);
-    };
-    window.saveTrips.__unifiedWrapped = true;
-  }
-
-  if (typeof window.renderTrips === "function" && !window.renderTrips.__unifiedWrapped) {
-    var origRenderTrips = window.renderTrips;
-    window.renderTrips = function() {
-      normalizeTripsArrayInPlace();
-      return origRenderTrips.apply(this, arguments);
-    };
-    window.renderTrips.__unifiedWrapped = true;
-  }
-
-  // จัดระเบียบทันทีเมื่อโหลดสคริปต์
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function() {
-      normalizeTripsArrayInPlace();
-      if (typeof window.renderTrips === "function") window.renderTrips();
-    });
-  } else {
-    normalizeTripsArrayInPlace();
-  }
-})();
-
-
-// __LONGTERM_DATA_HYGIENE_V1__
-(function() {
-  var DEFAULT_AD_YEAR = 2026;
-
-  function repairDateString(rawDate) {
-    if (!rawDate) return "";
-    var s = String(rawDate).trim();
-    var m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-    if (!m) return s;
-
-    var d = parseInt(m[1], 10);
-    var mo = parseInt(m[2], 10);
-    var y = parseInt(m[3], 10);
-    if (d < 1 || d > 31 || mo < 1 || mo > 12 || isNaN(y)) return s;
-
-    if (m[3].length === 2) {
-      if (y >= 60 && y <= 99) y = (2500 + y) - 543;
-      else if (y <= 35) y = 2000 + y;
-      else y = 1900 + y;
-    } else if (y > 2400) {
-      y = y - 543;
     }
+    return false;
+  }
+  inp.classList.remove('border-red-500', 'ring-2', 'ring-red-300');
+  if (warn) {
+    warn.textContent = '';
+    warn.classList.add('hidden');
+  }
+  return true;
+}
 
-    // ถ้าได้ปีเก่าหลุดผิดปกติ (เช่น 2006) ให้ดึงกลับมาเป็นปีปัจจุบันของระบบ (2026)
-    if (y < 2020 || y > 2035) {
-      y = DEFAULT_AD_YEAR;
+function syncScanTripNoFromDate(forceUpdate) {
+  const dateEl = document.getElementById('sDate');
+  const tripEl = document.getElementById('sTripNo');
+  if (!dateEl || !tripEl) return;
+  if (!forceUpdate && tripEl.dataset.userEdited === '1') return;
+  tripEl.value = String(computeNextScanTripNo(dateEl.value, ''));
+}
+
+document.addEventListener('input', function(ev) {
+  const t = ev.target;
+  if (!t || !t.id) return;
+  if (t.id === 'sTripNo') {
+    t.dataset.userEdited = '1';
+  } else if (t.id === 'sTicketNo') {
+    validateScanTicketInModal();
+  }
+}, true);
+
+document.addEventListener('change', function(ev) {
+  const t = ev.target;
+  if (!t || !t.id) return;
+  if (t.id === 'sDate') {
+    if (t.value) t.value = formatUnifiedDate(t.value);
+    syncScanTripNoFromDate(false);
+  } else if (t.id === 'sTicketNo') {
+    validateScanTicketInModal();
+  }
+}, true);
+
+// ==========================================
+// 17. DUPLICATE TICKET DASHBOARD
+// ==========================================
+
+let dupOnlyFilterActive = false;
+
+// ค้นหาเลขที่เอกสารซ้ำทั้งหมดในระบบ
+function findDuplicateTickets() {
+  const map = {};
+
+  for (const item of trips) {
+    if (!item) continue;
+    const rawTicket = String(item.ticketNo || item.docNo || item['เลขบิล'] || '').trim();
+    const normKey = normalizeTicketKey(rawTicket);
+    if (!normKey || normKey.length < 3) continue;
+    if (!map[normKey]) {
+      map[normKey] = { key: normKey, ticketNo: rawTicket, count: 0, cubes: 0, items: [] };
     }
-
-    var dd = String(d).padStart(2, "0");
-    var mm = String(mo).padStart(2, "0");
-    return dd + "/" + mm + "/" + String(y);
+    map[normKey].count += 1;
+    const q = parseFloat(item.cubes != null ? item.cubes : item['คิว']);
+    if (!isNaN(q)) map[normKey].cubes += q;
+    map[normKey].items.push(item);
   }
 
-  function normTicketCode(v) {
-    return String(v || "").replace(/[^0-9A-Za-z]/g, "").trim().toLowerCase();
+  const groups = [];
+  for (const k of Object.keys(map)) {
+    if (map[k].count > 1) groups.push(map[k]);
   }
 
-  function timeToMinutes(tStr) {
-    if (!tStr) return 999999;
-    var m = String(tStr).trim().match(/^(\d{1,2})[:.](\d{2})$/);
-    if (!m) return 999999;
-    return (parseInt(m[1], 10) * 60) + parseInt(m[2], 10);
-  }
-
-  // ทำความสะอาดรายการทั้งหมด: แก้วันที่ -> เรียงวัน -> รันเลขเที่ยว 1,2,3... ต่อวัน
-  // (ไม่ตัดรายการที่เลขบิลซ้ำ — findDuplicateTickets + banner เป็นผู้แจ้งเตือนแทน)
-  window.sanitizeAndSequenceTrips = function(arr) {
-    if (!Array.isArray(arr)) return [];
-
-    // 1. ปรับวันที่ให้เป็น DD/MM/YYYY ที่ถูกต้อง
-    var cleaned = arr.filter(Boolean).map(function(item) {
-      var copy = Object.assign({}, item);
-      if (copy.date) copy.date = repairDateString(copy.date);
-      return copy;
-    });
-
-    // 2. เก็บทุกรายการไว้ — รายการที่ ticketNo ซ้ำจะถูกตรวจจับโดย findDuplicateTrips
-    //    และแสดงผ่านระบบแจ้งเตือน (banner) แทนการลบเงียบๆ
-    var deduped = cleaned;
-
-    // 3. เรียงตามวันก่อน แล้วค่อยเรียงตามเวลาออกและลำดับเที่ยวเดิม
-    deduped.sort(function(a, b) {
-      var ka = (typeof window.getUnifiedDateSortKey === "function") ? window.getUnifiedDateSortKey(a.date) : 99999999;
-      var kb = (typeof window.getUnifiedDateSortKey === "function") ? window.getUnifiedDateSortKey(b.date) : 99999999;
-      if (ka !== kb) return ka - kb;
-
-      var ma = timeToMinutes(a.leaveTime);
-      var mb = timeToMinutes(b.leaveTime);
-      if (ma !== mb) return ma - mb;
-
-      var ta = parseInt(a.tripNo || 0, 10) || 0;
-      var tb = parseInt(b.tripNo || 0, 10) || 0;
-      return ta - tb;
-    });
-
-    // 4. รันลำดับเที่ยว (tripNo) ในแต่ละวันให้เป็น 1, 2, 3... ไม่ซ้ำและไม่ขาด
-    var dayCounter = {};
-    for (var j = 0; j < deduped.length; j++) {
-      var r = deduped[j];
-      var dayKey = String(r.date || "");
-      dayCounter[dayKey] = (dayCounter[dayKey] || 0) + 1;
-      r.tripNo = String(dayCounter[dayKey]);
-    }
-
-    return deduped;
+  return {
+    groups,
+    totalDupRows: groups.reduce((acc, g) => acc + g.count, 0)
   };
+}
 
-  function applyHygieneToGlobalTrips() {
-    var target = (typeof trips !== "undefined" && Array.isArray(trips))
-      ? trips
-      : (Array.isArray(window.trips) ? window.trips : null);
-    if (!target) return null;
+function ensureDupBanner() {
+  let el = document.getElementById('khomongDupBanner');
+  if (el) return el;
 
-    var fixed = window.sanitizeAndSequenceTrips(target);
-    target.length = 0;
-    for (var i = 0; i < fixed.length; i++) target.push(fixed[i]);
-    window.trips = target;
-    return target;
+  el = document.createElement('div');
+  el.id = 'khomongDupBanner';
+  el.className = 'hidden mx-auto my-3 w-full max-w-5xl rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-red-900 shadow-sm flex flex-wrap items-center justify-between gap-2';
+
+  const tableEl = document.querySelector('table');
+  if (tableEl && tableEl.parentNode) {
+    tableEl.parentNode.insertBefore(el, tableEl);
+  } else if (document.body) {
+    document.body.insertBefore(el, document.body.firstChild);
   }
+  return el;
+}
 
-  if (typeof window.renderTrips === "function" && !window.renderTrips.__hygieneWrapped) {
-    var origRender = window.renderTrips;
-    window.renderTrips = function() {
-      applyHygieneToGlobalTrips();
-      return origRender.apply(this, arguments);
-    };
-    window.renderTrips.__hygieneWrapped = true;
-  }
-
-  if (typeof window.saveTrips === "function" && !window.saveTrips.__hygieneWrapped) {
-    var origSave = window.saveTrips;
-    window.saveTrips = function() {
-      applyHygieneToGlobalTrips();
-      return origSave.apply(this, arguments);
-    };
-    window.saveTrips.__hygieneWrapped = true;
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function() {
-      applyHygieneToGlobalTrips();
-      if (typeof window.renderTrips === "function") window.renderTrips();
-    });
-  } else {
-    applyHygieneToGlobalTrips();
-  }
-})();
-
-// __TRIP_MODAL_ENHANCE_V1__
-(function() {
-  function normTicket(v) {
-    return String(v || "").replace(/[^0-9A-Za-z]/g, "").trim().toLowerCase();
-  }
-
-  function sameDayKey(dStr) {
-    if (!dStr) return "";
-    if (typeof window.getUnifiedDateSortKey === "function") {
-      var k = window.getUnifiedDateSortKey(dStr);
-      if (k && k !== 99999999) return String(k);
-    }
-    return String(dStr).trim();
-  }
-
-  function getTripsSource() {
-    if (typeof trips !== "undefined" && Array.isArray(trips)) return trips;
-    if (Array.isArray(window.trips)) return window.trips;
-    return [];
-  }
-
-  function computeNextTripNo(dateVal, excludeId) {
-    var dk = sameDayKey(dateVal);
-    if (!dk) return 1;
-    var list = getTripsSource();
-    var maxNo = 0;
-    for (var i = 0; i < list.length; i++) {
-      var item = list[i];
-      if (!item) continue;
-      if (excludeId && item.id && String(item.id) === String(excludeId)) continue;
-      if (sameDayKey(item.date) === dk) {
-        var n = parseInt(item.tripNo, 10) || 0;
-        if (n > maxNo) maxNo = n;
-      }
-    }
-    return maxNo + 1;
-  }
-
-  function findDuplicateTicket(ticketVal, excludeId) {
-    var code = normTicket(ticketVal);
-    if (!code || code.length < 4) return null;
-    var list = getTripsSource();
-    for (var i = 0; i < list.length; i++) {
-      var item = list[i];
-      if (!item) continue;
-      if (excludeId && item.id && String(item.id) === String(excludeId)) continue;
-      var other = normTicket(item.ticketNo || item.docNo);
-      if (other && other === code) return item;
-    }
-    return null;
-  }
-
-  function ensureTicketWarningEl(ticketInput) {
-    if (!ticketInput || !ticketInput.parentNode) return null;
-    var warn = document.getElementById("khomongTicketDupWarn");
-    if (!warn) {
-      warn = document.createElement("div");
-      warn.id = "khomongTicketDupWarn";
-      warn.className = "hidden mt-1 text-xs font-bold text-red-600";
-      ticketInput.parentNode.appendChild(warn);
-    }
-    return warn;
-  }
-
-  function validateTicketInModal() {
-    var inp = document.getElementById("sTicketNo");
-    if (!inp) return true;
-    var dup = findDuplicateTicket(inp.value, "");
-    var warn = ensureTicketWarningEl(inp);
-
-    if (dup) {
-      inp.classList.add("border-red-500", "ring-2", "ring-red-300");
-      if (warn) {
-        warn.textContent = "เลขที่เอกสารนี้ซ้ำกับรายการวันที่ " + (dup.date || "-") + " เที่ยวที่ " + (dup.tripNo || "-");
-        warn.classList.remove("hidden");
-      }
-      if (typeof window.showKhomongStatus === "function") {
-        window.showKhomongStatus("แจ้งเตือน: เลขที่เอกสาร " + inp.value.trim() + " ซ้ำกับข้อมูลในระบบ", {
-          type: "warn",
-          badge: "ซ้ำ",
-          autoHideMs: 2600
-        });
-      }
-      return false;
-    } else {
-      inp.classList.remove("border-red-500", "ring-2", "ring-red-300");
-      if (warn) {
-        warn.textContent = "";
-        warn.classList.add("hidden");
-      }
-      return true;
-    }
-  }
-
-  function syncTripNoFromDate(forceUpdate) {
-    var dateEl = document.getElementById("sDate");
-    var tripEl = document.getElementById("sTripNo");
-    if (!dateEl || !tripEl) return;
-    if (!forceUpdate && tripEl.dataset.userEdited === "1") return;
-    var nextNo = computeNextTripNo(dateEl.value, "");
-    tripEl.value = String(nextNo);
-  }
-
-  document.addEventListener("input", function(ev) {
-    var t = ev.target;
-    if (!t || !t.id) return;
-    if (t.id === "sTripNo") {
-      t.dataset.userEdited = "1";
-    } else if (t.id === "sTicketNo") {
-      validateTicketInModal();
-    }
-  }, true);
-
-  document.addEventListener("change", function(ev) {
-    var t = ev.target;
-    if (!t || !t.id) return;
-    if (t.id === "sDate") {
-      if (typeof window.formatUnifiedDate === "function" && t.value) {
-        t.value = window.formatUnifiedDate(t.value);
-      }
-      syncTripNoFromDate(false);
-    } else if (t.id === "sTicketNo") {
-      validateTicketInModal();
-    }
-  }, true);
-})();
-
-
-
-
-// __KHOMONG_UPGRADE_V2_JS__
-(function() {
-  var dupOnlyFilterActive = false;
-
-  function normTicketCode(v) {
-    return String(v || "").replace(/[^0-9A-Za-z]/g, "").trim().toLowerCase();
-  }
-
-  function getTripsArray() {
-    if (typeof trips !== "undefined" && Array.isArray(trips)) return trips;
-    if (Array.isArray(window.trips)) return window.trips;
-    return [];
-  }
-
-  // ค้นหาเลขที่เอกสารซ้ำทั้งหมด
-  window.findDuplicateTickets = function() {
-    var list = getTripsArray();
-    var map = {};
-
-    for (var i = 0; i < list.length; i++) {
-      var item = list[i];
-      if (!item) continue;
-      var rawTicket = String(item.ticketNo || item.docNo || item["เลขบิล"] || "").trim();
-      var normKey = normTicketCode(rawTicket);
-      if (!normKey || normKey.length < 3) continue;
-      if (!map[normKey]) {
-        map[normKey] = {
-          key: normKey,
-          ticketNo: rawTicket,
-          count: 0,
-          cubes: 0,
-          items: []
-        };
-      }
-      map[normKey].count += 1;
-      var q = parseFloat(item.cubes != null ? item.cubes : item["คิว"]);
-      if (!isNaN(q)) map[normKey].cubes += q;
-      map[normKey].items.push(item);
-    }
-
-    var dupKeys = new Set();
-    var groups = [];
-    Object.keys(map).forEach(function(k) {
-      if (map[k].count > 1) {
-        dupKeys.add(k);
-        groups.push(map[k]);
-      }
-    });
-
-    return {
-      dupKeys: dupKeys,
-      groups: groups,
-      totalDupRows: groups.reduce(function(acc, g) { return acc + g.count; }, 0)
-    };
-  };
-
-  function ensureDupBanner() {
-    var el = document.getElementById("khomongDupBanner");
-    if (el) return el;
-
-    el = document.createElement("div");
-    el.id = "khomongDupBanner";
-    el.className = "hidden mx-auto my-3 w-full max-w-5xl rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-red-900 shadow-sm flex flex-wrap items-center justify-between gap-2";
-
-    var tableEl = document.querySelector("table");
-    if (tableEl && tableEl.parentNode) {
-      tableEl.parentNode.insertBefore(el, tableEl);
-    } else if (document.body) {
-      document.body.insertBefore(el, document.body.firstChild);
-    }
-    return el;
-  }
-
-  function applyDomDuplicateHighlight(info) {
-    document.querySelectorAll(".khomong-dup-row, .khomong-dup-card").forEach(function(node) {
-      node.classList.remove("khomong-dup-row", "khomong-dup-card");
-    });
-    document.querySelectorAll(".khomong-dup-badge").forEach(function(badge) {
-      badge.remove();
-    });
-    document.querySelectorAll(".khomong-hidden-by-dup").forEach(function(node) {
-      node.classList.remove("khomong-hidden-by-dup");
-    });
-
-    if (!info || !info.dupKeys || info.dupKeys.size === 0) return;
-
-    var rowsAndCards = document.querySelectorAll("table tbody tr, [data-trip-id], .trip-card");
-    rowsAndCards.forEach(function(node) {
-      var compactText = normTicketCode(node.textContent || "");
-      var matched = false;
-      info.dupKeys.forEach(function(dk) {
-        if (compactText.indexOf(dk) !== -1) matched = true;
-      });
-
-      if (matched) {
-        node.classList.add(node.tagName === "TR" ? "khomong-dup-row" : "khomong-dup-card");
-        var badge = document.createElement("span");
-        badge.className = "khomong-dup-badge";
-        badge.textContent = "เลขซ้ำ";
-        var targetCell = node.querySelector("td") || node.firstElementChild;
-        if (targetCell) targetCell.appendChild(badge);
-      } else if (dupOnlyFilterActive) {
-        node.classList.add("khomong-hidden-by-dup");
-      }
-    });
-  }
-
-  window.toggleDuplicateFilter = function() {
-    dupOnlyFilterActive = !dupOnlyFilterActive;
-    refreshHomeDuplicateUI();
-  };
-
-  function refreshHomeDuplicateUI() {
-    try {
-      var info = window.findDuplicateTickets();
-      var banner = ensureDupBanner();
-      if (!banner) return;
-
-      if (!info.groups.length) {
-        dupOnlyFilterActive = false;
-        banner.classList.add("hidden");
-        applyDomDuplicateHighlight(info);
-        return;
-      }
-
-      var summaryText = info.groups.map(function(g) {
-        return g.ticketNo + " (" + g.count + " แถว)";
-      }).join(", ");
-
-      banner.classList.remove("hidden");
-      banner.innerHTML =
-        '<div class="text-xs sm:text-sm font-bold leading-snug">' +
-          '⚠️ แจ้งเตือนเลขที่เอกสารซ้ำ ' + info.groups.length + ' ชุด (' + info.totalDupRows + ' รายการ): ' +
-          '<span class="underline">' + esc(summaryText) + '</span>' +
-        '</div>' +
-        '<div class="flex items-center gap-2">' +
-          '<button type="button" id="khomongToggleDupBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ' +
-            (dupOnlyFilterActive
-              ? 'bg-red-700 text-white shadow'
-              : 'bg-white text-red-700 border border-red-300 hover:bg-red-100') +
-          '">' +
-            (dupOnlyFilterActive ? 'แสดงทั้งหมด' : 'ดูเฉพาะเลขซ้ำ') +
-          '</button>' +
-        '</div>';
-
-      var btn = document.getElementById("khomongToggleDupBtn");
-      if (btn) {
-        btn.onclick = function() {
-          window.toggleDuplicateFilter();
-        };
-      }
-
-      applyDomDuplicateHighlight(info);
-    } catch (e) {
-      console.warn("Duplicate UI refresh skipped:", e);
-    }
-  }
-
-  // ป้องกันหน้าจอขาวค้างหากมี Runtime Error ใน renderTrips
-  if (typeof window.renderTrips === "function" && !window.renderTrips.__khomongSafeV2) {
-    var rawRenderTrips = window.renderTrips;
-    window.renderTrips = function() {
-      try {
-        var result = rawRenderTrips.apply(this, arguments);
-        setTimeout(refreshHomeDuplicateUI, 30);
-        return result;
-      } catch (err) {
-        console.error("renderTrips caught safely:", err);
-        if (document.body && !document.getElementById("khomongSafeFallback")) {
-          var fb = document.createElement("div");
-          fb.id = "khomongSafeFallback";
-          fb.className = "m-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950";
-          fb.innerHTML =
-            '<div class="font-bold mb-1">พบข้อผิดพลาดระหว่างแสดงผลตาราง</div>' +
-            '<div class="text-xs mb-3">' + esc(err && err.message ? err.message : err) + '</div>' +
-            '<button type="button" onclick="location.reload()" class="px-3 py-1.5 rounded-xl bg-amber-700 text-white text-xs font-bold">รีเฟรชหน้าเว็บ</button>';
-          document.body.prepend(fb);
-        }
-      }
-    };
-    window.renderTrips.__khomongSafeV2 = true;
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function() {
-      setTimeout(refreshHomeDuplicateUI, 80);
-    });
-  } else {
-    setTimeout(refreshHomeDuplicateUI, 80);
-  }
-})();
-
-
-// __MODAL_BTN_FIX_V2__
-(function() {
-  // รองรับปุ่ม "สแกนรูปบิล" ใน tripModal ให้สลับไป scanModal ลื่นๆ ไม่ค้าง
-  var origCloseTripModal = window.closeTripModal;
-  if (typeof origCloseTripModal === "function" && !origCloseTripModal.__wrappedV2) {
-    window.closeTripModal = function(force, skipAlert) {
-      try {
-        return origCloseTripModal.apply(this, arguments);
-      } catch (e) {
-        var m = document.getElementById("tripModal");
-        if (m) m.classList.add("hidden");
-      }
-    };
-    window.closeTripModal.__wrappedV2 = true;
-  }
-
-  // เช็กว่าฟังก์ชันปุ่มกดทุกตัวใน tripModal มีอยู่จริง (กันกดแล้วเงียบ)
-  var requiredFns = ["stampInput", "autoCalcFormDist", "enforceLastSixInput", "handleDocNoPaste", "closeTripModal", "openScanModal", "saveTripForm"];
-  requiredFns.forEach(function(fnName) {
-    if (typeof window[fnName] !== "function") {
-      console.warn("[tripModal] Missing function:", fnName);
-    }
+function applyDomDuplicateHighlight(info) {
+  document.querySelectorAll('.khomong-dup-row, .khomong-dup-card').forEach(node => {
+    node.classList.remove('khomong-dup-row', 'khomong-dup-card');
+  });
+  document.querySelectorAll('.khomong-dup-badge').forEach(badge => badge.remove());
+  document.querySelectorAll('.khomong-hidden-by-dup').forEach(node => {
+    node.classList.remove('khomong-hidden-by-dup');
   });
 
-  // ตรวจสอบปุ่มทั้งหมดใน #tripModal ว่าไม่โดนบังและมี type ถูกต้อง
-  function auditAndFixTripModalButtons() {
-    var modal = document.getElementById("tripModal");
-    if (!modal) return;
-    var btns = modal.querySelectorAll("button");
-    btns.forEach(function(b) {
-      var t = (b.getAttribute("type") || "").toLowerCase();
-      if (!t) b.setAttribute("type", "button");
-      b.style.pointerEvents = "auto";
-    });
-  }
+  if (!info || !info.groups || !info.groups.length) return;
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", auditAndFixTripModalButtons);
-  } else {
-    auditAndFixTripModalButtons();
+  const dupKeys = new Set(info.groups.map(g => g.key));
+  const rowsAndCards = document.querySelectorAll('table tbody tr, [data-trip-id], .trip-card');
+  rowsAndCards.forEach(node => {
+    const compactText = normalizeTicketKey(node.textContent || '');
+    let matched = false;
+    dupKeys.forEach(dk => {
+      if (compactText.indexOf(dk) !== -1) matched = true;
+    });
+
+    if (matched) {
+      node.classList.add(node.tagName === 'TR' ? 'khomong-dup-row' : 'khomong-dup-card');
+      const badge = document.createElement('span');
+      badge.className = 'khomong-dup-badge';
+      badge.textContent = 'เลขซ้ำ';
+      const targetCell = node.querySelector('td') || node.firstElementChild;
+      if (targetCell) targetCell.appendChild(badge);
+    } else if (dupOnlyFilterActive) {
+      node.classList.add('khomong-hidden-by-dup');
+    }
+  });
+}
+
+function toggleDuplicateFilter() {
+  dupOnlyFilterActive = !dupOnlyFilterActive;
+  refreshDuplicateTicketUI();
+}
+
+function refreshDuplicateTicketUI() {
+  try {
+    const info = findDuplicateTickets();
+    const banner = ensureDupBanner();
+    if (!banner) return;
+
+    if (!info.groups.length) {
+      dupOnlyFilterActive = false;
+      banner.classList.add('hidden');
+      applyDomDuplicateHighlight(info);
+      return;
+    }
+
+    const summaryText = info.groups.map(g => `${g.ticketNo} (${g.count} แถว)`).join(', ');
+
+    banner.classList.remove('hidden');
+    banner.innerHTML =
+      '<div class="text-xs sm:text-sm font-bold leading-snug">' +
+        `⚠️ แจ้งเตือนเลขที่เอกสารซ้ำ ${info.groups.length} ชุด (${info.totalDupRows} รายการ): ` +
+        `<span class="underline">${esc(summaryText)}</span>` +
+      '</div>' +
+      '<div class="flex items-center gap-2">' +
+        `<button type="button" id="khomongToggleDupBtn" class="px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+          dupOnlyFilterActive
+            ? 'bg-red-700 text-white shadow'
+            : 'bg-white text-red-700 border border-red-300 hover:bg-red-100'
+        }">` +
+          (dupOnlyFilterActive ? 'แสดงทั้งหมด' : 'ดูเฉพาะเลขซ้ำ') +
+        '</button>' +
+      '</div>';
+
+    const btn = document.getElementById('khomongToggleDupBtn');
+    if (btn) {
+      btn.onclick = function() {
+        toggleDuplicateFilter();
+      };
+    }
+
+    applyDomDuplicateHighlight(info);
+  } catch (e) {
+    console.warn('Duplicate UI refresh skipped:', e);
   }
-})();
+}
+
+// แสดง fallback เมื่อ renderTrips พัง เพื่อกันหน้าจอขาวค้าง
+function showRenderFallback(err) {
+  if (document.body && !document.getElementById('khomongSafeFallback')) {
+    const fb = document.createElement('div');
+    fb.id = 'khomongSafeFallback';
+    fb.className = 'm-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950';
+    fb.innerHTML =
+      '<div class="font-bold mb-1">พบข้อผิดพลาดระหว่างแสดงผลตาราง</div>' +
+      `<div class="text-xs mb-3">${esc(err && err.message ? err.message : err)}</div>` +
+      '<button type="button" onclick="location.reload()" class="px-3 py-1.5 rounded-xl bg-amber-700 text-white text-xs font-bold">รีเฟรชหน้าเว็บ</button>';
+    document.body.prepend(fb);
+  }
+}
+
+// ตรวจสอบปุ่มทั้งหมดใน #tripModal ว่ามี type ถูกต้องและไม่โดนบัง
+function auditAndFixTripModalButtons() {
+  const modal = document.getElementById('tripModal');
+  if (!modal) return;
+  modal.querySelectorAll('button').forEach(b => {
+    const t = (b.getAttribute('type') || '').toLowerCase();
+    if (!t) b.setAttribute('type', 'button');
+    b.style.pointerEvents = 'auto';
+  });
+}
 
 // ==========================================
 // 13. ANALYTICS & PROJECT AUTOCOMPLETE
@@ -3432,10 +3197,8 @@ function renderAnalytics() {
 }
 
 async function copyLineSummary() {
-  const filter = document.getElementById('filterDate').value;
-  const today = getTodayThai();
-  const filtered = filter === 'TODAY' ? trips.filter(t => t.date === today) : trips;
-  const list = sortTripsByDateAndNo(filtered);
+  const filter = (document.getElementById('filterDate') || {}).value || 'ALL';
+  const list = getFilteredTrips();
 
   if (list.length === 0) {
     showToast('ยังไม่มีข้อมูลสำหรับสรุป');
@@ -3448,7 +3211,7 @@ async function copyLineSummary() {
     distSum += parseFloat(t.loadedDist) || 0;
   });
 
-  const dateStr = filter === 'TODAY' ? today : 'สรุปทั้งหมด';
+  const dateStr = filter === 'TODAY' ? formatUnifiedDate(getTodayInputDate()) : 'สรุปทั้งหมด';
   const profile = JSON.parse(localStorage.getItem(KEY_PROFILE) || '{}');
   const plate = profile.plate || '-';
 
