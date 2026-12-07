@@ -2151,6 +2151,157 @@ function importTripsJSON(event) {
   reader.readAsText(file);
 }
 
+// ==========================================
+// IMPORT EXCEL (.xlsx/.xls) — แปลงชีตรายงานเที่ยวรถโม่ปูนเป็น trips
+// ==========================================
+const XLSX_HEADER_ALIASES = {
+  date: ['ว/ด/ป', 'วันที่', 'date'],
+  tripNo: ['เที่ยว', 'เที่ยวที่', 'trip'],
+  origin: ['ต้นทาง', 'origin'],
+  destination: ['หน่วยงาน / ลูกค้า', 'หน่วยงาน', 'ปลายทาง', 'สถานที่', 'destination'],
+  ticketNo: ['เลขบิล', 'เลขที่บิล', 'เลขที่', 'ticket'],
+  leaveTime: ['เวลาออก', 'leave time'],
+  leaveOdo: ['ไมล์ออก', 'เลขไมล์ออก', 'odo ออก'],
+  arriveTime: ['เวลาถึง', 'arrive time'],
+  arriveOdo: ['ไมล์ถึง', 'เลขไมล์ถึง', 'odo ถึง'],
+  loadedDist: ['ระยะทาง', 'ระยะทาง (กม.)', 'loaded dist'],
+  pourStart: ['เริ่มหมุน', 'เริ่มเท', 'pour start'],
+  pourEnd: ['เสร็จ', 'เสร็จสิ้น', 'pour end'],
+  returnTime: ['เวลากลับ', 'return time'],
+  returnOdo: ['ไมล์กลับ', 'เลขไมล์กลับ', 'odo กลับ'],
+  cubes: ['ปริมาณ (คิว)', 'คิว (ลบ.ม.)', 'คิว', 'ปริมาณ', 'cubes']
+};
+
+function xlsxFindSheet(wb) {
+  // ชีตที่มีหัวตาราง 'ว/ด/ป' — ลองชื่อมาตรฐานก่อน แล้วค่อยสแกนทุกชีต
+  const preferred = ['ข้อมูลเต็ม (15 คอลัมน์)', 'ข้อมูลเต็ม', 'Sheet1'];
+  for (const name of preferred) {
+    if (wb.Sheets[name]) return { ws: wb.Sheets[name], name };
+  }
+  for (const name of wb.SheetNames) {
+    const ws = wb.Sheets[name];
+    const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+    const hit = aoa.slice(0, 15).some(r => Array.isArray(r) && r.some(c => String(c || '').trim() === 'ว/ด/ป'));
+    if (hit) return { ws, name };
+  }
+  const name = wb.SheetNames[0];
+  return wb.Sheets[name] ? { ws: wb.Sheets[name], name } : null;
+}
+
+function xlsxColMap(headerRow) {
+  const norm = v => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const map = {};
+  headerRow.forEach((cell, idx) => {
+    const h = norm(cell);
+    if (!h) return;
+    for (const [field, aliases] of Object.entries(XLSX_HEADER_ALIASES)) {
+      if (aliases.some(a => norm(a) === h)) { map[idx] = field; return; }
+    }
+  });
+  return map;
+}
+
+function xlsxSerialToDate(v) {
+  // Excel serial date -> dd/mm/yyyy (เฉพาะค่าที่เป็นเลขวันจริง)
+  if (typeof v !== 'number' || v < 20000 || v > 80000) return null;
+  const d = new Date(Math.round((v - 25569) * 86400 * 1000));
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}/${d.getUTCFullYear()}`;
+}
+
+function xlsxSerialToTime(v) {
+  // Excel time fraction -> HH:MM
+  if (typeof v !== 'number' || v <= 0 || v >= 1) return null;
+  const mins = Math.round(v * 1440) % 1440;
+  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
+}
+
+function xlsxCellToStr(v, field) {
+  if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'number') {
+    if (field === 'date') { const d = xlsxSerialToDate(v); if (d) return d; }
+    if (['leaveTime', 'arriveTime', 'pourStart', 'pourEnd', 'returnTime'].includes(field)) {
+      const t = xlsxSerialToTime(v); if (t) return t;
+    }
+    if (Number.isInteger(v)) return String(v);
+    return String(parseFloat(v.toFixed(4)));
+  }
+  if (v instanceof Date) {
+    if (field === 'date') {
+      return `${String(v.getDate()).padStart(2, '0')}/${String(v.getMonth() + 1).padStart(2, '0')}/${v.getFullYear()}`;
+    }
+    return `${String(v.getHours()).padStart(2, '0')}:${String(v.getMinutes()).padStart(2, '0')}`;
+  }
+  return String(v).trim();
+}
+
+function importTripsExcel(event) {
+  if (!checkOwner()) return;
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  if (typeof XLSX === 'undefined') {
+    showToast('ยังไม่ได้โหลดไลบรารี Excel (XLSX) — ตรวจสอบการเชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array' });
+      const found = xlsxFindSheet(wb);
+      if (!found) { showToast('ไม่พบชีตข้อมูลในไฟล์ Excel'); return; }
+      const { ws, name: sheetName } = found;
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+
+      // หาบรรทัดหัวตาราง (มี 'ว/ด/ป')
+      let headerIdx = -1;
+      for (let i = 0; i < Math.min(aoa.length, 15); i++) {
+        if (Array.isArray(aoa[i]) && aoa[i].some(c => String(c || '').trim() === 'ว/ด/ป')) { headerIdx = i; break; }
+      }
+      if (headerIdx === -1) { showToast('ไม่พบหัวตาราง "ว/ด/ป" ในไฟล์ Excel'); return; }
+
+      const colMap = xlsxColMap(aoa[headerIdx]);
+      if (!Object.values(colMap).includes('date') || !Object.values(colMap).includes('destination')) {
+        showToast('โครงสร้างคอลัมน์ไม่ตรงกับรายงานเที่ยวรถโม่ปูน (ต้องมี ว/ด/ป และ หน่วยงาน)');
+        return;
+      }
+
+      const trips = [];
+      for (let i = headerIdx + 1; i < aoa.length; i++) {
+        const row = aoa[i];
+        if (!Array.isArray(row)) continue;
+        const rec = {};
+        Object.entries(colMap).forEach(([idx, field]) => {
+          rec[field] = xlsxCellToStr(row[parseInt(idx, 10)], field);
+        });
+        if (!rec.date || rec.date.includes('รวม')) continue;
+        rec.id = `imp-xlsx-${Date.now()}-${i}`;
+        rec.origin = 'Plant';
+        rec.tripNo = rec.tripNo || '';
+        rec.synced = false;
+        rec.remark = '';
+        trips.push(rec);
+      }
+      if (!trips.length) { showToast('ไม่พบข้อมูลเที่ยววิ่งในไฟล์ Excel'); return; }
+
+      const { cleaned, errors } = validateImportTrips(trips);
+      if (errors.length) {
+        showToast(`นำเข้าไม่สำเร็จ — พบ ${errors.length} รายการไม่ผ่านการตรวจสอบ (${errors[0]})`);
+        return;
+      }
+      askConfirm('นำเข้าไฟล์ Excel', `พบข้อมูลเที่ยววิ่ง ${cleaned.length} รายการจากชีต "${sheetName}" — จะแทนที่ข้อมูลเดิมทั้งหมด ดำเนินการต่อ?`, 'นำเข้า', () => {
+        localStorage.setItem(KEY_TRIPS, JSON.stringify(cleaned));
+        showToast('นำเข้าจาก Excel สำเร็จแล้ว กำลังรีเฟรช...');
+        setTimeout(() => location.reload(), 1000);
+      }, { skipHistory: true });
+    } catch (err) {
+      showToast('ไม่สามารถอ่านไฟล์ Excel ได้: ' + (err && err.message ? err.message : err));
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
 function updateConnUI() {
   const url = localStorage.getItem(KEY_GAS);
   const dot = document.getElementById('connDot');
