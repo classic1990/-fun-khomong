@@ -3,8 +3,8 @@
   "short_name": "Logbook รถโม่",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#f6f4ee",
+  "theme_color": "#071f12",
   "icons": [
     {
       "src": "https://cdn-icons-png.flaticon.com/512/2954/2954848.png",

@@ -69,7 +69,6 @@ async function initApp() {
   loadProfile();
   loadSettings();
   loadTrips();
-  loadDarkMode();
   enforceLockedValues();
   updateRoleUI();
   renderTrips();
@@ -323,24 +322,6 @@ function jsId(v) {
   return /^[A-Za-z0-9_-]{1,64}$/.test(s) ? s : '';
 }
 
-const KEY_DARK_MODE = 'mixer_dark_mode_v2';
-
-function loadDarkMode() {
-  // Modern Dark Navy เป็นธีมหลัก — เก็บค่า 'false' ใน localStorage เฉพาะเมื่อผู้ใช้สลับกลับ light mode
-  const isDark = localStorage.getItem(KEY_DARK_MODE) !== 'false';
-  document.body.classList.toggle('dark-mode', isDark);
-  const icon = document.getElementById('darkModeIcon');
-  if (icon) icon.textContent = isDark ? '☀️' : '🌙';
-}
-
-function toggleDarkMode() {
-  const isDark = document.body.classList.toggle('dark-mode');
-  localStorage.setItem(KEY_DARK_MODE, isDark);
-  const icon = document.getElementById('darkModeIcon');
-  if (icon) icon.textContent = isDark ? '☀️' : '🌙';
-  showToast(isDark ? 'เปิดโหมดมืด (Dark Mode)' : 'เปิดโหมดสว่าง (Light Mode)');
-}
-
 const VIEW_MODE_ACTIVE = 'px-4 py-2.5 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-xs transition-all';
 const VIEW_MODE_IDLE = 'px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 transition-all';
 
@@ -357,6 +338,8 @@ function setViewMode(mode) {
   const btnCards = document.getElementById('btnViewCards');
   if (btnTable) btnTable.className = isTable ? VIEW_MODE_ACTIVE : VIEW_MODE_IDLE;
   if (btnCards) btnCards.className = isTable ? VIEW_MODE_IDLE : VIEW_MODE_ACTIVE;
+
+  if (isTable) requestAnimationFrame(updateStickyHeaderOffsets);
 }
 
 // ==========================================
@@ -576,8 +559,9 @@ function renderTripsView() {
   const cardsContainer = document.getElementById('cardsView');
 
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="16" class="py-12 text-center text-slate-400 font-semibold"><div class="flex flex-col items-center justify-center gap-2"><svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><span>ยังไม่มีรายการเที่ยววิ่งในระบบ</span></div></td></tr>`;
+    tbody.innerHTML = `<tr class="fk-emptyrow"><td colspan="16" class="py-12 text-center text-slate-400 font-semibold"><div class="flex flex-col items-center justify-center gap-2"><svg class="w-12 h-12 text-slate-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><span>ยังไม่มีรายการเที่ยววิ่งในระบบ</span></div></td></tr>`;
     cardsContainer.innerHTML = `<div class="bg-white rounded-3xl p-10 text-center text-slate-400 text-xs font-semibold border border-slate-200 flex flex-col items-center justify-center gap-3"><div class="w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-inner"><svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4zM3 7h11v10H3V7zm11 3h4l3 3v4h-7v-7z"/></svg></div><div class="text-sm font-bold text-slate-700">ยังไม่มีรายการเที่ยววิ่ง</div><p class="text-slate-400 font-normal">เริ่มต้นบันทึกเที่ยววิ่งแรกของคุณได้ด้วยปุ่ม "เพิ่มเที่ยววิ่งใหม่" หรือ "สแกนรูปบิล"</p></div>`;
+    updateStickyHeaderOffsets();
     return;
   }
 
@@ -596,7 +580,7 @@ function renderTripsView() {
 }
 
 const JOBSITE_DONUT_COLORS = [
-  '#2563eb', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#06b6d4',
+  '#1f6b43', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#06b6d4',
   '#f97316', '#84cc16', '#ec4899', '#14b8a6', '#eab308', '#64748b'
 ];
 
@@ -702,7 +686,7 @@ function renderTableView(list, dayStats, isOwner) {
     if (dKey !== lastDate) {
       lastDate = dKey;
       const st = dayStats[dKey];
-      html += `<tr class="bg-slate-100/95 border-y border-slate-300">
+      html += `<tr class="fk-dayrow">
         <td colspan="16" class="px-3.5 py-2 text-left text-xs font-bold text-slate-800">
           📅 วันที่ <span class="font-mono-num text-blue-900">${esc(dKey)}</span>
           <span class="ml-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] bg-blue-700 text-white font-bold">${st.count} เที่ยว</span>
@@ -743,7 +727,21 @@ function renderTableView(list, dayStats, isOwner) {
     </tr>`;
   });
   tbody.innerHTML = html;
+  updateStickyHeaderOffsets();
 }
+
+// Header มี 2 แถว (กลุ่มคอลัมน์ + หัวย่อย) — คำนวณ top ของแถวล่างให้ติดกันพอดี
+function updateStickyHeaderOffsets() {
+  const table = document.querySelector('.sheet-table');
+  if (!table) return;
+  const rows = table.querySelectorAll('thead tr');
+  if (rows.length < 2) return;
+  const firstH = rows[0].getBoundingClientRect().height;
+  if (firstH <= 0) return;
+  rows[0].querySelectorAll('th').forEach(th => { th.style.top = '0px'; });
+  rows[1].querySelectorAll('th').forEach(th => { th.style.top = firstH + 'px'; });
+}
+window.addEventListener('resize', updateStickyHeaderOffsets);
 
 function renderCardsView(list, dayStats, isOwner) {
   const container = document.getElementById('cardsView');

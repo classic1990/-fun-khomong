@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#070d1a" />
+  <meta name="theme-color" content="#071f12" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚚</text></svg>" />
   <title>ระบบบันทึกการปฏิบัติงานรถโม่ปูน เสริมสิน | Ready-Mix Concrete Truck Logbook & AI OCR</title>
   <meta name="description" content="ระบบบันทึกการปฏิบัติงานรถโม่ปูนและโลจิสติกส์มืออาชีพ พร้อมระบบสแกนบิลด้วย AI/OCR, แดชบอร์ดสรุปสถิติเชิงลึก, เชื่อมต่อ Google Sheets และส่งออกไฟล์ Excel (.xlsx) อย่างแม่นยำ" />
@@ -61,6 +61,27 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // Theme: Forest Green × Warm Cream — remap blue→เขียวป่า, indigo→teal
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            blue: {
+              50: '#eff7f2', 100: '#d9ecdf', 200: '#b3d8c0', 300: '#83bd98',
+              400: '#4f9e6c', 500: '#2f7f52', 600: '#1f6b43', 700: '#1a5637',
+              800: '#16452d', 900: '#123723', 950: '#071f12'
+            },
+            indigo: {
+              50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4',
+              400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e',
+              800: '#115e59', 900: '#134e4a', 950: '#042f2e'
+            }
+          }
+        }
+      }
+    };
+  </script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -108,7 +129,7 @@
   </script>
   <!-- End Google Tag Manager -->
 </head>
-<body class="min-h-screen pb-24 selection:bg-blue-600 selection:text-white dark-mode">
+<body class="min-h-screen pb-24 selection:bg-blue-600 selection:text-white">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-K4J93F9R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
@@ -140,9 +161,6 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <button onclick="toggleDarkMode()" id="darkModeBtn" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-300 border border-slate-700 text-xs font-bold px-3 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all" title="สลับโหมดสว่าง/มืด">
-          <span id="darkModeIcon">🌙</span>
-        </button>
         <button onclick="toggleRole()" id="roleBtn" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition-all">
           <span id="roleIcon">👑</span>
           <span id="roleText" class="hidden sm:inline">โหมดเจ้าของ</span>
@@ -171,6 +189,8 @@
     </div>
 
     <!-- FORM HEADER CARD (MATCHING PAPER LOGBOOK) -->
+    <div class="fk-block">
+    <div class="fk-section-label">📋 ข้อมูลประจำวัน</div>
     <section class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-7 transition-all hover:shadow-md">
       <div class="text-center border-b border-slate-100 pb-4 mb-5">
         <div class="flex flex-wrap items-center justify-center gap-2 text-sm sm:text-base font-bold text-slate-800">
@@ -205,8 +225,11 @@
         </div>
       </div>
     </section>
+    </div>
 
     <!-- KPI SUMMARY & PRIMARY ACTIONS -->
+    <div class="fk-block">
+    <div class="fk-section-label">📊 สรุปยอดและคำสั่งหลัก</div>
     <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div class="grid grid-cols-3 gap-3 flex-1">
         <div class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl border border-slate-700 px-4 py-3.5 shadow-lg shadow-slate-900/20 transition-all border-l-4 border-l-blue-500 group overflow-hidden relative">
@@ -267,6 +290,7 @@
         </div>
       </div>
     </section>
+    </div>
 
     <!-- JOBSITE SHARE DASHBOARD -->
     <section id="jobsiteDashboard" class="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-sm transition-all hover:shadow-md">
@@ -298,7 +322,9 @@
     </section>
 
     <!-- FILTER & UTILITY BAR -->
-    <section class="bg-white rounded-2xl border border-slate-200/90 px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs shadow-xs">
+    <div class="fk-block">
+    <div class="fk-section-label">🔍 ค้นหา กรอง และส่งออก</div>
+    <section class="bg-white rounded-3xl border border-slate-200/90 px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs shadow-sm">
       <div class="flex items-center justify-between sm:justify-start gap-2.5">
         <span class="font-bold text-slate-700">แสดงข้อมูล:</span>
         <select id="filterDate" onchange="renderTrips()" class="border border-slate-300 rounded-xl px-3.5 py-2 font-semibold bg-slate-50/80 focus:outline-none focus:border-blue-600 transition-colors">
@@ -339,8 +365,11 @@
         </div>
       </div>
     </section>
+    </div>
 
     <!-- VIEW 1: SPREADSHEET TABLE (15 COLUMNS MATCHING IMAGE) -->
+    <div class="fk-block">
+    <div class="fk-section-label">🚛 รายการเที่ยววิ่ง</div>
     <section id="tableView" class="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden transition-all hover:shadow-md">
       <div class="sheet-scroll overflow-x-auto">
         <table class="sheet-table w-full border-collapse text-xs text-center whitespace-nowrap">
@@ -377,8 +406,13 @@
 
     <!-- VIEW 2: MOBILE DRIVER CARDS -->
     <section id="cardsView" class="hidden space-y-3"></section>
+    </div>
 
   </main>
+
+  <footer class="max-w-7xl mx-auto px-4 pb-8 pt-1 text-center text-[11px] text-slate-400 font-medium">
+    ระบบบันทึกการปฏิบัติงานรถโม่ปูน เสริมสิน • บันทึกอัตโนมัติในเครื่อง • ซิงค์ Google Sheets เมื่อเชื่อมต่อแล้ว
+  </footer>
 
   <!-- =================================================================== -->
   <!-- MODAL 1: ADD / EDIT TRIP FORM                                       -->
@@ -924,11 +958,11 @@ function ensureHeaders_(sheet) {
     const headerRange = sheet.getRange(CONFIG.HEADER_ROW, 1, 1, CONFIG.COLUMN_COUNT);
     headerRange
       .setFontWeight('bold')
-      .setBackground('#1e293b')
+      .setBackground('#123723')
       .setFontColor('#ffffff')
       .setHorizontalAlignment('center')
       .setVerticalAlignment('middle')
-      .setBorder(true, true, true, true, true, true, '#334155', SpreadsheetApp.BorderStyle.SOLID);
+      .setBorder(true, true, true, true, true, true, '#27503a', SpreadsheetApp.BorderStyle.SOLID);
     sheet.setRowHeight(CONFIG.HEADER_ROW, 36);
     sheet.autoResizeColumns(1, CONFIG.COLUMN_COUNT);
   }
@@ -1019,7 +1053,7 @@ function json_(object) {
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
           <h3 class="font-bold text-slate-800 text-xs sm:text-sm">สรุปปริมาณงานแยกตามหน่วยงาน (Top Jobsites)</h3>
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
+            <table class="ana-table w-full text-left text-xs border-collapse">
               <thead>
                 <tr class="bg-slate-200 text-slate-700">
                   <th class="p-2.5 rounded-l-xl">หน่วยงาน</th>
@@ -1044,7 +1078,7 @@ function json_(object) {
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
           <h3 class="font-bold text-slate-800 text-xs sm:text-sm">สรุปสถิติประจำเดือน (Monthly Summary)</h3>
           <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
+            <table class="ana-table w-full text-left text-xs border-collapse">
               <thead>
                 <tr class="bg-slate-200 text-slate-700">
                   <th class="p-2.5 rounded-l-xl">เดือน / ปี</th>
