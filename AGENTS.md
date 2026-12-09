@@ -11,6 +11,7 @@
 
 - Local preview: `cd public && python3 -m http.server 5000`
 - Syntax check only: `find public -name "*.js" -exec node --check {} +`
+- Unit tests: `node --test tests/*.test.mjs` (covers `odo-auto.js` odometer cascade logic)
 
 ## Structure
 
