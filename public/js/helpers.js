@@ -137,7 +137,7 @@ function parseTicketRegex(text) {
   };
 
   // 1. Date (DD/MM/YYYY or DD/MM/YY)
-  const dm = clean.match(/(?:วันที่ออกสินค[้าา]|วันที่)?[^0-9\n]{0,12}(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+  const dm = clean.match(/(?:วันที่ออกสินค[้าา]|วันที่)?[^0-9\n]{0,12}(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})/);
   if (dm) {
     res.date = `${dm[1].padStart(2, "0")}/${dm[2].padStart(2, "0")}/${dm[3].slice(-2)}`;
   }
@@ -163,9 +163,9 @@ function parseTicketRegex(text) {
 
   // 4. Destination / หน่วยงาน / โครงการ / นามผู้ซื้อ
   const destPatterns = [
-    /(?:หน่วยงาน|ปลายทาง|สถานที่ส่ง|ส่งที่|หน้างาน)\s*[:：\-]?\s*([^\n]+)/i,
-    /(?:โครงการ|Project)\s*[:：\-]?\s*([^\n]+)/i,
-    /(?:นามผู้ซื้อ|Customer\s*Name)\s*[:：\-]?\s*([^\n]+)/i,
+    /(?:หน่วยงาน|ปลายทาง|สถานที่ส่ง|ส่งที่|หน้างาน)\s*[:：-]?\s*([^\n]+)/i,
+    /(?:โครงการ|Project)\s*[:：-]?\s*([^\n]+)/i,
+    /(?:นามผู้ซื้อ|Customer\s*Name)\s*[:：-]?\s*([^\n]+)/i,
     /(?:Special\s*instruction)[^ก-๙A-Za-z0-9\n]{0,15}([^\n]+)/i
   ];
   for (const pat of destPatterns) {
@@ -190,7 +190,7 @@ function parseTicketRegex(text) {
   }
 
   // 5. Cubes / จำนวน (ลบ.ม.) / Quantity (m3)
-  const qm = clean.match(/(?:จำนวน\s*\(?ลบ\.?ม\.?\)?|Quantity\s*\(?m3\)?|จำนวนคิว|คิว)\s*[:：\-]?\s*(\d+(?:\.\d+)?)/i);
+  const qm = clean.match(/(?:จำนวน\s*\(?ลบ\.?ม\.?\)?|Quantity\s*\(?m3\)?|จำนวนคิว|คิว)\s*[:：-]?\s*(\d+(?:\.\d+)?)/i);
   if (qm) {
     res.cubes = qm[1];
   } else {
@@ -201,11 +201,11 @@ function parseTicketRegex(text) {
   }
 
   // 6. One-way distance / ระยะทางขาเดียว (เฉพาะค่าที่ระบุบนบิล)
-  const oneWayMatch = clean.match(/(?:ระยะทาง(?:\s*\(ขาเดียว\))?|ระยะทางขาเดียว|One[- ]?way\s*distance)\s*[:：\-]?\s*(\d+(?:\.\d+)?)\s*(?:กม\.?|km)?/i);
+  const oneWayMatch = clean.match(/(?:ระยะทาง(?:\s*\(ขาเดียว\))?|ระยะทางขาเดียว|One[- ]?way\s*distance)\s*[:：-]?\s*(\d+(?:\.\d+)?)\s*(?:กม\.?|km)?/i);
   if (oneWayMatch) res.oneWayDist = oneWayMatch[1];
 
   // 7. Leave Time / เวลาที่ออก (HH:MM)
-  const tm = clean.match(/(?:เวลาที่ออก|เวลาออก|ออกรถ|เวลา)\s*(?:\(Time\))?\s*[:：\-]?\s*(\d{1,2})[:.](\d{2})/i);
+  const tm = clean.match(/(?:เวลาที่ออก|เวลาออก|ออกรถ|เวลา)\s*(?:\(Time\))?\s*[:：-]?\s*(\d{1,2})[:.](\d{2})/i);
   if (tm) {
     const hh = parseInt(tm[1], 10);
     const mm = parseInt(tm[2], 10);
@@ -279,8 +279,8 @@ function parseUnifiedDate(input) {
   if (!raw) return null;
 
   let d, m, yRaw;
-  const m1 = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-  const m2 = raw.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  const m1 = raw.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
+  const m2 = raw.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
 
   if (m1) {
     d = parseInt(m1[1], 10);
@@ -374,7 +374,7 @@ function normalizeTripsArrayInPlace() {
 function repairDateString(rawDate) {
   if (!rawDate) return '';
   const s = String(rawDate).trim();
-  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  const m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
   if (!m) return s;
 
   let d = parseInt(m[1], 10);
