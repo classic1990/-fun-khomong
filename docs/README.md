@@ -8,27 +8,43 @@
 fun-khomong/
 ├── public/                 # Firebase Hosting Root
 │   ├── index.html          # Main Web Application UI
-│   ├── app.js              # Core Application Logic & Data Management
-│   ├── odo-auto.js         # Auto Odometer & Distance Calculation Chain
+│   ├── js/                 # Application JS modules (load order matters — see index.html)
+│   │   ├── core.js         # Config, global state & app initialization
+│   │   ├── auth.js         # Firebase Auth & roles
+│   │   ├── ui.js           # UI/view management, modals, local data
+│   │   ├── render.js       # Trip rendering, stats & charts
+│   │   ├── trip-form.js    # Trip form handlers
+│   │   ├── scan.js         # OCR & AI bill scanning
+│   │   ├── sync.js         # Sync, export & Excel import
+│   │   ├── helpers.js      # Helpers, dates & data hygiene
+│   │   ├── scan-mode.js    # Scan engine mode & modal sync
+│   │   ├── dashboard.js    # Duplicate-ticket dashboard & analytics
+│   │   ├── rtdb.js         # Firebase RTDB realtime sync
+│   │   ├── pwa.js          # PWA install, offline banner, dark mode, print
+│   │   └── odo-auto.js     # Auto Odometer & Distance Calculation Chain
 │   ├── style.css           # Custom Styles & Tailwind Enhancements
 │   ├── sw.js               # Progressive Web App (PWA) Service Worker
 │   └── manifest.json       # PWA Manifest
+├── scripts/                # Operations Scripts
+│   ├── manage.sh           # Interactive Management (Preview, Syntax Check, Backup, Restore)
+│   └── deploy.sh           # Syntax Check & Firebase Deployment
+├── tools/                  # Dev Utilities (patch scripts, xlsx importer)
+├── data/                   # Local business data (gitignored, e.g. trips-import.json)
+├── docs/                   # Documentation (this file, GEMINI.md, FIELD-MANUAL)
 ├── .backups/               # Timestamped & Manual Backup Archives
 ├── .firebase/              # Firebase CLI Cache
 ├── firebase.json           # Firebase Hosting Configuration
-├── .firebaserc             # Firebase Project Configuration
-├── manage.sh               # Interactive Management Script (Preview, Syntax Check, Backup, Restore)
-└── deploy.sh               # Automated Syntax Check & Firebase Deployment Script
+└── .firebaserc             # Firebase Project Configuration
 ```
 
 ## 🚀 Management & Operations
 
 คุณสามารถจัดการระบบผ่านสคริปต์ที่เตรียมไว้ในโปรเจกต์:
 
-### 1. เมนูจัดการระบบแบบอินเทอร์แอกทีฟ (`manage.sh`)
+### 1. เมนูจัดการระบบแบบอินเทอร์แอกทีฟ (`scripts/manage.sh`)
 รันคำสั่ง:
 ```bash
-./manage.sh
+./scripts/manage.sh
 ```
 เมนูประกอบด้วย:
 - **1) Local Preview:** รันเซิร์ฟเวอร์จำลองบนพอร์ต `5000` (`http://localhost:5000`)
@@ -38,10 +54,10 @@ fun-khomong/
 - **5) Deploy Online:** ทำแบ็กอัปอัตโนมัติ + ตรวจสอบ Syntax + อัปโหลดขึ้น Firebase Hosting
 - **6) Exit:** ออกจากโปรแกรม
 
-### 2. การdeploy ด่วน (`deploy.sh`)
+### 2. การdeploy ด่วน (`scripts/deploy.sh`)
 รันคำสั่ง:
 ```bash
-./deploy.sh
+./scripts/deploy.sh
 ```
 สคริปต์จะทำการตรวจสอบ Syntax ของไฟล์ JS ทั้งหมด ตรวจสอบ `firebase.json` และทำการ `firebase deploy --only hosting` ทันที
 

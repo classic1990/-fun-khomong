@@ -2,14 +2,29 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#071f12" />
+  <meta name="viewport" id="viewportMeta" content="width=device-width, initial-scale=1.0" />
+  <script>
+  // Desktop-mode lock: ตั้งค่า viewport ก่อน render แรก (กัน layout กระตุก)
+  // ความกว้าง layout คำนวณจากจอจริง ให้ scale ~0.55 อ่านง่าย ไม่เล็กเกิน
+  try {
+    if (localStorage.getItem('mixer_desktop_mode_v1') === '1') {
+      document.documentElement.classList.add('fk-desktop');
+      var _w = Math.max(320, window.innerWidth || 390);
+      var _lw = Math.min(1280, Math.max(760, Math.round(_w / 0.55)));
+      var _s = Math.min(1, _w / _lw);
+      document.getElementById('viewportMeta').setAttribute('content', 'width=' + _lw + ', initial-scale=' + _s.toFixed(3));
+    }
+  } catch (e) {}
+  </script>
+  <meta name="theme-color" content="#14532d" />
+  <script>try{if(localStorage.getItem('mixer_dark_v1')==='1')document.documentElement.classList.add('dark')}catch(e){}</script>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <title>ระบบบันทึกการปฏิบัติงานรถโม่ปูน เสริมสิน | Ready-Mix Concrete Truck Logbook & AI OCR</title>
-  <meta name="description" content="ระบบบันทึกการปฏิบัติงานรถโม่ปูนและโลจิสติกส์มืออาชีพ พร้อมระบบสแกนบิลด้วย AI/OCR, แดชบอร์ดสรุปสถิติเชิงลึก, เชื่อมต่อ Google Sheets และส่งออกไฟล์ Excel (.xlsx) อย่างแม่นยำ" />
-  <meta name="keywords" content="รถโม่ปูน, บันทึกเที่ยววิ่ง, โลจิสติกส์, AI OCR บิลปูน, Google Sheets, Excel Logbook, เสริมสิน" />
+  <meta name="description" content="ระบบบันทึกการปฏิบัติงานรถโม่ปูน (Ready-Mix Concrete Truck Logbook) สำหรับบริษัท เสริมสิน — บันทึกเที่ยววิ่งรายวัน คำนวณเลขไมล์อัตโนมัติ (Auto Odometer) สแกนบิลด้วย AI/OCR ดูแดชบอร์ดสถิติ ส่งออก Excel (.xlsx) และเชื่อมต่อ Google Sheets" />
+  <meta name="keywords" content="รถโม่ปูน, บันทึกเที่ยววิ่งรถโม่, โลจิสติกส์ปูน Ready-Mix, คำนวณเลขไมล์อัตโนมัติ, AI OCR สแกนบิล, Google Sheets sync, Excel Logbook, ปูนคอนกรีต, เสริมสิน, Fun-Khomong" />
   <meta name="author" content="เสริมสิน" />
-  <meta name="robots" content="index, follow" />
+  <meta name="application-name" content="Logbook รถโม่ เสริมสิน" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://classic-e8ab7.web.app/" />
 
   <!-- Open Graph -->
@@ -18,7 +33,7 @@
   <meta property="og:url" content="https://classic-e8ab7.web.app/" />
   <meta property="og:locale" content="th_TH" />
   <meta property="og:title" content="ระบบบันทึกการปฏิบัติงานรถโม่ปูน เสริมสิน | Ready-Mix Concrete Truck Logbook" />
-  <meta property="og:description" content="ระบบบันทึกการปฏิบัติงานรถโม่ปูนและโลจิสติกส์มืออาชีพ พร้อม AI/OCR และ Google Sheets sync" />
+  <meta property="og:description" content="ระบบบันทึกการปฏิบัติงานรถโม่ปูนและโลจิสติกส์ Ready-Mix พร้อม AI/OCR สแกนบิล, Auto Odometer, Google Sheets sync และส่งออก Excel" />
   <meta property="og:image" content="https://classic-e8ab7.web.app/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -27,7 +42,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="ระบบบันทึกการปฏิบัติงานรถโม่ปูน เสริมสิน | Ready-Mix Concrete Truck Logbook" />
-  <meta name="twitter:description" content="ระบบบันทึกการปฏิบัติงานรถโม่ปูนและโลจิสติกส์ พร้อม AI/OCR และ Google Sheets sync" />
+  <meta name="twitter:description" content="ระบบบันทึกการปฏิบัติงานรถโม่ปูนและโลจิสติกส์ Ready-Mix พร้อม AI/OCR สแกนบิล, Auto Odometer, Google Sheets sync และส่งออก Excel" />
   <meta name="twitter:image" content="https://classic-e8ab7.web.app/og-image.png" />
 
   <!-- iOS / PWA meta -->
@@ -47,8 +62,30 @@
     "applicationCategory": "BusinessApplication",
     "operatingSystem": "Web",
     "inLanguage": "th",
+    "isAccessibleForFree": true,
+    "featureList": [
+      "บันทึกเที่ยววิ่งรถโม่ปูนรายวัน",
+      "คำนวณเลขไมล์อัตโนมัติ (Auto Odometer)",
+      "สแกนบิลด้วย AI/OCR",
+      "แดชบอร์ดสรุปสถิติ",
+      "ส่งออกไฟล์ Excel (.xlsx)",
+      "เชื่อมต่อ Google Sheets"
+    ],
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "THB" },
     "author": { "@type": "Organization", "name": "เสริมสิน" }
+  }
+  </script>
+
+  <!-- Structured Data: Organization -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "บริษัท เสริมสิน จำกัด",
+    "alternateName": "Fun-Khomong Logistics",
+    "url": "https://classic-e8ab7.web.app/",
+    "logo": "https://classic-e8ab7.web.app/icon-512.png",
+    "description": "ผู้ให้บริการระบบบันทึกการปฏิบัติงานรถโม่ปูนและโลจิสติกส์ปูน Ready-Mix"
   }
   </script>
 
@@ -62,15 +99,15 @@
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    // Theme: Forest Green × Warm Cream — remap blue→เขียวป่า, indigo→teal
+    // Theme: Corporate Green — เขียว-ขาว ดูมืออาชีพ น่าเชื่อถือ
     tailwind.config = {
       theme: {
         extend: {
           colors: {
             blue: {
-              50: '#eff7f2', 100: '#d9ecdf', 200: '#b3d8c0', 300: '#83bd98',
-              400: '#4f9e6c', 500: '#2f7f52', 600: '#1f6b43', 700: '#1a5637',
-              800: '#16452d', 900: '#123723', 950: '#071f12'
+              50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac',
+              400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d',
+              800: '#166534', 900: '#14532d', 950: '#052e16'
             },
             indigo: {
               50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4',
@@ -84,7 +121,8 @@
   </script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  <!-- XLSX โหลดแบบ lazy ผ่าน ensureXLSXLoaded() ใน js/render.js เฉพาะตอน export/import Excel -->
   <script src="/__/firebase/init.js" onerror="console.log('Firebase hosting init skipped or loaded explicitly')"></script>
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.json">
@@ -143,31 +181,32 @@
 
   <!-- TOP ENTERPRISE NAVIGATION BAR -->
   <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white sticky top-0 z-30 shadow-xl border-b border-blue-900/40">
-    <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-700 text-white flex items-center justify-center font-bold shadow-lg shadow-blue-500/30 shrink-0 border border-blue-400/30">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 17a2 2 0 100 4 2 2 0 000-4zm10 0a2 2 0 100 4 2 2 0 000-4zM3 7h11v10H3V7zm11 3h4l3 3v4h-7v-7z"/></svg>
-        </div>
-        <div>
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <div class="flex items-center gap-3 min-w-0">
+        <img src="logo.svg" alt="" class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl shrink-0 select-none" />
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">ระบบบันทึกการปฏิบัติงานรถโม่ปูน</h1>
-            <span class="hidden sm:inline-block text-[10px] font-bold bg-blue-600/80 text-blue-100 px-2.5 py-0.5 rounded-full border border-blue-400/30">Enterprise Edition</span>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white truncate min-w-0">ระบบบันทึกการปฏิบัติงานรถโม่ปูน</h1>
+            <span class="hidden sm:inline-block text-[10px] font-bold bg-blue-600/80 text-blue-100 px-2.5 py-0.5 rounded-full border border-blue-400/30 shrink-0">Enterprise Edition</span>
           </div>
-          <div class="flex items-center gap-2 text-xs text-slate-300 mt-0.5">
-            <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-xs"></span>
-            <span id="connText" class="font-medium">ยังไม่เชื่อม Google Sheet (เก็บในเครื่อง)</span>
+          <div class="flex items-center gap-2 text-xs text-slate-300 mt-0.5 min-w-0">
+            <span id="connDot" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-xs shrink-0"></span>
+            <span id="connText" class="font-medium truncate min-w-0">ยังไม่เชื่อม Google Sheet (เก็บในเครื่อง)</span>
           </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button onclick="toggleRole()" id="roleBtn" class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-bold text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition-all">
+      <div class="flex flex-wrap items-center justify-end gap-2 ml-auto">
+        <button onclick="toggleRole()" id="roleBtn" title="สลับโหมดการใช้งาน" class="bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 active:scale-95 text-slate-950 font-bold text-xs pl-3 pr-3.5 py-2.5 rounded-full flex items-center gap-1.5 shadow-lg shadow-amber-500/25 ring-1 ring-amber-300/60 transition-all">
+          <span id="roleDot" class="w-2 h-2 rounded-full bg-emerald-300 ring-2 ring-emerald-500/30"></span>
           <span id="roleIcon">👑</span>
           <span id="roleText" class="hidden sm:inline">โหมดเจ้าของ</span>
         </button>
         <button onclick="syncAllPending()" id="syncAllBtn" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition-all">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
           <span class="hidden sm:inline">ส่งทั้งหมด</span> (<span id="pendingCount">0</span>)
+        </button>
+        <button onclick="toggleDarkMode()" id="darkModeBtn" title="สลับโหมดมืด" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-sm transition-all">
         </button>
         <button onclick="openSettingsModal()" id="settingsBtn" class="sm:flex bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl items-center gap-1.5 shadow-sm transition-all">
           <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -180,26 +219,61 @@
   <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-5 space-y-4">
 
     <!-- VIEWER MODE BANNER -->
-    <div id="viewerBanner" class="hidden bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-between gap-3 shadow-xs">
-      <div class="flex items-center gap-2.5">
-        <span class="text-xl">👁️</span>
-        <span>กำลังใช้งานใน <strong>"โหมดผู้ชม" (View-Only)</strong> — ดูข้อมูลและสถิติได้ (ไม่สามารถเพิ่ม/แก้ไข/ลบรายการ หรือตั้งค่าได้)</span>
+    <div id="viewerBanner" class="hidden bg-gradient-to-r from-blue-50 via-indigo-50 to-blue-50 border border-blue-200/80 text-blue-950 px-4 py-3 rounded-2xl text-xs sm:text-sm shadow-sm flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-lg shrink-0 shadow-md shadow-blue-600/25">👁️</span>
+        <div class="min-w-0">
+          <div class="font-bold text-blue-900">โหมดผู้ชม <span class="text-[10px] font-bold uppercase tracking-wide bg-blue-600 text-white px-2 py-0.5 rounded-full align-middle ml-1">View-Only</span></div>
+          <div class="text-[11px] sm:text-xs text-blue-800/70 font-medium mt-0.5">ดูข้อมูลและสถิติได้ — ไม่สามารถเพิ่ม/แก้ไข/ลบรายการหรือเปลี่ยนตั้งค่า</div>
+        </div>
       </div>
-      <button onclick="toggleRole()" class="bg-amber-900 hover:bg-amber-800 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs shrink-0 shadow-sm transition-all">สลับเป็นโหมดเจ้าของ</button>
+      <button onclick="toggleRole()" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-95 text-white px-4 py-2.5 rounded-xl text-xs font-bold shrink-0 shadow-md shadow-blue-600/25 transition-all whitespace-nowrap">เข้าสู่ระบบเจ้าของ</button>
+    </div>
+
+    <!-- OFFLINE STATUS BANNER -->
+    <div id="netBanner" class="hidden bg-rose-50 border border-rose-300 text-rose-900 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm">
+      <span class="shrink-0">📴</span>
+      <span>ออฟไลน์ — ข้อมูลบันทึกในเครื่องเรียบร้อย จะส่งซิงค์อัตโนมัติเมื่อกลับมาออนไลน์</span>
+    </div>
+
+    <!-- PWA INSTALL BANNER -->
+    <div id="installBanner" class="hidden bg-gradient-to-r from-blue-700 to-indigo-700 text-white px-4 py-3 rounded-2xl text-xs sm:text-sm shadow-lg flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img src="logo.svg" alt="" class="w-9 h-9 rounded-xl bg-white/15 p-0.5 shrink-0 select-none" />
+        <div class="min-w-0">
+          <div class="font-bold">ติดตั้งเป็นแอปบนมือถือ</div>
+          <div id="installHint" class="text-[11px] text-blue-100/90 font-medium">ใช้งานเร็วขึ้น เหมือนแอปจริง</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="installBtn" onclick="installPWA()" class="bg-white text-blue-800 font-bold px-3.5 py-2 rounded-xl text-xs hover:bg-blue-50 transition-colors">ติดตั้ง</button>
+        <button onclick="dismissInstallBanner()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center font-bold transition-colors" title="ปิด">✕</button>
+      </div>
     </div>
 
     <!-- FORM HEADER CARD (MATCHING PAPER LOGBOOK) -->
     <div class="fk-block">
     <div class="fk-section-label">📋 ข้อมูลประจำวัน</div>
-    <section class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-7 transition-all hover:shadow-md">
-      <div class="text-center border-b border-slate-100 pb-4 mb-5">
-        <div class="flex flex-wrap items-center justify-center gap-2 text-sm sm:text-base font-bold text-slate-800">
-          <span class="text-slate-500 font-semibold">บริษัท</span>
-          <input type="text" id="hdrCompany" oninput="saveProfile()" placeholder="........................................"
-            class="border-b-2 border-dotted border-slate-400 focus:border-blue-600 focus:bg-blue-50/20 focus:outline-none text-center font-bold text-slate-900 px-3 py-1 w-52 sm:w-72 bg-slate-50/80 rounded-t-xl transition-all" />
-          <span class="text-slate-500 font-semibold">จำกัด</span>
+    <section class="bg-white rounded-3xl shadow-sm border border-slate-200/90 p-5 sm:p-7 transition-all hover:shadow-md fk-acc-green">
+      <!-- Masthead สไตล์เอกสารทางการ -->
+      <div class="relative text-center border-y-4 border-double border-slate-700/60 py-5 sm:py-6 mb-7">
+        <button onclick="toggleDesktopMode()" id="desktopModeBtn" title="สลับโหมดเดสก์ท็อป/มือถือ" class="absolute right-2 sm:right-5 top-1/2 -translate-y-1/2 z-10 px-5 py-3 rounded-2xl flex items-center gap-2 text-sm font-extrabold shadow-xl ring-2 transition-all whitespace-nowrap">
+          <span id="desktopModeIcon" class="text-base sm:text-lg leading-none">🖥️</span>
+          <span id="desktopModeLabel">เดสก์ท็อป</span>
+        </button>
+        <img src="logo.svg" alt="" aria-hidden="true" class="masthead-truck absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-60 sm:w-80 opacity-[0.07] pointer-events-none select-none" />
+        <img src="logo.svg" alt="ตราสัญลักษณ์ บริษัท เสริมสิน" class="relative mx-auto mb-3 w-16 h-16 sm:w-[4.5rem] sm:h-[4.5rem] drop-shadow-md select-none" />
+        <div class="relative flex flex-wrap items-baseline justify-center gap-x-2.5 gap-y-1">
+          <span class="text-slate-600 font-semibold text-sm sm:text-base">บริษัท</span>
+          <input type="text" id="hdrCompany" oninput="saveProfile()" value="เสริมสิน" readonly
+            class="bg-transparent border-b-2 border-dotted border-slate-300 cursor-default text-center font-extrabold text-slate-900 px-2 py-0.5 w-60 sm:w-96 text-xl sm:text-2xl tracking-wide transition-all" />
+          <span class="text-slate-600 font-semibold text-sm sm:text-base">จำกัด</span>
         </div>
-        <div class="text-xs sm:text-sm font-bold text-blue-900 mt-2 uppercase tracking-wide">แบบบันทึกการปฏิบัติงานรถโม่ปูนประจำวัน</div>
+        <div class="relative mt-4 flex items-center justify-center gap-3 sm:gap-4">
+          <span class="h-px w-14 sm:w-24 bg-gradient-to-r from-transparent to-slate-400"></span>
+          <div class="text-[11px] sm:text-xs font-bold text-blue-950 tracking-[0.15em] whitespace-nowrap">แบบบันทึกการปฏิบัติงานรถโม่ปูนประจำวัน</div>
+          <span class="h-px w-14 sm:w-24 bg-gradient-to-l from-transparent to-slate-400"></span>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs sm:text-sm">
@@ -238,7 +312,7 @@
           </div>
           <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase tracking-widest">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-            เที่ยววิ่งวันนี้
+            เที่ยวที่แสดง
           </div>
           <div class="text-lg sm:text-xl font-black text-white mt-0.5"><span id="statTrips">0</span> <span class="text-[10px] font-normal text-slate-400 uppercase">Trips</span></div>
         </div>
@@ -293,7 +367,7 @@
     </div>
 
     <!-- JOBSITE SHARE DASHBOARD -->
-    <section id="jobsiteDashboard" class="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-sm transition-all hover:shadow-md">
+    <section id="jobsiteDashboard" class="bg-white rounded-3xl border border-slate-200/90 p-4 sm:p-5 shadow-sm transition-all hover:shadow-md fk-acc-teal">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/20 shrink-0">
@@ -311,7 +385,7 @@
 
       <div class="mt-4 flex flex-col sm:flex-row items-center sm:items-start gap-5">
         <div class="relative w-40 h-40 shrink-0">
-          <div id="jobsiteDonut" role="img" aria-label="กราฟสัดส่วนงานตามหน่วยงาน" class="w-full h-full rounded-full border border-slate-200 bg-slate-100 shadow-inner"></div>
+          <div id="jobsiteDonut" role="img" aria-label="กราฟสัดส่วนงานตามหน่วยงาน" class="w-full h-full"></div>
           <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
             <span id="jobsiteDonutTotal" class="text-xl font-black text-slate-900 font-mono-num">0</span>
             <span id="jobsiteDonutUnit" class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">คิว</span>
@@ -324,15 +398,18 @@
     <!-- FILTER & UTILITY BAR -->
     <div class="fk-block">
     <div class="fk-section-label">🔍 ค้นหา กรอง และส่งออก</div>
-    <section class="bg-white rounded-3xl border border-slate-200/90 px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs shadow-sm">
-      <div class="flex items-center justify-between sm:justify-start gap-2.5">
+    <section class="no-print bg-white rounded-3xl border border-slate-200/90 px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 text-xs shadow-sm fk-acc-sky">
+      <div class="flex flex-wrap items-center gap-2.5">
         <span class="font-bold text-slate-700">แสดงข้อมูล:</span>
-        <select id="filterDate" onchange="renderTrips()" class="border border-slate-300 rounded-xl px-3.5 py-2 font-semibold bg-slate-50/80 focus:outline-none focus:border-blue-600 transition-colors">
+        <select id="filterDate" onchange="renderTrips()" class="border border-slate-300 rounded-xl px-3.5 py-2 font-semibold bg-slate-50/80 focus:outline-none focus:border-blue-600 transition-colors max-w-full">
           <option value="ALL">ทั้งหมดทุกวัน</option>
           <option value="TODAY">เฉพาะวันนี้</option>
         </select>
-        <input id="searchTrips" type="search" oninput="renderTrips()" placeholder="🔍 ค้นหา เลขบิล / ลูกค้า / ต้นทาง / หมายเหตุ"
-          class="border border-slate-300 rounded-xl px-3.5 py-2 font-semibold bg-slate-50/80 focus:outline-none focus:border-blue-600 transition-colors w-full sm:w-64" />
+        <select id="filterMonth" onchange="renderTrips()" class="border border-slate-300 rounded-xl px-3.5 py-2 font-semibold bg-slate-50/80 focus:outline-none focus:border-blue-600 transition-colors max-w-full">
+          <option value="ALL">ทุกเดือน</option>
+        </select>
+        <input id="searchTrips" type="search" oninput="queueRenderTrips()" placeholder="🔍 ค้นหา เลขบิล / ลูกค้า / ต้นทาง / หมายเหตุ"
+          class="border border-slate-300 rounded-xl px-3.5 py-2 font-semibold bg-slate-50/80 focus:outline-none focus:border-blue-600 transition-colors w-full sm:w-64 sm:flex-1 min-w-[200px]" />
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button onclick="openAnalyticsModal()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-md transition-all flex items-center gap-1">
@@ -342,6 +419,10 @@
         <button onclick="window.print()" class="bg-slate-800 hover:bg-slate-700 active:scale-95 text-white font-bold px-3 py-2 rounded-xl transition-all flex items-center gap-1">
           <span>🖨️</span>
           <span>พิมพ์</span>
+        </button>
+        <button onclick="printDailyReport()" class="bg-blue-700 hover:bg-blue-600 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-md shadow-blue-700/20 transition-all flex items-center gap-1" title="พิมพ์รายงานสรุปเป็นเอกสาร A4 (ตามรายการที่กรองอยู่)">
+          <span>📋</span>
+          <span class="hidden sm:inline">รายงาน</span>
         </button>
         <button onclick="exportCSV()" class="bg-teal-600 hover:bg-teal-500 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-md shadow-teal-600/20 transition-all flex items-center gap-1" title="ดาวน์โหลดรายการที่กรองอยู่เป็นไฟล์ CSV">
           <span>📄</span>
@@ -356,12 +437,12 @@
             <span>💾</span>
             <span>สำรอง JSON</span>
           </button>
-          <label class="bg-cyan-700 hover:bg-cyan-600 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1" title="กู้คืนข้อมูลจากไฟล์ JSON">
+          <label class="bg-teal-800 hover:bg-teal-700 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1" title="กู้คืนข้อมูลจากไฟล์ JSON">
             <span>📂</span>
             <span>กู้คืน JSON</span>
             <input type="file" accept=".json" onchange="importTripsJSON(event)" class="hidden" />
           </label>
-          <label class="bg-violet-600 hover:bg-violet-500 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1" title="นำเข้ารายงานเที่ยวรถโม่ปูนจากไฟล์ Excel (.xlsx)">
+          <label class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-xs transition-all cursor-pointer flex items-center gap-1" title="นำเข้ารายงานเที่ยวรถโม่ปูนจากไฟล์ Excel (.xlsx)">
             <span>📗</span>
             <span>นำเข้า Excel</span>
             <input type="file" accept=".xlsx,.xls" onchange="importTripsExcel(event)" class="hidden" />
@@ -375,7 +456,7 @@
     <!-- VIEW 1: SPREADSHEET TABLE (15 COLUMNS MATCHING IMAGE) -->
     <div class="fk-block">
     <div class="fk-section-label">🚛 รายการเที่ยววิ่ง</div>
-    <section id="tableView" class="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden transition-all hover:shadow-md">
+    <section id="tableView" class="bg-white rounded-3xl shadow-sm border border-slate-200/90 overflow-hidden transition-all hover:shadow-md fk-acc-violet">
       <div class="sheet-scroll overflow-x-auto">
         <table class="sheet-table w-full border-collapse text-xs text-center whitespace-nowrap">
           <thead>
@@ -562,7 +643,7 @@
               <span>⚡</span>
               <span>สแกนปกติ (OCR)</span>
             </button>
-            <button type="button" id="btnModeAi" onclick="window.setScanEngineMode && window.setScanEngineMode('ai')" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-slate-800 text-cyan-200 hover:bg-slate-700 cursor-pointer">
+            <button type="button" id="btnModeAi" onclick="window.setScanEngineMode && window.setScanEngineMode('ai')" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-slate-800 text-teal-200 hover:bg-slate-700 cursor-pointer">
               <span>✨</span>
               <span>สแกนด้วย AI</span>
             </button>
@@ -701,6 +782,9 @@
               class="flex-1 border border-emerald-300 rounded-xl px-3 py-2.5 font-mono text-xs bg-white focus:outline-none focus:border-emerald-500" />
             <button onclick="saveSettings()" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl shrink-0 transition-all">บันทึก</button>
           </div>
+          <label class="block font-bold text-emerald-950 pt-1">Shared Token (ไม่บังคับ — ใช้คู่กับ GAS_ACCESS_TOKEN ใน Apps Script):</label>
+          <input type="password" id="settingGasToken" placeholder="เว้นว่างได้ถ้าไม่ได้ตั้ง token ฝั่ง Apps Script"
+            class="w-full border border-emerald-300 rounded-xl px-3 py-2.5 font-mono text-xs bg-white focus:outline-none focus:border-emerald-500" />
         </div>
 
         <div class="bg-blue-50/80 border border-blue-200 p-4 rounded-2xl space-y-2.5">
@@ -730,7 +814,7 @@
               <span>📤 นำเข้าข้อมูล (Restore JSON)</span>
               <input type="file" accept=".json" onchange="importTripsJSON(event)" class="hidden" />
             </label>
-            <label class="bg-violet-600 hover:bg-violet-500 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition-all cursor-pointer flex items-center gap-1.5" title="นำเข้ารายงานเที่ยวรถโม่ปูนจากไฟล์ Excel (.xlsx/.xls)">
+            <label class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition-all cursor-pointer flex items-center gap-1.5" title="นำเข้ารายงานเที่ยวรถโม่ปูนจากไฟล์ Excel (.xlsx/.xls)">
               <span>📗 นำเข้าจาก Excel (.xlsx)</span>
               <input type="file" accept=".xlsx,.xls" onchange="importTripsExcel(event)" class="hidden" />
             </label>
@@ -748,13 +832,13 @@
           <textarea id="appsScriptBox" readonly rows="8" class="w-full font-mono text-[11px] bg-slate-900 text-emerald-300 p-3 rounded-xl focus:outline-none">
 /**
  * ระบบบันทึกการปฏิบัติงานรถโม่ปูน — Google Apps Script
- * ใช้กับ app.js รุ่น Enterprise
+ * ใช้กับเว็บแอป Fun-Khomong รุ่น Enterprise
  *
  * โครงสร้างชีต:
  *   ชื่อชีต: ใบบันทึกเที่ยวรถ
  *   หัวตาราง: แถว 6
  *   ข้อมูลเริ่ม: แถว 7
- *   A:U = ข้อมูล 21 ช่อง, V = รหัสรายการ (ใช้ป้องกันแถวซ้ำ)
+ *   A:U = ข้อมูล 21 ช่อง, V = รหัสรายการ (ใช้ป้องกันแถวซ้ำ), W = หมายเหตุ
  *
  * วิธีใช้:
  * 1) วางโค้ดนี้ใน Extensions > Apps Script
@@ -765,10 +849,10 @@
  * 4) นำ URL ที่ลงท้าย /exec ไปใส่ในหน้าตั้งค่าของเว็บ
  *
  * หมายเหตุด้านความปลอดภัย:
- * การซ่อนปุ่ม/ตรวจอีเมลใน app.js เป็นเพียงการควบคุมหน้าจอ
- * Web App ที่เปิด Anyone ยังสามารถถูกเรียกจากภายนอกได้
- * หากต้องการป้องกันการเขียนจริง ต้องเพิ่มการยืนยันตัวตนฝั่งเซิร์ฟเวอร์
- * เช่น Firebase ID token verification ก่อนใช้งานจริงกับข้อมูลสำคัญ
+ * Web App ที่เปิด Anyone สามารถถูกเรียกจากภายนอกได้
+ * ตั้ง GAS_ACCESS_TOKEN ใน Project Settings > Script Properties แล้วใส่
+ * token เดียวกันในช่อง Shared Token ของหน้า Settings เพื่อบังคับยืนยันตัวตน
+ * (ถ้าไม่ตั้ง GAS_ACCESS_TOKEN ระบบจะทำงานแบบเดิมเพื่อรองรับของเก่า)
  */
 
 const CONFIG = Object.freeze({
@@ -776,7 +860,7 @@ const CONFIG = Object.freeze({
   SHEET_NAME: 'ใบบันทึกเที่ยวรถ',
   HEADER_ROW: 6,
   DATA_START_ROW: 7,
-  COLUMN_COUNT: 22,
+  COLUMN_COUNT: 23,
   ID_COLUMN: 22
 });
 
@@ -802,11 +886,27 @@ const HEADERS = [
   'เลขไมล์กลับ',
   'จำนวนคิว',
   'เวลาบันทึก',
-  'รหัสรายการ'
+  'รหัสรายการ',
+  'หมายเหตุ'
 ];
+
+function accessToken_() {
+  try {
+    return PropertiesService.getScriptProperties().getProperty('GAS_ACCESS_TOKEN') || '';
+  } catch (_) {
+    return '';
+  }
+}
 
 function doGet(e) {
   try {
+    const requiredToken = accessToken_();
+    if (requiredToken) {
+      const given = String((e && e.parameter && e.parameter.token) || '');
+      if (given !== requiredToken) {
+        return json_({ status: 'error', message: 'unauthorized' });
+      }
+    }
     const sheet = getSheet_();
     ensureHeaders_(sheet);
 
@@ -848,6 +948,7 @@ function doGet(e) {
           returnOdo: r[18] || '',
           cubes: r[19] || '',
           savedAt: r[20] || '',
+          remark: r[22] || '',
           synced: true
         });
       });
@@ -882,6 +983,11 @@ function doPost(e) {
       throw new Error('รูปแบบข้อมูลไม่ถูกต้อง');
     }
 
+    const requiredToken = accessToken_();
+    if (requiredToken && String(data.token || '') !== requiredToken) {
+      return json_({ status: 'error', message: 'unauthorized' });
+    }
+
     const sheet = getSheet_();
     ensureHeaders_(sheet);
 
@@ -908,7 +1014,8 @@ function doPost(e) {
       clean_(data.returnOdo),
       clean_(data.cubes),
       Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm:ss'),
-      id
+      id,
+      clean_(data.remark)
     ];
 
     const targetRow = findRowById_(sheet, id);
@@ -997,7 +1104,9 @@ function findRowById_(sheet, id) {
 function clean_(value) {
   if (value === null || value === undefined) return '';
   if (typeof value === 'number') return value;
-  return String(value).trim();
+  const s = String(value).trim();
+  // กัน spreadsheet formula injection — string ที่ขึ้นต้นด้วย = + - @ จะถูกบังคับเป็น text
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
 function json_(object) {
@@ -1112,8 +1221,21 @@ function json_(object) {
   <!-- =================================================================== -->
   <!-- JAVASCRIPT LOGIC (EXTERNAL SCRIPT LOADING)                          -->
   <!-- =================================================================== -->
-  <script src="app.js"></script>
-  <script src="odo-auto.js"></script>
+  <!-- load order matters: core → … → pwa → odo-auto -->
+  <script src="js/core.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/trip-form.js"></script>
+  <script src="js/scan.js"></script>
+  <script src="js/sync.js"></script>
+  <script src="js/helpers.js"></script>
+  <script src="js/scan-mode.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/rtdb.js"></script>
+  <script src="js/pwa.js"></script>
+  <script src="js/odo-auto.js"></script>
 
 <!-- PWA SERVICE WORKER REGISTRATION -->
 <script>

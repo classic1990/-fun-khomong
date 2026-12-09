@@ -17,5 +17,5 @@ Thumbs.db
 public/.backup*/
 
 # Imported business data (contains real customer names — keep local only)
-trips-import.json
+data/trips-import.json
 *.xlsx

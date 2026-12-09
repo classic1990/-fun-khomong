@@ -1,20 +1,20 @@
 /* ==========================================
    GLOBAL STYLES & FONTS (Enterprise UI Polish)
    ========================================== */
-@import url('https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap');
 
 :root {
-  --pro-bg: #f6f4ee;
+  --pro-bg: #f3f8f4;
   --pro-surface: #ffffff;
-  --pro-ink: #12241a;
-  --pro-muted: #6d7a70;
-  --pro-accent: #1f6b43;
-  --pro-accent-hover: #16452d;
-  --pro-accent-soft: #edf6f0;
+  --pro-ink: #0d2417;
+  --pro-muted: #51695a;
+  --pro-accent: #16a34a;
+  --pro-accent-hover: #15803d;
+  --pro-accent-soft: #dcfce7;
   --pro-amber: #d97706;
-  --pro-emerald: #0f766e;
-  --pro-border: #e4dfd2;
-  --pro-shadow: 0 10px 30px -5px rgba(28, 43, 34, 0.08), 0 6px 12px -6px rgba(28, 43, 34, 0.04);
+  --pro-emerald: #0d9488;
+  --pro-border: #dce8dd;
+  --pro-shadow: 0 10px 30px -5px rgba(13, 36, 23, 0.10), 0 6px 12px -6px rgba(13, 36, 23, 0.05);
 }
 
 html, body {
@@ -25,10 +25,12 @@ html, body {
 }
 
 body {
-  font-family: 'Prompt', 'Kanit', 'Sarabun', system-ui, -apple-system, sans-serif;
+  font-family: 'IBM Plex Sans Thai', 'Sarabun', 'Prompt', system-ui, -apple-system, sans-serif;
+  font-size: 15px;
+  line-height: 1.65;
   background:
-    radial-gradient(circle at 10% 0%, rgba(31, 107, 67, 0.1), transparent 40%),
-    radial-gradient(circle at 90% 10%, rgba(217, 119, 6, 0.05), transparent 35%),
+    radial-gradient(circle at 10% 0%, rgba(22, 163, 74, 0.09), transparent 40%),
+    radial-gradient(circle at 90% 10%, rgba(20, 184, 166, 0.06), transparent 35%),
     var(--pro-bg);
   color: var(--pro-ink);
   -webkit-font-smoothing: antialiased;
@@ -38,15 +40,33 @@ body {
 }
 
 /* ==========================================
-   TYPOGRAPHY & UTILITIES
+   TYPOGRAPHY — Professional Font Pairing
+   Body: IBM Plex Sans Thai (อ่านง่าย เอกสารราชการ)
+   Heading/ปุ่ม/label: Prompt (geometric ทันสมัย)
    ========================================== */
-.hidden {
-  display: none !important;
+h1, h2, h3, h4, h5, h6,
+button,
+#hdrCompany,
+.fk-section-label,
+.sheet-table thead th,
+.ana-table thead th,
+[id$="Modal"] h1, [id$="Modal"] h2, [id$="Modal"] h3 {
+  font-family: 'Prompt', 'IBM Plex Sans Thai', 'Sarabun', system-ui, sans-serif;
+  letter-spacing: 0.005em;
 }
 
+h1, h2, h3 {
+  font-weight: 600;
+}
+
+/* ตัวเลข/สกุลเงิน: tabular เสมอ */
 .font-mono-num {
-  font-family: 'Plus Jakarta Sans', monospace;
+  font-family: 'Plus Jakarta Sans', 'IBM Plex Sans Thai', monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  display: none !important;
 }
 
 ::selection {
@@ -90,7 +110,7 @@ input:focus, select:focus, textarea:focus {
   outline: none !important;
   border-color: var(--pro-accent) !important;
   background-color: #ffffff !important;
-  box-shadow: 0 0 0 4px rgba(31, 107, 67, 0.16) !important;
+  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.16) !important;
 }
 
 /* Buttons */
@@ -108,6 +128,7 @@ button:active {
 
 /* Header Glassmorphism */
 header {
+  position: relative;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   background-color: rgba(255, 255, 255, 0.9) !important;
@@ -151,26 +172,18 @@ header {
   background: #ffffff;
 }
 
-.sheet-table tbody tr {
-  transition: background-color 0.12s ease;
-}
-
-.sheet-table tbody tr:nth-child(even):not(:last-child) {
-  background-color: #f8fafc;
-}
-
 .sheet-table tbody tr:hover td {
-  background-color: #e9f4ec !important;
-  color: #123723 !important;
+  background-color: #dcfce7 !important;
+  color: #14532d !important;
 }
 
 /* Date separator row — section header look */
 .sheet-table tbody tr.fk-dayrow td {
-  background: linear-gradient(90deg, #d9ecdf 0%, #e9f4ec 55%, #fef3c7 100%) !important;
-  border-top: 2px solid #83bd98;
-  border-bottom: 1px solid #b3d8c0;
+  background: linear-gradient(90deg, #bbf7d0 0%, #dcfce7 55%, #fef9c3 100%) !important;
+  border-top: 2px solid #86efac;
+  border-bottom: 1px solid #bbf7d0;
   font-weight: 700;
-  color: #1e293b;
+  color: #14532d;
   padding: 0.5rem 0.85rem;
 }
 
@@ -227,8 +240,728 @@ header {
   background: #94a3b8;
 }
 
+@keyframes skeletonPulse {
+  0% { opacity: 0.6; }
+  50% { opacity: 1; }
+  100% { opacity: 0.6; }
+}
+
+.skeleton {
+  animation: skeletonPulse 1.5s infinite ease-in-out;
+  background: linear-gradient(90deg, #e2e8f0 25%, #cbd5e1 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  border-radius: 0.5rem;
+}
+
+/* Additional Enterprise UI Polish */
+.bg-white {
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05), 0 4px 6px -4px rgba(15, 23, 42, 0.03);
+}
+
 /* ==========================================
-   PRINT STYLES (@media print)
+   UI POLISH v2 — Motion & Depth
+   ========================================== */
+html {
+  scroll-behavior: smooth;
+}
+
+::placeholder {
+  color: #94a3b8;
+  opacity: 0.85;
+}
+
+/* Modal & overlay entrance animation
+   (แทน animate-in/fade-in/zoom-in-95 ที่ต้องใช้ plugin เสริม) */
+@keyframes fkFadeZoom {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes fkBackdropIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+[id$="Modal"] {
+  animation: fkBackdropIn 0.2s ease both;
+}
+
+[id$="Modal"] > div.animate-in,
+[id$="Modal"] > div:last-child {
+  animation: fkFadeZoom 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ปุ่ม: Highlight สีสดขึ้นเล็กน้อยเมื่อ hover + ลบ tap highlight บนมือถือ */
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  button[class*="shadow-md"]:hover,
+  button[class*="shadow-lg"]:hover,
+  button[class*="shadow-xl"]:hover {
+    filter: brightness(1.07) saturate(1.04);
+  }
+}
+
+/* Header: เส้นแสงใต้แถบหัว */
+header::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.55), transparent);
+  pointer-events: none;
+}
+
+/* Toast: เด้งขึ้นเบาๆ */
+#toastBox {
+  animation: fkToastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes fkToastIn {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* ตาราง: header มีมิติ + แถวลอยตัวชัดขึ้น */
+.sheet-table thead th {
+  letter-spacing: 0.03em;
+}
+
+.sheet-table tbody tr {
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* ==========================================
+   SIGNATURE THEME — Forest Green × Warm Cream
+   ========================================== */
+/* Header: รูปถ่ายพื้นหลังเต็มแถบ + สครับน้ำเงินเข้มช่วยให้อ่านง่าย */
+header.bg-gradient-to-r::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(5, 20, 12, 0.58) 0%, rgba(8, 28, 17, 0.46) 45%, rgba(3, 12, 7, 0.74) 100%),
+    linear-gradient(115deg, rgba(20, 83, 45, 0.5) 0%, rgba(22, 163, 74, 0.30) 55%, rgba(3, 12, 7, 0.58) 100%),
+    url('header-bg.jpg') center / cover no-repeat;
+  opacity: 1;
+  pointer-events: none;
+}
+header.bg-gradient-to-r > div {
+  position: relative;
+  z-index: 1;
+}
+
+/* Header: gradient เขียวเข้ม + แสงสะท้อน */
+header.bg-gradient-to-r {
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(0, 0, 0, 0.18) 100%),
+    linear-gradient(115deg, #03130b 0%, #14532d 38%, #166534 72%, #020a05 100%) !important;
+  background-size: 180% 180% !important;
+  animation: fkHeaderDrift 18s ease-in-out infinite alternate;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 10px 30px -12px rgba(3, 12, 7, 0.6) !important;
+}
+@keyframes fkHeaderDrift {
+  from { background-position: 0% 50%; }
+  to   { background-position: 100% 50%; }
+}
+
+/* ปุ่มหลัก → gradient เขียว (blue = brand เขียว, emerald = sync teal) */
+.bg-blue-600 {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 34%),
+    linear-gradient(180deg, #4ade80 0%, #16a34a 52%, #15803d 100%) !important;
+  background-color: #16a34a;
+}
+.bg-emerald-600 {
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 34%),
+    linear-gradient(180deg, #5eead4 0%, #0d9488 55%, #0f766e 100%) !important;
+  background-color: #0d9488;
+}
+.bg-amber-500 {
+  background-image: linear-gradient(135deg, #f59e0b 0%, #f97316 100%) !important;
+  background-color: #f59e0b;
+}
+
+/* หัวตาราง: ใช้สีตามกลุ่มคอลัมน์จาก class ใน HTML (sky/amber/orange/emerald) */
+
+/* KPI number: font-weight เด่นขึ้นเล็กน้อย */
+.font-mono.font-black.text-xl,
+.font-mono.font-black.text-2xl {
+  letter-spacing: -0.02em;
+}
+
+/* Scrollbar thumb ให้เข้ากับโทนเขียว */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #86efac, #22c55e);
+}
+
+/* Badge "รอ Sync" ให้เด่นขึ้น */
+.bg-amber-100.text-amber-800 {
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
+}
+
+/* Badge "ซิงค์แล้ว" โทนเขียวมรกตสดขึ้น */
+.bg-emerald-100.text-emerald-800 {
+  background-image: linear-gradient(135deg, #d1fae5, #a7f3d0) !important;
+  color: #065f46 !important;
+}
+
+/* ปุ่มสลับมุมมอง active → เด่นด้วย ring */
+#btnViewTable.bg-blue-600,
+#btnViewCards.bg-blue-600 {
+  box-shadow: 0 4px 14px -4px rgba(22, 163, 74, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+}
+
+/* ==========================================
+   SECTION LABELS — แบ่งส่วนหน้าให้อ่านง่าย
+   ========================================== */
+.fk-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.fk-section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #0f766e;
+  background: linear-gradient(90deg, rgba(220, 252, 231, 0.95), rgba(204, 251, 241, 0.55));
+  border: 1px solid #bbf7d0;
+  padding: 0.4rem 0.85rem;
+  border-radius: 9999px;
+  box-shadow: 0 1px 3px rgba(13, 36, 23, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  user-select: none;
+  width: fit-content;
+}
+html.dark .fk-section-label {
+  background: rgba(6, 40, 26, 0.6);
+  border-color: #1f5138;
+  color: #aebdd4;
+}
+
+/* ==========================================
+   COMPLEMENTARY ACCENTS — เขียวแบรนด์ + ฟ้าโครงสร้าง + teal หัวข้อ
+   ========================================== */
+
+/* Accent bar สีตามหมวดบนการ์ดแต่ละใบ */
+main section.bg-white::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 1.5rem;
+  right: 1.5rem;
+  height: 3px;
+  border-radius: 0 0 8px 8px;
+  background: var(--pro-accent);
+  opacity: 0.9;
+  pointer-events: none;
+}
+main section.fk-acc-green::before  { background: linear-gradient(90deg, #16a34a, #22c55e); }
+main section.fk-acc-teal::before   { background: linear-gradient(90deg, #0d9488, #14b8a6); }
+main section.fk-acc-sky::before    { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+main section.fk-acc-violet::before { background: linear-gradient(90deg, #b45309, #f59e0b); }
+
+/* KPI cards: แถบสีตัดด้านบนแต่ละใบ (เขียว/ทอง/teal) + แสง highlight */
+main .grid.grid-cols-3 > div { position: relative; }
+main .grid.grid-cols-3 > div::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 1.25rem;
+  right: 1.25rem;
+  height: 3px;
+  border-radius: 0 0 8px 8px;
+  pointer-events: none;
+}
+main .grid.grid-cols-3 > div:nth-child(1)::before { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+main .grid.grid-cols-3 > div:nth-child(2)::before { background: linear-gradient(90deg, #b45309, #f59e0b); }
+main .grid.grid-cols-3 > div:nth-child(3)::before { background: linear-gradient(90deg, #0d9488, #14b8a6); }
+main .grid.grid-cols-3 > div:nth-child(1)::after {
+  background: radial-gradient(130px 70px at 88% -10%, rgba(74, 222, 128, 0.35), transparent 70%);
+}
+main .grid.grid-cols-3 > div:nth-child(2)::after {
+  background: radial-gradient(130px 70px at 88% -10%, rgba(245, 158, 11, 0.28), transparent 70%);
+}
+main .grid.grid-cols-3 > div:nth-child(3)::after {
+  background: radial-gradient(130px 70px at 88% -10%, rgba(45, 212, 191, 0.35), transparent 70%);
+}
+main .grid.grid-cols-3 > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* ตาราง: แถววันที่เด่นขึ้น + zebra เขียวอ่อน */
+.sheet-table tbody tr:nth-child(even):not(:last-child) {
+  background-color: #f2faf4;
+}
+.sheet-table tbody tr.fk-dayrow td {
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* Masthead: พื้นหลังเขียวอ่อนมาก + เส้นทองเข้มสไตล์ตราบริษัท */
+main section.bg-white > .relative.border-y-4 {
+  background: linear-gradient(180deg, rgba(220, 252, 231, 0.5), rgba(255, 255, 255, 0.4));
+  border-radius: 1rem;
+  border-bottom: 3px solid transparent;
+  border-image: linear-gradient(90deg, #b45309, #f59e0b 30%, #fbbf24 50%, #f59e0b 70%, #b45309) 1;
+}
+
+/* Footer: เส้นแบ่ง gradient + พื้นหลังเขียวจาง */
+footer {
+  border-top: 2px solid transparent;
+  border-image: linear-gradient(90deg, transparent, #f59e0b 30%, #fbbf24 50%, #f59e0b 70%, transparent) 1;
+  background: linear-gradient(180deg, transparent, rgba(220, 252, 231, 0.4));
+  border-radius: 1rem;
+  padding-top: 1.1rem;
+  margin-top: 0.5rem;
+}
+
+/* หัวข้อหลักในการ์ด → เขียวเข้ม ตระกูลเดียวกับแบรนด์ */
+main h2 {
+  color: #14532d !important;
+}
+html.dark main h2 { color: #86efac !important; }
+
+/* หัวตาราง: เส้นขอบเขียวอ่อน + เส้นใต้หัวตารางเขียวเข้ม */
+.sheet-table th, .sheet-table td {
+  border-color: #bbf7d0;
+}
+.sheet-table thead th {
+  border-bottom-color: #4ade80;
+}
+.sheet-table tbody tr.fk-dayrow td {
+  border-top-color: #4ade80;
+  border-bottom-color: #bbf7d0;
+}
+.sheet-scroll {
+  border-color: #bbf7d0;
+}
+
+/* input/select: ขอบเขียวอ่อน โฟกัสเขียวแบรนด์ */
+input[type="text"],
+input[type="number"],
+input[type="date"],
+input[type="tel"],
+input[type="time"],
+input[type="search"],
+input[type="url"],
+input[type="password"],
+select,
+textarea {
+  border-color: #bbf7d0;
+}
+input:hover, select:hover, textarea:hover {
+  border-color: #86efac;
+}
+
+/* Dark mode: เส้นขอบกลับเป็นโทนมืด */
+html.dark .sheet-table th, html.dark .sheet-table td { border-color: #26334d; }
+html.dark .sheet-table thead th { border-bottom-color: #22c55e; }
+html.dark .sheet-table tbody tr.fk-dayrow td { border-top-color: #22c55e; border-bottom-color: #26334d; }
+html.dark .sheet-scroll { border-color: #26334d; }
+html.dark input[type="text"],
+html.dark input[type="number"],
+html.dark input[type="date"],
+html.dark input[type="tel"],
+html.dark input[type="time"],
+html.dark input[type="search"],
+html.dark input[type="url"],
+html.dark input[type="password"],
+html.dark select,
+html.dark textarea { border-color: #334155; }
+html.dark input:hover, html.dark select:hover, html.dark textarea:hover { border-color: #22c55e; }
+
+/* ==========================================
+   MOTION — Fade-up แบบ staggered (smooth feel)
+   ========================================== */
+@keyframes fkFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* แต่ละ section เลื่อนขึ้นมาตอนโหลดหน้า (stagger ตามลำดับ) */
+main > * {
+  animation: fkFadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+main > *:nth-child(1)  { animation-delay: 0.00s; }
+main > *:nth-child(2)  { animation-delay: 0.05s; }
+main > *:nth-child(3)  { animation-delay: 0.10s; }
+main > *:nth-child(4)  { animation-delay: 0.15s; }
+main > *:nth-child(5)  { animation-delay: 0.20s; }
+main > *:nth-child(n+6) { animation-delay: 0.25s; }
+
+/* สลับมุมมองแล้ว section ค่อยๆ fade-in ใหม่ (class fk-view-in ใส่โดย JSชั่วคราว) */
+#tableView.fk-view-in, #cardsView.fk-view-in {
+  animation: fkFadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* การ์ดมือถือ: cascade ลงมาเป็นระเบียบ (เฉพาะตอนเพิ่งสลับมา) */
+#cardsView.fk-view-in > * {
+  animation: fkFadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+#cardsView > *:nth-child(1)  { animation-delay: 0.00s; }
+#cardsView > *:nth-child(2)  { animation-delay: 0.04s; }
+#cardsView > *:nth-child(3)  { animation-delay: 0.08s; }
+#cardsView > *:nth-child(4)  { animation-delay: 0.12s; }
+#cardsView > *:nth-child(5)  { animation-delay: 0.16s; }
+#cardsView > *:nth-child(6)  { animation-delay: 0.20s; }
+#cardsView > *:nth-child(7)  { animation-delay: 0.24s; }
+#cardsView > *:nth-child(8)  { animation-delay: 0.28s; }
+#cardsView > *:nth-child(9)  { animation-delay: 0.32s; }
+#cardsView > *:nth-child(n+10) { animation-delay: 0.36s; }
+
+/* ==========================================
+   MOTION+ — Micro-interactions เพิ่มเติม
+   ========================================== */
+
+/* การ์ด section: ยกขึ้นเบาๆ + เงาลึกขึ้นตอน hover */
+main section.bg-white {
+  position: relative;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+main section.bg-white:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.18);
+}
+
+/* กราฟโดนัท: เด้งเบาๆ ทุกครั้งที่ข้อมูลถูกคำนวณใหม่
+   (ใช้ CSS `scale` แยกจาก `transform` เพื่อไม่ทับ rotate -90 ของ SVG) */
+@keyframes fkPop {
+  0%   { opacity: 0; scale: 0.82; }
+  100% { opacity: 1; scale: 1; }
+}
+#jobsiteDonut svg {
+  animation: fkPop 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: center;
+}
+
+/* ปุ่ม sync: ชี้นำสายตาด้วยแสงเรืองเบาๆ */
+@keyframes fkGlow {
+  0%, 100% { box-shadow: 0 4px 14px -4px rgba(22, 163, 74, 0.45); }
+  50%      { box-shadow: 0 4px 22px -2px rgba(34, 197, 94, 0.75); }
+}
+#syncAllBtn {
+  animation: fkGlow 2.6s ease-in-out infinite;
+}
+
+/* ปุ่มสลับโหมด: เด้ง+เรืองแสงเบาๆ ดึงสายตา (โตได้เพราะใช้ scale แยกจาก transform) */
+@keyframes fkAttention {
+  0%, 100% { scale: 1;    filter: brightness(1); }
+  50%      { scale: 1.06; filter: brightness(1.14); }
+}
+#desktopModeBtn {
+  animation: fkAttention 2.4s ease-in-out infinite;
+}
+
+/* เคารพผู้ใช้ที่ปิด animation */
+@media (prefers-reduced-motion: reduce) {
+  main > *, #tableView.fk-view-in, #cardsView.fk-view-in, #cardsView.fk-view-in > *,
+  #jobsiteDonut svg, #syncAllBtn, #desktopModeBtn {
+    animation: none !important;
+  }
+  main section.bg-white { transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+
+/* ปุ่มสลับโหมด: จอเล็กย้ายไปมุมขวาบน กันทับคำว่า "จำกัด" */
+@media (max-width: 639px) {
+  #desktopModeBtn {
+    top: 0.65rem !important;
+    right: 0.65rem !important;
+    transform: none !important;
+  }
+}
+
+/* รูป watermark รถโม่ปูนหลังตราบริษัท (masthead) */
+.masthead-truck { z-index: 0; }
+.masthead-truck + img { position: relative; z-index: 1; }
+html.dark .masthead-truck { opacity: 0.14 !important; }
+
+/* ==========================================
+   DESKTOP MODE — layout ~760-1280px บนมือถือ/แท็บเล็ต
+   (viewport meta ถูกตั้งใน <head> ก่อน render แรก)
+   ========================================== */
+@media (pointer: coarse) {
+  html.fk-desktop body {
+    min-width: 760px;
+    overflow-x: auto !important;
+    font-size: 16px;
+  }
+
+  /* ตัวอักษรเล็กในโหมดเดสก์ท็อป → ขยายขึ้น อ่านง่ายขึ้น */
+  html.fk-desktop .text-xs { font-size: 0.8125rem; }
+  html.fk-desktop .text-\[11px\] { font-size: 0.75rem; }
+  html.fk-desktop .text-\[10px\] { font-size: 0.6875rem; }
+  html.fk-desktop .sheet-table { font-size: 0.85rem; }
+  html.fk-desktop .fk-section-label { font-size: 0.8rem; }
+
+  /* แยกส่วนชัดขึ้น: ระยะห่างการ์ดมากขึ้น + ขอบชัดขึ้น */
+  html.fk-desktop .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; }
+  html.fk-desktop main section.bg-white {
+    border-color: #cbd5e1;
+    box-shadow: 0 12px 32px -14px rgba(13, 36, 23, 0.16), 0 6px 14px -8px rgba(13, 36, 23, 0.08) !important;
+  }
+}
+
+/* ==========================================
+   DARK MODE (html.dark — สลับโดยปุ่มใน header)
+   ========================================== */
+html.dark { color-scheme: dark; }
+
+html.dark body {
+  background: #0b1120 !important;
+  color: #dbe4ee;
+}
+
+/* การ์ด/พาเนลหลัก */
+html.dark main section.bg-white,
+html.dark #jobsiteDashboard,
+html.dark #cardsView > div.bg-white,
+html.dark [id$="Modal"] > div.bg-white {
+  background-color: #111a2b !important;
+  border-color: #26334d !important;
+  color: #dbe4ee;
+  box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* สีตัวอักษรหลัก */
+html.dark .text-slate-900,
+html.dark .text-slate-800 { color: #e8eef7 !important; }
+html.dark .text-slate-700 { color: #c3cede !important; }
+html.dark .text-slate-600,
+html.dark .text-slate-500 { color: #93a1b8 !important; }
+html.dark .text-slate-400 { color: #7b8aa3 !important; }
+html.dark .text-blue-950,
+html.dark .text-blue-900 { color: #bfdbfe !important; }
+
+/* พื้นหลัง slate อ่อน */
+html.dark .bg-slate-50,
+html.dark .bg-slate-100,
+html.dark .bg-slate-200 { background-color: #1a2740 !important; }
+
+/* ช่องกรอกข้อมูล */
+html.dark input[type="text"],
+html.dark input[type="number"],
+html.dark input[type="date"],
+html.dark input[type="tel"],
+html.dark input[type="time"],
+html.dark input[type="search"],
+html.dark input[type="url"],
+html.dark input[type="password"],
+html.dark select,
+html.dark textarea {
+  background-color: #0d1526 !important;
+  border-color: #2b3a55 !important;
+  color: #e6edf5 !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder { color: #64748b; opacity: 1; }
+html.dark select option { background: #111a2b; color: #dbe4ee; }
+
+/* ตาราง */
+html.dark .sheet-table th,
+html.dark .sheet-table td {
+  border-color: #22304b !important;
+  color: #c7d2e2 !important;
+}
+html.dark .sheet-table thead tr { background: #1a2740; }
+html.dark .sheet-table thead th { color: #dbe4ee !important; }
+html.dark .sheet-table tbody tr:nth-child(even):not(:last-child) { background: #0e1730; }
+html.dark .sheet-table tbody tr:hover td { background: #16324a !important; color: #e6edf5 !important; }
+html.dark .sheet-table tbody tr.fk-dayrow td {
+  background: linear-gradient(90deg, #14352a 0%, #10233d 55%, #3a2c10 100%) !important;
+  border-top-color: #2f6b52 !important;
+  border-bottom-color: #2f6b52 !important;
+  color: #e6edf5 !important;
+}
+html.dark .sheet-table tbody tr.fk-emptyrow td {
+  background: #0e1730;
+  color: #64748b;
+}
+
+/* ตารางสถิติ */
+html.dark .ana-table thead th { color: #aebdd4; border-bottom-color: #2b3a55; }
+html.dark .ana-table tbody td { border-top-color: #22304b; color: #c7d2e2; }
+html.dark .ana-table tbody tr:nth-child(even) { background-color: #0e1730; }
+html.dark .ana-table tbody tr:hover { background-color: #16324a; }
+
+/* เส้นขอบและเส้นแบ่ง */
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300 { border-color: #26334d !important; }
+html.dark .border-slate-700\/60 { border-color: #3b4c6b !important; }
+html.dark .divide-slate-200 > * + * { border-color: #22304b !important; }
+
+/* ช่องกรอกในตาราง (remark) และ input ย่อย */
+html.dark .sheet-table input {
+  background-color: #0d1526 !important;
+  border-color: #2b3a55 !important;
+  color: #e6edf5 !important;
+}
+
+/* Toast */
+html.dark #toastBox { background: #1e293b; border-color: #334155; }
+
+/* Scrollbar */
+html.dark ::-webkit-scrollbar-track { background: #0d1526; }
+html.dark ::-webkit-scrollbar-thumb { background: #2b3a55; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #3b4c6b; }
+
+/* ปุ่ม view-switcher */
+html.dark #btnViewTable.bg-blue-600 { color: #0b1120 !important; }
+
+/* ==========================================
+   PRINT — บังคับพื้นขาวเสมอ (กัน dark mode หลุดไปกระดาษ)
+   ========================================== */
+
+/* Dark mode — เติม variant พื้นหลังโปร่งแสงและ banner ผู้ชม */
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/90,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-100\/80,
+html.dark .bg-slate-200\/60,
+html.dark .bg-slate-200\/90,
+html.dark .bg-slate-200\/80 { background-color: #1a2740 !important; }
+
+html.dark #viewerBanner {
+  background: linear-gradient(90deg, #052e16 0%, #042f2e 50%, #052e16 100%) !important;
+  border-color: #0f766e !important;
+}
+html.dark #viewerBanner,
+html.dark #viewerBanner * { color: #d1fae5 !important; }
+html.dark #viewerBanner button { color: #ffffff !important; }
+
+/* ==========================================
+   DARK MODE v2 — pastel chips, header groups, badges
+   ========================================== */
+/* พื้นหลังโทน pastel → โปร่งแสงบนพื้นเข้ม */
+html.dark .bg-blue-50 { background-color: rgba(22, 163, 74, 0.14) !important; }
+html.dark .bg-sky-50,
+html.dark .bg-sky-50\/40,
+html.dark .bg-sky-50\/70 { background-color: rgba(14, 165, 233, 0.12) !important; }
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/40,
+html.dark .bg-amber-50\/80 { background-color: rgba(245, 158, 11, 0.12) !important; }
+html.dark .bg-orange-50,
+html.dark .bg-orange-50\/40 { background-color: rgba(249, 115, 22, 0.12) !important; }
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/40,
+html.dark .bg-emerald-50\/80 { background-color: rgba(16, 185, 129, 0.12) !important; }
+html.dark .bg-teal-50 { background-color: rgba(20, 184, 166, 0.12) !important; }
+html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.12) !important; }
+html.dark .bg-indigo-50 { background-color: rgba(20, 184, 166, 0.14) !important; }
+html.dark .bg-violet-50,
+html.dark .bg-violet-50\/50 { background-color: rgba(139, 92, 246, 0.14) !important; }
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/70 { background-color: rgba(30, 41, 59, 0.55) !important; }
+html.dark .bg-slate-300 { background-color: #2b3a55 !important; }
+
+/* badge โทน 100 */
+html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.18) !important; }
+html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.18) !important; }
+html.dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.18) !important; }
+html.dark .bg-teal-100 { background-color: rgba(20, 184, 166, 0.18) !important; }
+html.dark .bg-sky-100 { background-color: rgba(14, 165, 233, 0.18) !important; }
+html.dark .bg-orange-100 { background-color: rgba(249, 115, 22, 0.18) !important; }
+html.dark .bg-indigo-100 { background-color: rgba(20, 184, 166, 0.2) !important; }
+
+/* หัวตารางกลุ่มคอลัมน์ */
+html.dark .sheet-table thead th.bg-sky-100\/80 { background-color: rgba(14, 165, 233, 0.22) !important; }
+html.dark .sheet-table thead th.bg-amber-100\/80 { background-color: rgba(245, 158, 11, 0.2) !important; }
+html.dark .sheet-table thead th.bg-orange-100\/80 { background-color: rgba(249, 115, 22, 0.2) !important; }
+html.dark .sheet-table thead th.bg-emerald-100\/80 { background-color: rgba(16, 185, 129, 0.2) !important; }
+html.dark .sheet-table thead th.bg-sky-50,
+html.dark .sheet-table thead th.bg-amber-50,
+html.dark .sheet-table thead th.bg-orange-50,
+html.dark .sheet-table thead th.bg-emerald-50 { background-color: rgba(148, 163, 184, 0.08) !important; }
+html.dark .sheet-table thead th.bg-slate-100 { background-color: #1a2740 !important; }
+
+/* สีตัวอักษรโทนเข้ม → โทนสว่างบน dark */
+html.dark .text-slate-950 { color: #f1f5f9 !important; }
+html.dark .text-sky-950,
+html.dark .text-sky-900,
+html.dark .text-sky-900\/80 { color: #7dd3fc !important; }
+html.dark .text-amber-950,
+html.dark .text-amber-900,
+html.dark .text-amber-800 { color: #fcd34d !important; }
+html.dark .text-amber-700 { color: #fbbf24 !important; }
+html.dark .text-orange-950,
+html.dark .text-orange-900 { color: #fdba74 !important; }
+html.dark .text-emerald-950,
+html.dark .text-emerald-900,
+html.dark .text-emerald-800,
+html.dark .text-emerald-700 { color: #6ee7b7 !important; }
+html.dark .text-teal-700,
+html.dark .text-teal-800 { color: #5eead4 !important; }
+html.dark .text-rose-900,
+html.dark .text-rose-800,
+html.dark .text-rose-700 { color: #fda4af !important; }
+html.dark .text-rose-600 { color: #fb7185 !important; }
+html.dark .text-indigo-950,
+html.dark .text-indigo-800,
+html.dark .text-indigo-700 { color: #a5b4fc !important; }
+html.dark .text-violet-800,
+html.dark .text-violet-700 { color: #c4b5fd !important; }
+html.dark .text-blue-800,
+html.dark .text-blue-700 { color: #93c5fd !important; }
+html.dark .text-blue-600 { color: #60a5fa !important; }
+html.dark .text-blue-500 { color: #93c5fd !important; }
+
+/* เส้นขอบโทน pastel → โปร่งแสง */
+html.dark .border-sky-100,
+html.dark .border-sky-200,
+html.dark .border-sky-300 { border-color: rgba(14, 165, 233, 0.35) !important; }
+html.dark .border-amber-200,
+html.dark .border-amber-300 { border-color: rgba(245, 158, 11, 0.35) !important; }
+html.dark .border-orange-100,
+html.dark .border-orange-200 { border-color: rgba(249, 115, 22, 0.35) !important; }
+html.dark .border-emerald-200,
+html.dark .border-emerald-300 { border-color: rgba(16, 185, 129, 0.35) !important; }
+html.dark .border-teal-200,
+html.dark .border-teal-300 { border-color: rgba(20, 184, 166, 0.35) !important; }
+html.dark .border-rose-200,
+html.dark .border-rose-300 { border-color: rgba(244, 63, 94, 0.35) !important; }
+html.dark .border-indigo-200,
+html.dark .border-indigo-300 { border-color: rgba(99, 102, 241, 0.35) !important; }
+html.dark .border-blue-200,
+html.dark .border-blue-300 { border-color: rgba(59, 130, 246, 0.35) !important; }
+html.dark .border-violet-200,
+html.dark .border-violet-300 { border-color: rgba(139, 92, 246, 0.35) !important; }
+html.dark .divide-slate-100 > * + * { border-color: #22304b !important; }
+
+/* view-switcher active button (className ถูก set จาก JS) */
+html.dark #btnViewTable.bg-white,
+html.dark #btnViewCards.bg-white {
+  background-color: #243149 !important;
+  color: #f1f5f9 !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.4) !important;
+}
+
+/* ช่องว่างในกราฟ donut */
+html.dark #jobsiteDonut .donut-track { stroke: #1e293b; }
+html.dark #jobsiteDonutTotal { color: #f1f5f9; }
+
+/* footer */
+html.dark footer { color: #64748b; }
+
+/* ==========================================
+   PRINT STYLES (@media print) — รวมทุก print override
    ========================================== */
 @media print {
   @page {
@@ -288,254 +1021,95 @@ header {
   }
 
   .sheet-table thead th {
-    background: #123723 !important;
+    background: #14532d !important;
     color: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-}
 
-@keyframes skeletonPulse {
-  0% { opacity: 0.6; }
-  50% { opacity: 1; }
-  100% { opacity: 0.6; }
-}
-
-.skeleton {
-  animation: skeletonPulse 1.5s infinite ease-in-out;
-  background: linear-gradient(90deg, #e2e8f0 25%, #cbd5e1 50%, #e2e8f0 75%);
-  background-size: 200% 100%;
-  border-radius: 0.5rem;
-}
-
-/* Additional Enterprise UI Polish */
-.bg-white {
-  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05), 0 4px 6px -4px rgba(15, 23, 42, 0.03);
-}
-
-/* ==========================================
-   UI POLISH v2 — Motion & Depth
-   ========================================== */
-html {
-  scroll-behavior: smooth;
-}
-
-::placeholder {
-  color: #94a3b8;
-  opacity: 0.85;
-}
-
-/* Modal & overlay entrance animation
-   (แทน animate-in/fade-in/zoom-in-95 ที่ต้องใช้ plugin เสริม) */
-@keyframes fkFadeZoom {
-  from { opacity: 0; transform: translateY(16px) scale(0.96); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes fkBackdropIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-
-[id$="Modal"] {
-  animation: fkBackdropIn 0.2s ease both;
-}
-
-[id$="Modal"] > div.animate-in,
-[id$="Modal"] > div:last-child {
-  animation: fkFadeZoom 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* การ์ดหลัก: ยกขึ้นเล็กน้อยเมื่อ hover (เฉพาะอุปกรณ์ที่มี mouse) */
-@media (hover: hover) {
-  main section.bg-white {
-    transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease !important;
+  html.dark body { background: #ffffff !important; color: #000000 !important; }
+  html.dark main section.bg-white,
+  html.dark #cardsView > div.bg-white,
+  html.dark [id$="Modal"] > div.bg-white {
+    background-color: #ffffff !important;
+    border-color: #e2e8f0 !important;
+    color: #000000 !important;
   }
-  main section.bg-white:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.18) !important;
+  html.dark .sheet-table th,
+  html.dark .sheet-table td { color: #000000 !important; border-color: #334155 !important; }
+  html.dark .sheet-table thead tr { background: #ffffff; }
+  html.dark .sheet-table tbody tr:nth-child(even):not(:last-child) { background: #ffffff; }
+  html.dark input, html.dark select, html.dark textarea {
+    background-color: #ffffff !important;
+    border-color: #cbd5e1 !important;
+    color: #000000 !important;
   }
-}
 
-/* ปุ่ม: Highlight สีสดขึ้นเล็กน้อยเมื่อ hover + ลบ tap highlight บนมือถือ */
-button {
-  -webkit-tap-highlight-color: transparent;
-}
-
-@media (hover: hover) {
-  button[class*="shadow-md"]:hover,
-  button[class*="shadow-lg"]:hover,
-  button[class*="shadow-xl"]:hover {
-    filter: brightness(1.07) saturate(1.04);
+  html.dark .bg-blue-50, html.dark .bg-sky-50, html.dark .bg-sky-50\/40, html.dark .bg-sky-50\/70,
+  html.dark .bg-amber-50, html.dark .bg-amber-50\/40, html.dark .bg-amber-50\/80,
+  html.dark .bg-orange-50, html.dark .bg-orange-50\/40,
+  html.dark .bg-emerald-50, html.dark .bg-emerald-50\/40, html.dark .bg-emerald-50\/80,
+  html.dark .bg-teal-50, html.dark .bg-rose-50, html.dark .bg-indigo-50,
+  html.dark .bg-violet-50, html.dark .bg-violet-50\/50,
+  html.dark .bg-emerald-100, html.dark .bg-amber-100, html.dark .bg-rose-100,
+  html.dark .bg-teal-100, html.dark .bg-sky-100, html.dark .bg-orange-100, html.dark .bg-indigo-100,
+  html.dark .bg-slate-50\/50, html.dark .bg-slate-50\/60, html.dark .bg-slate-50\/70 {
+    background-color: #ffffff !important;
   }
-}
-
-/* Header: เส้นแสงใต้แถบหัว */
-header {
-  position: relative;
-}
-header::after {
-  content: "";
-  position: absolute;
-  left: 0; right: 0; bottom: -1px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.55), transparent);
-  pointer-events: none;
-}
-
-/* Toast: เด้งขึ้นเบาๆ */
-#toastBox {
-  animation: fkToastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes fkToastIn {
-  from { opacity: 0; transform: translate(-50%, 12px); }
-  to   { opacity: 1; transform: translate(-50%, 0); }
-}
-
-/* ตาราง: header มีมิติ + แถวลอยตัวชัดขึ้น */
-.sheet-table thead th {
-  letter-spacing: 0.03em;
-}
-
-.sheet-table tbody tr {
-  transition: background-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-/* ==========================================
-   SIGNATURE THEME — Forest Green × Warm Cream
-   ========================================== */
-/* Header: gradient เขียวป่าลึก + แสงมีชีวิตชีวา */
-header.bg-gradient-to-r {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(0, 0, 0, 0.18) 100%),
-    linear-gradient(115deg, #04150c 0%, #0a2b1a 38%, #14532d 72%, #031008 100%) !important;
-  background-size: 180% 180% !important;
-  animation: fkHeaderDrift 18s ease-in-out infinite alternate;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 10px 30px -12px rgba(7, 31, 18, 0.55) !important;
-}
-@keyframes fkHeaderDrift {
-  from { background-position: 0% 50%; }
-  to   { background-position: 100% 50%; }
-}
-
-/* ปุ่มหลัก → gradient นุ่ม (เขียวป่า = brand, teal = sync/success) */
-.bg-blue-600 {
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 34%),
-    linear-gradient(180deg, #3f9d68 0%, #1f6b43 52%, #175434 100%) !important;
-  background-color: #1f6b43;
-}
-.bg-emerald-600 {
-  background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 34%),
-    linear-gradient(180deg, #2fa37c 0%, #0f766e 55%, #0b5a54 100%) !important;
-  background-color: #0f766e;
-}
-.bg-amber-500 {
-  background-image: linear-gradient(135deg, #f59e0b 0%, #f97316 100%) !important;
-  background-color: #f59e0b;
-}
-
-/* หัวตาราง: ใช้สีตามกลุ่มคอลัมน์จาก class ใน HTML (sky/amber/orange/emerald) */
-
-/* KPI number: font-weight เด่นขึ้นเล็กน้อย */
-.font-mono.font-black.text-xl,
-.font-mono.font-black.text-2xl {
-  letter-spacing: -0.02em;
-}
-
-/* Scrollbar thumb ให้เข้ากับโทนเขียวป่า */
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #2f7f52, #1f6b43);
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #4f9e6c, #1a5637);
-}
-
-/* Badge "รอ Sync" ให้เด่นขึ้น */
-.bg-amber-100.text-amber-800 {
-  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
-}
-
-/* Badge "ซิงค์แล้ว" โทนเขียวมรกตสดขึ้น */
-.bg-emerald-100.text-emerald-800 {
-  background-image: linear-gradient(135deg, #d1fae5, #a7f3d0) !important;
-  color: #065f46 !important;
-}
-
-/* ปุ่มสลับมุมมอง active → เด่นด้วย ring */
-#btnViewTable.bg-blue-600,
-#btnViewCards.bg-blue-600 {
-  box-shadow: 0 4px 14px -4px rgba(31, 107, 67, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
-}
-
-/* ==========================================
-   SECTION LABELS — แบ่งส่วนหน้าให้อ่านง่าย
-   ========================================== */
-.fk-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.fk-section-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #475569;
-  padding-left: 0.6rem;
-  border-left: 3px solid #1f6b43;
-  border-radius: 2px;
-  user-select: none;
-}
-
-/* ==========================================
-   MOTION — Fade-up แบบ staggered (smooth feel)
-   ========================================== */
-@keyframes fkFadeUp {
-  from { opacity: 0; transform: translateY(14px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-/* แต่ละ section เลื่อนขึ้นมาตอนโหลดหน้า (stagger ตามลำดับ) */
-main > * {
-  animation: fkFadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-main > *:nth-child(1)  { animation-delay: 0.00s; }
-main > *:nth-child(2)  { animation-delay: 0.05s; }
-main > *:nth-child(3)  { animation-delay: 0.10s; }
-main > *:nth-child(4)  { animation-delay: 0.15s; }
-main > *:nth-child(5)  { animation-delay: 0.20s; }
-main > *:nth-child(n+6) { animation-delay: 0.25s; }
-
-/* สลับมุมมองแล้ว section ค่อยๆ fade-in ใหม่ (class fk-view-in ใส่โดย JSชั่วคราว) */
-#tableView.fk-view-in, #cardsView.fk-view-in {
-  animation: fkFadeUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-/* การ์ดมือถือ: cascade ลงมาเป็นระเบียบ (เฉพาะตอนเพิ่งสลับมา) */
-#cardsView.fk-view-in > * {
-  animation: fkFadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-#cardsView > *:nth-child(1)  { animation-delay: 0.00s; }
-#cardsView > *:nth-child(2)  { animation-delay: 0.04s; }
-#cardsView > *:nth-child(3)  { animation-delay: 0.08s; }
-#cardsView > *:nth-child(4)  { animation-delay: 0.12s; }
-#cardsView > *:nth-child(5)  { animation-delay: 0.16s; }
-#cardsView > *:nth-child(6)  { animation-delay: 0.20s; }
-#cardsView > *:nth-child(7)  { animation-delay: 0.24s; }
-#cardsView > *:nth-child(8)  { animation-delay: 0.28s; }
-#cardsView > *:nth-child(9)  { animation-delay: 0.32s; }
-#cardsView > *:nth-child(n+10) { animation-delay: 0.36s; }
-
-/* เคารพผู้ใช้ที่ปิด animation */
-@media (prefers-reduced-motion: reduce) {
-  main > *, #tableView.fk-view-in, #cardsView.fk-view-in, #cardsView.fk-view-in > * {
-    animation: none !important;
+  html.dark .sheet-table thead th.bg-sky-100\/80,
+  html.dark .sheet-table thead th.bg-amber-100\/80,
+  html.dark .sheet-table thead th.bg-orange-100\/80,
+  html.dark .sheet-table thead th.bg-emerald-100\/80 { background-color: #e2e8f0 !important; }
+  html.dark .text-sky-950, html.dark .text-sky-900, html.dark .text-sky-900\/80,
+  html.dark .text-amber-950, html.dark .text-amber-900, html.dark .text-amber-800, html.dark .text-amber-700,
+  html.dark .text-orange-950, html.dark .text-orange-900,
+  html.dark .text-emerald-950, html.dark .text-emerald-900, html.dark .text-emerald-800, html.dark .text-emerald-700,
+  html.dark .text-teal-700, html.dark .text-teal-800,
+  html.dark .text-rose-900, html.dark .text-rose-800, html.dark .text-rose-700, html.dark .text-rose-600,
+  html.dark .text-indigo-950, html.dark .text-indigo-800, html.dark .text-indigo-700,
+  html.dark .text-violet-800, html.dark .text-violet-700,
+  html.dark .text-blue-800, html.dark .text-blue-700, html.dark .text-blue-600, html.dark .text-blue-500,
+  html.dark .text-slate-950 {
+    color: #0f172a !important;
   }
-  html { scroll-behavior: auto; }
+  html.dark .border-sky-100, html.dark .border-sky-200, html.dark .border-sky-300,
+  html.dark .border-amber-200, html.dark .border-amber-300,
+  html.dark .border-orange-100, html.dark .border-orange-200,
+  html.dark .border-emerald-200, html.dark .border-emerald-300,
+  html.dark .border-teal-200, html.dark .border-teal-300,
+  html.dark .border-rose-200, html.dark .border-rose-300,
+  html.dark .border-indigo-200, html.dark .border-indigo-300,
+  html.dark .border-blue-200, html.dark .border-blue-300,
+  html.dark .border-violet-200, html.dark .border-violet-300 { border-color: #cbd5e1 !important; }
+}
+
+
+/* KPI gradient cards — โทนเข้มใน dark mode */
+html.dark .from-amber-50.to-white {
+  background-color: #1a1409 !important;
+  background-image: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(30, 27, 75, 0.35)) !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+}
+html.dark .from-blue-50.to-white {
+  background-color: #0d1526 !important;
+  background-image: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(15, 23, 42, 0.5)) !important;
+  border-color: rgba(59, 130, 246, 0.4) !important;
+}
+/* KPI card icon watermark + labels */
+html.dark .from-amber-50.to-white .text-amber-700,
+html.dark .from-blue-50.to-white .text-blue-700 { opacity: 0.95; }
+
+/* hover states + focus ใน dark mode */
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-50\/80:hover,
+html.dark .hover\:bg-slate-50\/90:hover,
+html.dark .hover\:bg-slate-50\/70:hover,
+html.dark .hover\:bg-slate-100:hover { background-color: #1a2740 !important; }
+html.dark .hover\:bg-slate-200:hover { background-color: #2b3a55 !important; }
+html.dark .hover\:bg-slate-300:hover { background-color: #3b4c6b !important; }
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  background-color: #0d1526 !important;
+  box-shadow: 0 0 0 4px rgba(31, 107, 67, 0.3) !important;
 }

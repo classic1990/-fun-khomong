@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
-echo "==> [1/3] Checking JS syntax..."
+cd "$(dirname "$0")/.."
+echo "==> [1/4] Checking JS syntax..."
 find public -name "*.js" -exec node --check {} +
-echo "==> [2/3] Checking firebase.json..."
+echo "==> [2/4] Checking firebase.json + database rules..."
 node -e "JSON.parse(require('fs').readFileSync('firebase.json'))"
-echo "==> [3/3] Deploying to Firebase..."
+node -e "JSON.parse(require('fs').readFileSync('database.rules.json'))"
+echo "==> [3/4] Deploying to Firebase..."
 firebase deploy --only hosting
+firebase deploy --only database
+echo "==> [4/4] Done"
 echo "====================================================="
 echo "  Deployment Successful! https://classic-e8ab7.web.app"
 echo "====================================================="

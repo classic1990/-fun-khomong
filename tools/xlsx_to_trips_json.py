@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """แปลงรายงานเที่ยวรถโม่ปูน (.xlsx) เป็น trips-import.json สำหรับนำเข้าแอป Fun-Khomong"""
 import json
+import os
 import re
 import sys
 import openpyxl
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1] if len(sys.argv) > 1 else None
-OUT = sys.argv[2] if len(sys.argv) > 2 else 'trips-import.json'
+OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ROOT, 'data', 'trips-import.json')
 SHEET = 'ข้อมูลเต็ม (15 คอลัมน์)'
 
 FIELDS = ['date', 'tripNo', 'origin', 'destination', 'ticketNo',

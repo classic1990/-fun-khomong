@@ -1,12 +1,28 @@
-const CACHE_NAME = 'mixer-logbook-v5';
+const CACHE_NAME = 'mixer-logbook-v11';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/style.css',
-  '/app.js',
-  '/odo-auto.js',
+  '/js/core.js',
+  '/js/auth.js',
+  '/js/ui.js',
+  '/js/data.js',
+  '/js/render.js',
+  '/js/trip-form.js',
+  '/js/scan.js',
+  '/js/sync.js',
+  '/js/helpers.js',
+  '/js/scan-mode.js',
+  '/js/dashboard.js',
+  '/js/rtdb.js',
+  '/js/pwa.js',
+  '/js/odo-auto.js',
   '/manifest.json',
-  '/icon.svg'
+  '/icon.svg',
+  '/header-bg.jpg',
+  '/logo.svg',
+  '/icon-192.png',
+  '/icon-512.png'
 ];
 const APP_ORIGIN = self.location.origin;
 
@@ -44,7 +60,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   // 1) ไฟล์ในเว็บเดียวกัน: Network-first -> cache fallback
-  //    ทำให้ผู้ใช้ได้รับ app.js/index.html เวอร์ชันใหม่หลัง deploy เสมอ
+  //    ทำให้ผู้ใช้ได้รับไฟล์ JS/index.html เวอร์ชันใหม่หลัง deploy เสมอ
   //    และยังใช้งาน offline ได้จาก cache
   if (url.origin === APP_ORIGIN) {
     event.respondWith(

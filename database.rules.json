@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "trips": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email_verified === true && auth.token.email === 'duy.kan1234@gmail.com'",
+      "$tripId": {
+        ".validate": "!newData.exists() || newData.hasChild('id')"
+      }
+    },
+    "$other": {
+      ".read": false,
+      ".write": false
+    }
+  }
+}

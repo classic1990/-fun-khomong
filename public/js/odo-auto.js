@@ -343,6 +343,7 @@
       t[f] = fmt(v);
       t.__odoAuto = t.__odoAuto || {};
       t.__odoAuto[f] = true;
+      t.updatedAt = Date.now(); // ให้ RTDB LWW รู้ว่า record นี้เพิ่งถูกแก้
     };
     const clearAuto = (t, f) => { if (t.__odoAuto) t.__odoAuto[f] = false; };
     // เขียนได้เฉพาะ: ช่องว่าง หรือช่องที่เป็น auto อยู่แล้ว

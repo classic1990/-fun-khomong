@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="ตราสัญลักษณ์ บริษัท เสริมสิน">
+  <defs>
+    <linearGradient id="badge" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#16a34a"/>
+      <stop offset="0.5" stop-color="#15803d"/>
+      <stop offset="1" stop-color="#052e16"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8dc8a"/>
+      <stop offset="0.5" stop-color="#e8b93e"/>
+      <stop offset="1" stop-color="#b97f14"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.22"/>
+      <stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- วงตรา -->
+  <circle cx="60" cy="60" r="57" fill="url(#badge)"/>
+  <circle cx="60" cy="60" r="57" fill="url(#sheen)"/>
+  <circle cx="60" cy="60" r="57" fill="none" stroke="url(#gold)" stroke-width="2.6"/>
+  <circle cx="60" cy="60" r="52" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="1"/>
+
+  <!-- หมุดวงแหวน 4 จุด -->
+  <g fill="url(#gold)">
+    <circle cx="60" cy="4.5" r="2"/>
+    <circle cx="115.5" cy="60" r="2"/>
+    <circle cx="60" cy="115.5" r="2"/>
+    <circle cx="4.5" cy="60" r="2"/>
+  </g>
+
+  <!-- รถโม่ปูน (ด้านข้าง) -->
+  <g>
+    <!-- เงาใต้รถ -->
+    <ellipse cx="56" cy="80" rx="34" ry="3" fill="#052e16" opacity="0.35"/>
+    <g fill="#ffffff">
+      <!-- ลำตัว/แชสซี -->
+      <rect x="24" y="66" width="64" height="5" rx="2.5"/>
+      <!-- หัวรถ (cab) -->
+      <path d="M78 40 h10 l8 10 v16 h-18 z"/>
+      <path d="M82 44 h6 l5 6 h-11 z" fill="#d1fae5"/>
+      <rect x="90" y="52" width="4" height="4" rx="1" fill="#86efac"/>
+      <!-- ถังโม่ (drum) -->
+      <circle cx="52" cy="44" r="18"/>
+      <circle cx="52" cy="44" r="18" fill="none" stroke="#15803d" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <path d="M38 38 a18 18 0 0 1 22 -10" fill="none" stroke="#15803d" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M66 50 a18 18 0 0 1 -22 10" fill="none" stroke="#15803d" stroke-width="1.6" stroke-linecap="round"/>
+      <!-- ข้อต่อ drum-cab -->
+      <rect x="68" y="52" width="10" height="6" rx="2"/>
+      <!-- ล้อ -->
+      <circle cx="38" cy="74" r="6.5" fill="#0f172a"/>
+      <circle cx="38" cy="74" r="2.6" fill="#ffffff"/>
+      <circle cx="72" cy="74" r="6.5" fill="#0f172a"/>
+      <circle cx="72" cy="74" r="2.6" fill="#ffffff"/>
+      <circle cx="86" cy="72" r="5" fill="#0f172a"/>
+      <circle cx="86" cy="72" r="2" fill="#ffffff"/>
+    </g>
+  </g>
+
+  <!-- แถบชื่อบริษัท -->
+  <path d="M16 91 h88 v13 a8 8 0 0 1 -8 8 h-72 a8 8 0 0 1 -8 -8 z" fill="url(#gold)"/>
+  <path d="M16 91 h88 v2.5 h-88 z" fill="#ffffff" opacity="0.35"/>
+  <text x="60" y="102.5" text-anchor="middle" font-family="'Prompt','Kanit','Sarabun',sans-serif" font-size="12" font-weight="700" fill="#052e16" letter-spacing="1.5">เสริมสิน</text>
+  <text x="60" y="110.5" text-anchor="middle" font-family="'Prompt','Kanit','Sarabun',sans-serif" font-size="5.5" font-weight="600" fill="#15803d" letter-spacing="2.5">READY-MIX CONCRETE</text>
+</svg>
