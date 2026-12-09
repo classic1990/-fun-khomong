@@ -1,0 +1,21 @@
+{
+  "name": "fun-khomong",
+  "version": "1.0.0",
+  "description": "ระบบบันทึกเที่ยวรถโม่ปูน — Firebase Hosting PWA",
+  "private": true,
+  "directories": {
+    "doc": "docs",
+    "test": "tests"
+  },
+  "scripts": {
+    "lint": "eslint public/js tests tools public/sw.js",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0"
+  }
+}

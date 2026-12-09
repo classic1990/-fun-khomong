@@ -1,6 +1,6 @@
 // Unit tests for public/js/odo-auto.js — cascadeAllOdometers logic
 // Run: node --test tests/
-import { test, before } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
