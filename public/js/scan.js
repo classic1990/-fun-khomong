@@ -442,12 +442,15 @@ async function saveScannedTrip(e) {
   const oneWayRaw = document.getElementById('sOneWayDist')?.value?.trim() || document.getElementById('scanModal')?.dataset?.oneWayDist || '';
   const calc = computeArriveOdoFromOneWay(leaveOdoStr, oneWayRaw);
   const mode = e.submitter ? e.submitter.value : 'save';
+  const vehProfile = getTripProfile();
 
   const item = {
     id: 'trip-' + Date.now(),
     date: document.getElementById('sDate').value.trim(),
     tripNo: parseInt(document.getElementById('sTripNo').value, 10) || 1,
     ticketNo: ticketCode,
+    plate: String(vehProfile.plate || '').trim(),
+    driver: String(vehProfile.driver || '').trim(),
     origin: LOCKED_ORIGIN_NAME,
     destination: sanitizeThaiText(document.getElementById('sDestination').value),
     leaveTime: document.getElementById('sLeaveTime').value.trim(),

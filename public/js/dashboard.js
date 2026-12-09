@@ -165,9 +165,15 @@ function auditAndFixTripModalButtons() {
 
 function updateProjectAutocomplete() {
   const datalist = document.getElementById('projectList');
-  if (!datalist) return;
-  const destinations = [...new Set(trips.map(t => t.destination).filter(Boolean))];
-  datalist.innerHTML = destinations.map(d => `<option value="${esc(d)}">`).join('');
+  if (datalist) {
+    const destinations = [...new Set(trips.map(t => t.destination).filter(Boolean))];
+    datalist.innerHTML = destinations.map(d => `<option value="${esc(d)}">`).join('');
+  }
+  const originList = document.getElementById('originList');
+  if (originList) {
+    const origins = [...new Set(trips.map(t => t.origin).filter(Boolean))];
+    originList.innerHTML = origins.map(o => `<option value="${esc(o)}">`).join('');
+  }
 }
 
 function openAnalyticsModal() {

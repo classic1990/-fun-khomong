@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mixer-logbook-v12';
+const CACHE_NAME = 'mixer-logbook-v13';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -14,6 +14,8 @@ const PRECACHE_ASSETS = [
   '/js/helpers.js',
   '/js/scan-mode.js',
   '/js/dashboard.js',
+  '/js/maps.js',
+  '/js/reports.js',
   '/js/rtdb.js',
   '/js/pwa.js',
   '/js/odo-auto.js',

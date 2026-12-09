@@ -1,5 +1,6 @@
 // Unit tests for pure functions in public/js/helpers.js
 // Run: node --test tests/
+/* global parseUnifiedDate, getUnifiedDateSortKey, formatUnifiedDate, repairDateString, extractLastSixDocNo, timeToMinutes, sortTripsUnified, parseTicketRegex */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

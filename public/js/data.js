@@ -4,6 +4,97 @@
 // 7. DATA MANAGEMENT (LOCAL)
 // ==========================================
 
+const KEY_FLEET = 'mixer_fleet_v1';
+
+function loadFleet() {
+  try {
+    const raw = localStorage.getItem(KEY_FLEET);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+
+function saveFleet(fleet) {
+  localStorage.setItem(KEY_FLEET, JSON.stringify(fleet));
+  renderFleetList();
+}
+
+function renderFleetList() {
+  const fleet = loadFleet();
+  const list = document.getElementById('fleetList');
+  if (!list) return;
+  
+  const current = JSON.parse(localStorage.getItem(KEY_PROFILE) || '{}');
+  
+  if (fleet.length === 0) {
+    list.innerHTML = '<div class="text-center py-2 text-slate-400 text-[10px]">ยังไม่มีรถใน Fleet</div>';
+    return;
+  }
+  
+  list.innerHTML = fleet.map((t, i) => `
+    <div class="flex items-center justify-between p-2 rounded-xl border ${t.plate === current.plate ? 'border-blue-500 bg-blue-50' : 'border-slate-200 bg-white shadow-sm'}">
+      <div class="flex-1 min-w-0 cursor-pointer" onclick="selectTruckFromFleet(${i})" title="แตะเพื่อสลับเป็นคันนี้">
+        <div class="font-bold text-slate-800 text-xs">${esc(t.plate)}${t.plate === current.plate ? ' <span class="text-[9px] font-bold text-blue-600">(กำลังใช้)</span>' : ''}</div>
+        <div class="text-[10px] text-slate-500 truncate">${esc(t.driver)}${t.phone ? ' • ' + esc(t.phone) : ''}</div>
+      </div>
+      <button onclick="deleteTruckFromFleet(${i})" class="p-1.5 text-slate-400 hover:text-rose-500 transition-colors" title="ลบออกจาก Fleet">✕</button>
+    </div>
+  `).join('');
+}
+
+function addTruckToFleet() {
+  const plateEl = document.getElementById('fleetPlateInput');
+  const driverEl = document.getElementById('fleetDriverInput');
+  const phoneEl = document.getElementById('fleetPhoneInput');
+  const plate = (plateEl && plateEl.value || '').trim();
+  const driver = (driverEl && driverEl.value || '').trim();
+  const phone = (phoneEl && phoneEl.value || '').trim();
+  if (!plate) {
+    showToast('กรุณาระบุทะเบียนรถก่อน');
+    if (plateEl) plateEl.focus();
+    return;
+  }
+
+  const fleet = loadFleet();
+  const idx = fleet.findIndex(t => String(t.plate || '').trim() === plate);
+  if (idx !== -1) {
+    fleet[idx].driver = driver || fleet[idx].driver;
+    fleet[idx].phone = phone || fleet[idx].phone;
+    saveFleet(fleet);
+    showToast(`อัปเดตรถทะเบียน ${plate} แล้ว`);
+  } else {
+    fleet.push({ plate, driver, phone });
+    saveFleet(fleet);
+    showToast(`เพิ่มรถทะเบียน ${plate} เข้า Fleet แล้ว`);
+  }
+  if (plateEl) plateEl.value = '';
+  if (driverEl) driverEl.value = '';
+  if (phoneEl) phoneEl.value = '';
+  if (plateEl) plateEl.focus();
+}
+
+function deleteTruckFromFleet(index) {
+  if (!confirm('ยืนยันการลบรถคันนี้ออกจาก Fleet?')) return;
+  const fleet = loadFleet();
+  fleet.splice(index, 1);
+  saveFleet(fleet);
+}
+
+function selectTruckFromFleet(index) {
+  const fleet = loadFleet();
+  const t = fleet[index];
+  if (!t) return;
+  
+  const p = JSON.parse(localStorage.getItem(KEY_PROFILE) || '{}');
+  p.plate = t.plate;
+  p.driver = t.driver;
+  p.phone = t.phone || '';
+  
+  localStorage.setItem(KEY_PROFILE, JSON.stringify(p));
+  loadProfile();
+  renderFleetList();
+  showToast(`สลับเป็นรถทะเบียน ${t.plate} แล้ว`);
+}
+
 function loadProfile() {
   try {
     const p = JSON.parse(localStorage.getItem(KEY_PROFILE) || '{}');
@@ -12,6 +103,7 @@ function loadProfile() {
     document.getElementById('hdrDriver').value = p.driver || '';
     document.getElementById('hdrPhone').value = p.phone || '';
     document.getElementById('hdrMonth').value = p.month || 'พฤศจิกายน 2569';
+    renderFleetList();
   } catch (e) { console.error("Load profile error:", e); }
 }
 
@@ -24,6 +116,16 @@ function saveProfile() {
     month: document.getElementById('hdrMonth').value.trim()
   };
   localStorage.setItem(KEY_PROFILE, JSON.stringify(p));
+  
+  // Auto-update fleet if this truck exists
+  const fleet = loadFleet();
+  const idx = fleet.findIndex(t => t.plate === p.plate);
+  if (idx !== -1) {
+    fleet[idx].driver = p.driver;
+    fleet[idx].phone = p.phone;
+    saveFleet(fleet);
+  }
+  
   scheduleAutoBackup('profile');
 }
 

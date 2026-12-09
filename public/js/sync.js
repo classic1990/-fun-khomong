@@ -376,7 +376,7 @@ function restoreAutoBackup() {
 // whitelist field ที่อนุญาตให้นำเข้า — กัน field แปลกปลอมหลุดเข้าระบบ
 const IMPORT_SAFE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const IMPORT_SAFE_TICKET_RE = /^[0-9A-Za-z._-]{0,40}$/;
-const IMPORT_STRING_FIELDS = ['date','tripNo','origin','destination','leaveTime','leaveOdo','arriveTime','arriveOdo','loadedDist','pourStart','pourEnd','returnTime','returnOdo','cubes','remark'];
+const IMPORT_STRING_FIELDS = ['date','tripNo','origin','destination','leaveTime','leaveOdo','arriveTime','arriveOdo','loadedDist','pourStart','pourEnd','returnTime','returnOdo','cubes','remark','plate','driver','mapDist'];
 
 function sanitizeImportString(v, maxLen) {
   if (v === null || v === undefined) return '';

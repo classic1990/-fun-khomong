@@ -61,6 +61,7 @@ function updateMonthFilterOptions() {
 function getFilteredTrips() {
   const filter = (document.getElementById('filterDate') || {}).value || 'ALL';
   const monthFilter = (document.getElementById('filterMonth') || {}).value || 'ALL';
+  const vehicleFilter = (document.getElementById('filterVehicle') || {}).value || 'ALL';
   const q = ((document.getElementById('searchTrips') || {}).value || '').trim().toLowerCase();
   let list = trips;
   if (filter === 'TODAY') {
@@ -70,8 +71,41 @@ function getFilteredTrips() {
   if (monthFilter !== 'ALL') {
     list = list.filter(t => tripMonthKey(t) === monthFilter);
   }
+  if (vehicleFilter !== 'ALL') {
+    list = list.filter(t => getTripPlate(t) === vehicleFilter);
+  }
   if (q) list = list.filter(t => tripMatchesQuery(t, q));
   return sortTripsUnified(list);
+}
+
+// เติมตัวเลือกรถใน fleet + ทะเบียนที่มีในข้อมูล (เรียงจากน้อยไปมาก)
+let lastVehicleOptionsSig = '';
+function updateVehicleFilterOptions() {
+  const sel = document.getElementById('filterVehicle');
+  if (!sel) return;
+  const plates = new Set();
+  trips.forEach(t => {
+    const p = getTripPlate(t);
+    if (p) plates.add(p);
+  });
+  try {
+    loadFleet().forEach(t => {
+      const p = t && String(t.plate || '').trim();
+      if (p) plates.add(p);
+    });
+  } catch (e) {}
+  const sorted = Array.from(plates).sort((a, b) => a.localeCompare(b, 'th'));
+
+  const saved = localStorage.getItem(KEY_FILTER_VEHICLE);
+  let current = saved || sel.value || 'ALL';
+  if (current !== 'ALL' && !sorted.includes(current)) current = 'ALL';
+  const sig = sorted.join('|') + '>' + current;
+  if (sig === lastVehicleOptionsSig) return;
+  lastVehicleOptionsSig = sig;
+
+  sel.innerHTML = '<option value="ALL">ทุกคัน</option>'
+    + sorted.map(p => `<option value="${esc(p)}">🚛 ${esc(p)}</option>`).join('');
+  sel.value = current;
 }
 
 function renderTrips() {
@@ -117,6 +151,7 @@ function ensureXLSXLoaded() {
 function renderTripsView() {
   updateProjectAutocomplete();
   updateMonthFilterOptions();
+  updateVehicleFilterOptions();
   // จำค่าตัวกรองวันที่/เดือนที่ผู้ใช้เลือกไว้ข้ามการรีเฟรช
   // คืนค่า saved เฉพาะครั้งแรกที่ render — หลังจากนั้นใช้ค่าที่ user เลือกล่าสุดเสมอ
   const dateSel = document.getElementById('filterDate');
@@ -131,6 +166,10 @@ function renderTripsView() {
   const monthSel = document.getElementById('filterMonth');
   if (monthSel) {
     localStorage.setItem(KEY_FILTER_MONTH, monthSel.value || 'ALL');
+  }
+  const vehicleSel = document.getElementById('filterVehicle');
+  if (vehicleSel) {
+    localStorage.setItem(KEY_FILTER_VEHICLE, vehicleSel.value || 'ALL');
   }
   const filter = document.getElementById('filterDate').value;
   const today = formatUnifiedDate(getTodayInputDate());
@@ -349,7 +388,7 @@ function renderTableView(list, dayStats, isOwner) {
 
     html += `<tr class="hover:bg-slate-50/80 transition-colors">
       <td class="px-3 py-2.5 font-mono-num">${esc(t.date)}</td>
-      <td class="px-2.5 py-2.5 font-mono-num font-bold text-green-800 bg-green-50/60 rounded-lg">${esc(t.tripNo)}</td>
+      <td class="px-2.5 py-2.5 font-mono-num font-bold text-green-800 bg-green-50/60 rounded-lg">${esc(t.tripNo)}${(() => { const pl = getTripPlate(t); return pl ? `<div class="text-[9px] font-bold text-slate-400 tracking-wide">🚛 ${esc(pl)}</div>` : ''; })()}</td>
       <td class="px-3 py-2.5 font-semibold text-slate-800">${esc(t.origin)}</td>
       <td class="px-3.5 py-2.5 text-left font-semibold whitespace-normal min-w-[160px] text-slate-700">${esc(sanitizeThaiText(t.destination) || '-')}</td>
       <td class="px-3 py-2.5"><span class="inline-block font-mono-num font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg px-2 py-0.5">${esc(t.ticketNo || '-')}</span></td>
@@ -418,6 +457,7 @@ function renderCardsView(list, dayStats, isOwner) {
           <div class="flex items-center gap-2">
             <span class="bg-teal-700 text-white text-xs font-bold px-2.5 py-0.5 rounded-lg shadow-sm">เที่ยวที่ ${esc(t.tripNo)}</span>
             <span class="font-semibold text-slate-600">แพล้นท์: ${esc(t.origin || '-')}</span>
+            ${(() => { const pl = getTripPlate(t); return pl ? `<span class="text-[10px] font-bold bg-slate-100 border border-slate-300 text-slate-600 px-1.5 py-0.5 rounded-md">🚛 ${esc(pl)}</span>` : ''; })()}
             ${t.ticketNo ? `<span class="font-mono-num text-[11px] bg-indigo-50 border border-indigo-200 text-indigo-800 px-2 py-0.5 rounded-md font-bold">บิล #${esc(t.ticketNo)}</span>` : ''}
           </div>
           <div class="font-bold text-slate-900 text-sm mt-1.5">หน่วยงาน: ${esc(sanitizeThaiText(t.destination) || '-')}</div>
@@ -425,6 +465,7 @@ function renderCardsView(list, dayStats, isOwner) {
         <div class="text-right shrink-0">
           <div class="text-base font-extrabold text-rose-600 font-mono-num">${esc(t.cubes || '0')} คิว</div>
           ${t.loadedDist ? `<div class="text-[11px] font-bold text-teal-700 font-mono-num">ไป ${esc(t.loadedDist)} กม.</div>` : ''}
+          ${t.mapDist ? `<div class="text-[10px] font-bold text-sky-700 font-mono-num">แผนที่ ${esc(t.mapDist)} กม.</div>` : ''}
         </div>
       </div>
 

@@ -12,6 +12,19 @@ function getTodayThai() {
   return `${dd}/${mm}/${yy}`;
 }
 
+function getTripProfile() {
+  try {
+    const p = JSON.parse(localStorage.getItem(KEY_PROFILE) || '{}');
+    return p && typeof p === 'object' ? p : {};
+  } catch (e) { return {}; }
+}
+
+// ทะเบียนรถของเที่ยว — เที่ยวเก่าที่บันทึกก่อนมีระบบหลายคัน จะใช้ทะเบียนปัจจุบันของเครื่องแทน
+function getTripPlate(t) {
+  const own = t && t.plate != null ? String(t.plate).trim() : '';
+  return own || String(getTripProfile().plate || '').trim();
+}
+
 function getNowHHMM() {
   const d = new Date();
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

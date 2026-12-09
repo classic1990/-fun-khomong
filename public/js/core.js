@@ -31,6 +31,7 @@ const KEY_AUTO_SYNC = 'mixer_auto_sync_v1';
 const KEY_TRIP_DRAFT = 'mixer_trip_draft_v1';
 const KEY_FILTER_MONTH = 'mixer_filter_month';
 const KEY_FILTER_DATE = 'mixer_filter_date';
+const KEY_FILTER_VEHICLE = 'mixer_filter_vehicle';
 const KEY_RTDB_REPLACE = 'mixer_rtdb_replace_v1';
 
 const AUTHORIZED_OWNER_EMAIL = 'duy.kan1234@gmail.com';

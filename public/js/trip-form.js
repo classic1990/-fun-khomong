@@ -116,6 +116,7 @@ function openTripModal(editId = null) {
     }
   }
   tripModalSkipCloseConfirm = false;
+  if (typeof syncMapFormDefaults === 'function') syncMapFormDefaults(!!editId);
 
   autoCalcFormDist();
   modal.classList.remove('hidden');
@@ -148,6 +149,8 @@ function fillTripForm(t) {
   document.getElementById('fReturnOdo').value = t.returnOdo || '';
   document.getElementById('fCubes').value = t.cubes || '';
   document.getElementById('fRemark').value = t.remark || '';
+  const tm = document.getElementById('tripModal');
+  if (tm) tm.dataset.mapDist = t.mapDist || '';
 }
 
 function resetTripForm() {
@@ -228,12 +231,19 @@ async function saveTripForm(e) {
   const mode = e.submitter ? e.submitter.value : 'save';
   const editId = document.getElementById('editTripId').value;
   const dist = autoCalcFormDist();
+  const vehProfile = getTripProfile();
+  const tripModalEl = document.getElementById('tripModal');
+  // ตอนแก้ไข: คงทะเบียน/คนขับเดิมของเที่ยวไว้ (อย่าให้เปลี่ยนคันตาม profile ปัจจุบัน)
+  const prevForVehicle = editId ? trips.find(x => x.id === editId) : null;
 
   const item = {
     id: editId || ('trip-' + Date.now()),
     date: document.getElementById('fDate').value.trim(),
     tripNo: parseInt(document.getElementById('fTripNo').value, 10) || 1,
     ticketNo: extractLastSixDocNo(document.getElementById('fTicketNo').value),
+    plate: String((prevForVehicle && prevForVehicle.plate) || vehProfile.plate || '').trim(),
+    driver: String((prevForVehicle && prevForVehicle.driver) || vehProfile.driver || '').trim(),
+    mapDist: (tripModalEl && tripModalEl.dataset.mapDist) || '',
     origin: LOCKED_ORIGIN_NAME,
     destination: document.getElementById('fDestination').value.trim(),
     leaveTime: document.getElementById('fLeaveTime').value.trim(),
@@ -350,4 +360,15 @@ function quickStamp(id, field) {
   saveTrips();
   renderTrips();
   showToast(`ลงเวลา ${t[field]} สำเร็จ`);
+}
+
+function openGoogleMapsRoute() {
+  const origin = (document.getElementById('fOrigin') || {}).value || 'Plant';
+  const dest = (document.getElementById('fDestination') || {}).value || '';
+  if (!dest) {
+    showToast('กรุณาระบุชื่อหน่วยงานก่อนค้นหาเส้นทาง');
+    return;
+  }
+  const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(dest)}&travelmode=driving`;
+  window.open(url, '_blank');
 }

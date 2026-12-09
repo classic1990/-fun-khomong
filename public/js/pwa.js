@@ -152,8 +152,11 @@ function printDailyReport() {
   const periodLabel = (fd && fd.value === 'TODAY')
     ? `เฉพาะวันที่ ${formatUnifiedDate(getTodayInputDate())}`
     : 'ทุกรายการที่แสดง';
-  const filterNote = monthName ? ` • ${monthName}` : '';
+  const vehSel = document.getElementById('filterVehicle');
+  const vehName = vehSel && vehSel.value !== 'ALL' ? vehSel.value : '';
+  const filterNote = (monthName ? ` • ${monthName}` : '') + (vehName ? ` • รถ ${vehName}` : '');
 
+  const hasMap = list.some(t => t && t.mapDist);
   let cubesSum = 0, distSum = 0;
   const rows = list.map((t, i) => {
     cubesSum += parseFloat(t.cubes) || 0;
@@ -161,6 +164,7 @@ function printDailyReport() {
     return `<tr>
       <td class="c">${i + 1}</td>
       <td class="c">${esc(t.date || '-')}</td>
+      <td class="c">${esc(getTripPlate(t) || '-')}</td>
       <td class="c">${esc(t.tripNo || '-')}</td>
       <td class="c">${esc(t.ticketNo || '-')}</td>
       <td class="l">${esc(t.origin || '-')}</td>
@@ -170,6 +174,7 @@ function printDailyReport() {
       <td class="c">${esc(t.arriveTime || '-')}</td>
       <td class="c">${esc(t.arriveOdo || '-')}</td>
       <td class="c">${esc(t.loadedDist || '-')}</td>
+      ${hasMap ? `<td class="c">${esc(t.mapDist || '-')}</td>` : ''}
       <td class="c">${esc(t.pourStart || '-')}</td>
       <td class="c">${esc(t.pourEnd || '-')}</td>
       <td class="c">${esc(t.returnTime || '-')}</td>
@@ -216,8 +221,8 @@ function printDailyReport() {
   </div>
   <table>
     <thead><tr>
-      <th>ลำดับ</th><th>วันที่</th><th>เที่ยว</th><th>เลขที่เอกสาร</th><th>ต้นทาง</th><th>หน่วยงาน</th>
-      <th>ออก</th><th>ไมล์ออก</th><th>ถึง</th><th>ไมล์ถึง</th><th>กม.บรรทุก</th>
+      <th>ลำดับ</th><th>วันที่</th><th>ทะเบียน</th><th>เที่ยว</th><th>เลขที่เอกสาร</th><th>ต้นทาง</th><th>หน่วยงาน</th>
+      <th>ออก</th><th>ไมล์ออก</th><th>ถึง</th><th>ไมล์ถึง</th><th>กม.บรรทุก</th>${hasMap ? '<th>กม.แผนที่</th>' : ''}
       <th>เริ่มเท</th><th>เทเสร็จ</th><th>กลับ</th><th>ไมล์กลับ</th><th>คิว</th><th>หมายเหตุ</th>
     </tr></thead>
     <tbody>${rows}</tbody>
