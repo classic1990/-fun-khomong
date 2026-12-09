@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mixer-logbook-v11';
+const CACHE_NAME = 'mixer-logbook-v12';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
@@ -20,6 +20,7 @@ const PRECACHE_ASSETS = [
   '/manifest.json',
   '/icon.svg',
   '/header-bg.jpg',
+  '/header-bg.webp',
   '/logo.svg',
   '/icon-192.png',
   '/icon-512.png'
