@@ -9,13 +9,16 @@
   },
   "scripts": {
     "lint": "eslint public/js tests tools public/sw.js",
-    "test": "node --test tests/*.test.mjs"
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "verify": "npm run lint && npm test && find public -name \"*.js\" -exec node --check {} + && node -e \"JSON.parse(require('fs').readFileSync('firebase.json'));JSON.parse(require('fs').readFileSync('database.rules.json'))\""
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "eslint": "^10.16.0",
-    "globals": "^17.15.0"
+    "globals": "^17.15.0",
+    "typescript": "~5.9"
   }
 }

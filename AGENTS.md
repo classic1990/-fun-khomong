@@ -13,6 +13,8 @@
 - Syntax check only: `find public -name "*.js" -exec node --check {} +`
 - Unit tests: `npm test` (`node --test tests/*.test.mjs`, covers `odo-auto.js` odometer cascade logic)
 - Lint: `npm run lint` (ESLint flat config — `eslint.config.mjs` + auto-generated `eslint.globals.json` for the shared classic-script scope; 0 errors expected, `no-useless-escape` regex warnings are known/harmless)
+- Typecheck: `npm run typecheck` (`tsc --noEmit`, checkJs off by default — opt in per file with `// @ts-check`; externals declared in `types/globals.d.ts`. Note: use `./node_modules/.bin/tsc` directly — `npx` hangs in this environment)
+- Full verify (lint + test + syntax + JSON): `npm run verify` — `deploy.sh` runs tests automatically
 - Regenerate globals after adding/removing top-level declarations: see the extraction script approach in git history or re-run a top-level `function|const|let|var|window.X` scan over `public/js/*.js`
 
 ## Structure
