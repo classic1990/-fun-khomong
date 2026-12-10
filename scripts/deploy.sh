@@ -9,8 +9,10 @@ node -e "JSON.parse(require('fs').readFileSync('database.rules.json'))"
 echo "==> [2b/4] Running unit tests..."
 npm test --silent
 echo "==> [3/4] Deploying to Firebase..."
-firebase deploy --only hosting
-firebase deploy --only database
+# Hosting อยู่โปรเจกต์เดิม (classic-e8ab7) — URL ไม่เปลี่ยน
+firebase deploy --only hosting --project classic-e8ab7
+# ฐานข้อมูล (Auth + RTDB) ย้ายไปโปรเจกต์ใหม่ — deploy rules ไปที่นั่น
+firebase deploy --only database --project gen-lang-client-0835325637
 echo "==> [4/4] Done"
 echo "====================================================="
 echo "  Deployment Successful! https://classic-e8ab7.web.app"
