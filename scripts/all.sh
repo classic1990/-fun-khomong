@@ -12,7 +12,10 @@ die() { printf '\033[1;31mERR\033[0m %s\n' "$*" >&2; exit 1; }
 backup() {
   local d=".backups/$(date +%Y%m%d_%H%M%S)"
   mkdir -p "$d" && cp -r public/* "$d/" || die "Backup failed"
-  ls -1dt .backups/*/ 2>/dev/null | tail -n +11 | xargs -r rm -rf
+  # prune: ชื่อโฟลเดอร์เป็น timestamp เรียงตามเวลาอยู่แล้ว — ลบเก่าสุดเกิน 10
+  local dirs=(.backups/*/)
+  local n=${#dirs[@]} i
+  for ((i=0; i<n-10; i++)); do rm -rf "${dirs[$i]}"; done
   ok "Backup → $d"
 }
 
