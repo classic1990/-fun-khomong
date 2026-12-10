@@ -203,7 +203,9 @@ function parseTicketRegex(text) {
   }
 
   // 5. Cubes / จำนวน (ลบ.ม.) / Quantity (m3)
-  const qm = clean.match(/(?:จำนวน\s*\(?ลบ\.?ม\.?\)?|Quantity\s*\(?m3\)?|จำนวนคิว|คิว)\s*[:：-]?\s*(\d+(?:\.\d+)?)/i);
+  const qm = clean.match(/(?:จำนวน\s*\(?ลบ\.?ม\.?\)?|ปริมาณ\s*\(?ลบ\.?ม\.?\)?|ปริมาณ\s*\(?m3\)?|Quantity\s*\(?m3\)?|จำนวนคิว|คิว)\s*[:：-]?\s*(\d+(?:\.\d+)?)/i) ||
+             clean.match(/(?:ปริมาณ|Quantity)\s*[^0-9\n]{0,15}(\d+(?:\.\d+)?)\s*(?:m3|ลบ\.?ม\.?)/i) ||
+             clean.match(/(\d+(?:\.\d+)?)\s*(?:m3|ลบ\.?ม\.?)/i);
   if (qm) {
     res.cubes = qm[1];
   } else {
@@ -218,7 +220,7 @@ function parseTicketRegex(text) {
   if (oneWayMatch) res.oneWayDist = oneWayMatch[1];
 
   // 7. Leave Time / เวลาที่ออก (HH:MM)
-  const tm = clean.match(/(?:เวลาที่ออก|เวลาออก|ออกรถ|เวลา)\s*(?:\(Time\))?\s*[:：-]?\s*(\d{1,2})[:.](\d{2})/i);
+  const tm = clean.match(/(?:เวลาที่ออก|เวลาออก|ออกรถ|เวลา|Time)\s*(?:\(Time\))?\s*[:：-]?\s*(\d{1,2})[:.](\d{2})/i);
   if (tm) {
     const hh = parseInt(tm[1], 10);
     const mm = parseInt(tm[2], 10);
