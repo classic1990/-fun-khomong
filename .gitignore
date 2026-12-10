@@ -8,6 +8,7 @@
 # Node / Dependencies
 node_modules/
 npm-debug.log*
+firebase-debug.log
 
 # OS Files
 .DS_Store
