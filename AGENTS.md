@@ -5,7 +5,7 @@
 ## Commands
 
 ```bash
-./scripts/manage.sh     # เมนูจัดการ: preview / syntax check / backup / restore / deploy
+./scripts/all.sh         # All-in-one manager: preview / backup / restore / deploy / git push (no args = menu)
 ./scripts/deploy.sh     # deploy.sh — JS syntax check + firebase deploy (hosting + database)
 ```
 
@@ -21,8 +21,8 @@
 
 - `public/` — Firebase hosting root (everything here is publicly served)
 - `public/js/` — app modules, **classic scripts (NOT ES modules), load order matters** — order is defined by `<script>` tags at the bottom of `index.html`. All files share globals; `odo-auto.js` must load last.
-- `scripts/` — ops scripts (manage.sh, deploy.sh) — both `cd` to project root, safe to run from anywhere
-- `tools/` — one-off patch scripts + `xlsx_to_trips_json.py` (outputs to `data/trips-import.json`)
+- `scripts/` — ops scripts (all.sh = main entry, deploy.sh) — both `cd` to project root, safe to run from anywhere. Root `manage.sh` is a symlink to `all.sh`
+- `tools/` — `xlsx_to_trips_json.py` importer + `patches/` (one-off historical patch scripts)
 - `data/` — local business data, gitignored
 - `docs/` — README.md, GEMINI.md, FUN-KHOMONG-FIELD-MANUAL.md
 - `.backups/` — timestamped snapshots of `public/` (auto-pruned to 10)
@@ -31,7 +31,7 @@
 
 - `firebase.json` — hosting config (`public` dir, cache headers, SPA rewrite)
 - `database.rules.json` — RTDB rules (deployed via `firebase deploy --only database`)
-- `public/sw.js` — service worker; **bump `CACHE_NAME` (currently `mixer-logbook-v11`) whenever precache assets or JS modules change**
+- `public/sw.js` — service worker; **bump `CACHE_NAME` (currently `mixer-logbook-v14`) whenever precache assets or JS modules change**
 
 ## Conventions
 

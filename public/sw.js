@@ -1,9 +1,10 @@
-const CACHE_NAME = 'mixer-logbook-v13';
+const CACHE_NAME = 'mixer-logbook-v14';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/style.css',
   '/js/core.js',
+  '/js/tailwind.config.js',
   '/js/auth.js',
   '/js/ui.js',
   '/js/data.js',

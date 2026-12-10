@@ -98,27 +98,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    // Theme: Corporate Green — เขียว-ขาว ดูมืออาชีพ น่าเชื่อถือ
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            blue: {
-              50: '#f0fdf4', 100: '#dcfce7', 200: '#bbf7d0', 300: '#86efac',
-              400: '#4ade80', 500: '#22c55e', 600: '#16a34a', 700: '#15803d',
-              800: '#166534', 900: '#14532d', 950: '#052e16'
-            },
-            indigo: {
-              50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 300: '#5eead4',
-              400: '#2dd4bf', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e',
-              800: '#115e59', 900: '#134e4a', 950: '#042f2e'
-            }
-          }
-        }
-      }
-    };
-  </script>
+  <script src="js/tailwind.config.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
@@ -129,34 +109,6 @@
 
 
 
-
-<!-- __KHOMONG_UPGRADE_V2__ -->
-<style>
-.khomong-dup-row,
-.khomong-dup-card {
-  background-color: #fef2f2 !important;
-  outline: 2px solid #ef4444 !important;
-  outline-offset: -2px;
-}
-.khomong-dup-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
-  margin-left: 6px;
-  border-radius: 9999px;
-  font-size: 11px;
-  font-weight: 700;
-  background: #fee2e2;
-  color: #b91c1c;
-  border: 1px solid #fca5a5;
-  vertical-align: middle;
-}
-.khomong-hidden-by-dup {
-  display: none !important;
-}
-</style>
-<!-- /__KHOMONG_UPGRADE_V2__ -->
 
   <!-- Google Tag Manager -->
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-K4J93F9R"></script>
@@ -1288,16 +1240,5 @@ function json_(object) {
   <script src="js/rtdb.js"></script>
   <script src="js/pwa.js"></script>
   <script src="js/odo-auto.js"></script>
-
-<!-- PWA SERVICE WORKER REGISTRATION -->
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
-      .then(reg => console.log('ServiceWorker registered: ', reg.scope))
-      .catch(err => console.log('ServiceWorker registration failed: ', err));
-  });
-}
-</script>
 </body>
 </html>

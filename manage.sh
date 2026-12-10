@@ -1,1 +1,1 @@
-scripts/manage.sh
+scripts/all.sh
