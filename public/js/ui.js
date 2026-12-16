@@ -54,6 +54,61 @@ function initScrollTopBtn() {
 }
 window.addEventListener('DOMContentLoaded', initScrollTopBtn);
 
+// ==========================================
+// PULL TO REFRESH — ดึงลงที่ด้านบนของหน้าเพื่อรีเฟรชข้อมูล (มือถือ)
+// ==========================================
+function initPullToRefresh() {
+  if (!('ontouchstart' in window)) return;
+  const THRESHOLD = 72;
+  let startY = 0, active = false, dist = 0;
+
+  const indicator = document.createElement('div');
+  indicator.id = 'fkPullIndicator';
+  indicator.className = 'fk-ptr hidden fixed left-1/2 top-2 -translate-x-1/2 z-40 px-4 py-2 rounded-full bg-slate-900/90 text-white text-[11px] font-bold shadow-lg flex items-center gap-1.5 pointer-events-none';
+  indicator.innerHTML = '<span class="fk-ptr-arrow inline-block transition-transform">↓</span><span class="fk-ptr-text">ดึงเพื่อรีเฟรช</span>';
+  document.body.appendChild(indicator);
+  const arrow = indicator.querySelector('.fk-ptr-arrow');
+  const textEl = indicator.querySelector('.fk-ptr-text');
+
+  function modalOpen() {
+    return ['tripModal', 'scanModal', 'settingsModal', 'confirmModal', 'analyticsModal']
+      .some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
+  }
+
+  document.addEventListener('touchstart', (e) => {
+    if (modalOpen() || window.scrollY > 0 || e.touches.length !== 1) { active = false; return; }
+    startY = e.touches[0].clientY;
+    active = true;
+    dist = 0;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!active) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy <= 0 || window.scrollY > 0) { dist = 0; indicator.classList.add('hidden'); return; }
+    dist = Math.min(dy * 0.5, 110);
+    indicator.classList.remove('hidden');
+    indicator.style.transform = `translateX(-50%) translateY(${Math.min(dist, 64)}px)`;
+    arrow.style.transform = dist >= THRESHOLD ? 'rotate(180deg)' : '';
+    textEl.textContent = dist >= THRESHOLD ? 'ปล่อยเพื่อรีเฟรช' : 'ดึงเพื่อรีเฟรช';
+    if (dy > 8) e.preventDefault(); // กัน overscroll ของเบราว์เซอร์ขณะดึง
+  }, { passive: false });
+
+  document.addEventListener('touchend', () => {
+    if (!active) return;
+    active = false;
+    indicator.classList.add('hidden');
+    indicator.style.transform = '';
+    if (dist >= THRESHOLD) {
+      showToast('กำลังรีเฟรชข้อมูล...');
+      renderTrips();
+      queueAutoSync(300, 'pull-refresh');
+    }
+    dist = 0;
+  }, { passive: true });
+}
+window.addEventListener('DOMContentLoaded', initPullToRefresh);
+
 function esc(v) {
   return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }

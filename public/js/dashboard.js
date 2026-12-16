@@ -255,6 +255,38 @@ function renderAnalytics() {
         `).join('');
   }
 
+  // Daily chart — 14 วันล่าสุด เรียงจากเก่าไปใหม่ (ซ้าย→ขวา)
+  const dailyMap = {};
+  trips.forEach(t => {
+    const d = String(t.date || '').trim();
+    if (!d) return;
+    if (!dailyMap[d]) dailyMap[d] = { cubes: 0, trips: 0, sortKey: getUnifiedDateSortKey(d) };
+    dailyMap[d].cubes += parseFloat(t.cubes) || 0;
+    dailyMap[d].trips += 1;
+  });
+  const dailyChartBox = document.getElementById('anaDailyChart');
+  if (dailyChartBox) {
+    const dailyRows = Object.entries(dailyMap)
+      .sort((a, b) => a[1].sortKey - b[1].sortKey)
+      .slice(-14);
+    if (!dailyRows.length) {
+      dailyChartBox.innerHTML = '<div class="text-center text-slate-400 py-3 text-xs">ยังไม่มีข้อมูลสำหรับแสดงกราฟ</div>';
+    } else {
+      const maxDaily = Math.max(...dailyRows.map(x => x[1].cubes), 0.001);
+      dailyChartBox.innerHTML = dailyRows.map(([d, data]) => {
+        const pct = Math.min(100, Math.max(4, Math.round((data.cubes / maxDaily) * 100)));
+        return `
+          <div class="flex items-center gap-2">
+            <span class="w-16 shrink-0 text-right text-[10px] font-bold text-slate-600 font-mono-num">${esc(d)}</span>
+            <div class="flex-1 bg-slate-200 rounded-full h-4 overflow-hidden relative">
+              <div class="bg-gradient-to-r from-teal-500 to-blue-600 h-4 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              <span class="absolute inset-0 flex items-center px-2 text-[10px] font-bold text-slate-800">${data.cubes.toFixed(1)} คิว • ${data.trips} เที่ยว</span>
+            </div>
+          </div>`;
+      }).join('');
+    }
+  }
+
   // Update monthly visual chart
   const monthlyChartBox = document.getElementById('anaMonthlyChart');
   if (monthlyChartBox) {

@@ -73,10 +73,17 @@ function addTruckToFleet() {
 }
 
 function deleteTruckFromFleet(index) {
-  if (!confirm('ยืนยันการลบรถคันนี้ออกจาก Fleet?')) return;
   const fleet = loadFleet();
-  fleet.splice(index, 1);
-  saveFleet(fleet);
+  const t = fleet[index];
+  if (!t) return;
+  askConfirm(`ลบรถทะเบียน ${t.plate}?`, 'รถคันนี้จะถูกลบออกจากรายการ Fleet (เที่ยวที่บันทึกไว้แล้วไม่หาย)', 'ลบ', () => {
+    const fresh = loadFleet();
+    const idx = fresh.findIndex(x => String(x.plate || '').trim() === String(t.plate || '').trim());
+    if (idx !== -1) {
+      fresh.splice(idx, 1);
+      saveFleet(fresh);
+    }
+  });
 }
 
 function selectTruckFromFleet(index) {

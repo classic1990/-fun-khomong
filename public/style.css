@@ -1472,3 +1472,30 @@ html.dark textarea:focus {
   .fk-scroll-top { animation: none; }
   .fk-scroll-top:hover { transform: none; }
 }
+
+/* ==========================================
+   SORTABLE TABLE HEADERS
+   ========================================== */
+.fk-th-sort {
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease;
+}
+.fk-th-sort:hover {
+  filter: brightness(0.96);
+}
+.fk-sort-arrow {
+  display: inline-block;
+  min-width: 1em;
+  margin-left: 0.2em;
+  font-size: 0.85em;
+  color: #417e2a;
+}
+.fk-th-sort--active .fk-sort-arrow {
+  color: #14532d;
+}
+html.dark .fk-sort-arrow { color: #89e150; }
+html.dark .fk-th-sort--active .fk-sort-arrow { color: #c7fd93; }
+@media print {
+  .fk-th-sort { cursor: default; }
+}

@@ -414,28 +414,28 @@
         <table class="sheet-table w-full border-collapse text-xs text-center whitespace-nowrap">
           <thead>
             <tr>
-              <th rowspan="2" class="px-3 py-3 bg-slate-100 text-slate-800">ว/ด/ป</th>
-              <th rowspan="2" class="px-2.5 py-3 bg-slate-100 text-slate-800">ลำดับ<br>เที่ยว</th>
-              <th rowspan="2" class="px-3 py-3 bg-slate-100 text-slate-800">ต้นทาง</th>
-              <th rowspan="2" class="px-3.5 py-3 bg-slate-100 text-slate-800 min-w-[170px]">หน่วยงาน</th>
-              <th rowspan="2" class="px-3 py-3 bg-slate-100 text-slate-800">เลขที่เอกสาร (No)<br><span class="text-[10px] font-normal text-slate-500">(6 ตัวหลัง)</span></th>
+              <th rowspan="2" data-sort="date" class="fk-th-sort px-3 py-3 bg-slate-100 text-slate-800">ว/ด/ป<span class="fk-sort-arrow"></span></th>
+              <th rowspan="2" data-sort="tripNo" class="fk-th-sort px-2.5 py-3 bg-slate-100 text-slate-800">ลำดับ<br>เที่ยว<span class="fk-sort-arrow"></span></th>
+              <th rowspan="2" data-sort="origin" class="fk-th-sort px-3 py-3 bg-slate-100 text-slate-800">ต้นทาง<span class="fk-sort-arrow"></span></th>
+              <th rowspan="2" data-sort="destination" class="fk-th-sort px-3.5 py-3 bg-slate-100 text-slate-800 min-w-[170px]">หน่วยงาน<span class="fk-sort-arrow"></span></th>
+              <th rowspan="2" data-sort="ticketNo" class="fk-th-sort px-3 py-3 bg-slate-100 text-slate-800">เลขที่เอกสาร (No)<br><span class="text-[10px] font-normal text-slate-500">(6 ตัวหลัง)</span><span class="fk-sort-arrow"></span></th>
               <th colspan="2" class="px-2.5 py-1.5 bg-sky-100/80 text-sky-950 font-bold border-b border-sky-200">ออกจากแพล้นท์</th>
               <th colspan="2" class="px-2.5 py-1.5 bg-amber-100/80 text-amber-950 font-bold border-b border-amber-200">ถึงหน้างาน</th>
-              <th rowspan="2" class="px-3 py-3 bg-slate-100 text-slate-800">ระยะทาง<br>รถหนัก</th>
+              <th rowspan="2" data-sort="loadedDist" class="fk-th-sort px-3 py-3 bg-slate-100 text-slate-800">ระยะทาง<br>รถหนัก<span class="fk-sort-arrow"></span></th>
               <th colspan="2" class="px-2.5 py-1.5 bg-orange-100/80 text-orange-950 font-bold border-b border-orange-200">เวลาหมุน</th>
               <th colspan="2" class="px-2.5 py-1.5 bg-emerald-100/80 text-emerald-950 font-bold border-b border-emerald-200">กลับถึงแพล้นท์</th>
-              <th rowspan="2" class="px-3 py-3 bg-slate-100 text-slate-800">จำนวน<br>คิว</th>
+              <th rowspan="2" data-sort="cubes" class="fk-th-sort px-3 py-3 bg-slate-100 text-slate-800">จำนวน<br>คิว<span class="fk-sort-arrow"></span></th>
               <th rowspan="2" class="px-3.5 py-3 bg-slate-900 text-white min-w-[180px]">หมายเหตุ (Remark)</th>
             </tr>
             <tr>
-              <th class="px-2.5 py-2 bg-sky-50 text-[11px] text-sky-900">เวลา</th>
-              <th class="px-2.5 py-2 bg-sky-50 text-[11px] text-sky-900">เลขไมล์</th>
-              <th class="px-2.5 py-2 bg-amber-50 text-[11px] text-amber-900">เวลา</th>
-              <th class="px-2.5 py-2 bg-amber-50 text-[11px] text-amber-900">เลขไมล์</th>
-              <th class="px-2.5 py-2 bg-orange-50 text-[11px] text-orange-900">เริ่มหมุน</th>
-              <th class="px-2.5 py-2 bg-orange-50 text-[11px] text-orange-900">หมุนเสร็จ</th>
-              <th class="px-2.5 py-2 bg-emerald-50 text-[11px] text-emerald-900">เวลา</th>
-              <th class="px-2.5 py-2 bg-emerald-50 text-[11px] text-emerald-900">เลขไมล์</th>
+              <th data-sort="leaveTime" class="fk-th-sort px-2.5 py-2 bg-sky-50 text-[11px] text-sky-900">เวลา<span class="fk-sort-arrow"></span></th>
+              <th data-sort="leaveOdo" class="fk-th-sort px-2.5 py-2 bg-sky-50 text-[11px] text-sky-900">เลขไมล์<span class="fk-sort-arrow"></span></th>
+              <th data-sort="arriveTime" class="fk-th-sort px-2.5 py-2 bg-amber-50 text-[11px] text-amber-900">เวลา<span class="fk-sort-arrow"></span></th>
+              <th data-sort="arriveOdo" class="fk-th-sort px-2.5 py-2 bg-amber-50 text-[11px] text-amber-900">เลขไมล์<span class="fk-sort-arrow"></span></th>
+              <th data-sort="pourStart" class="fk-th-sort px-2.5 py-2 bg-orange-50 text-[11px] text-orange-900">เริ่มหมุน<span class="fk-sort-arrow"></span></th>
+              <th data-sort="pourEnd" class="fk-th-sort px-2.5 py-2 bg-orange-50 text-[11px] text-orange-900">หมุนเสร็จ<span class="fk-sort-arrow"></span></th>
+              <th data-sort="returnTime" class="fk-th-sort px-2.5 py-2 bg-emerald-50 text-[11px] text-emerald-900">เวลา<span class="fk-sort-arrow"></span></th>
+              <th data-sort="returnOdo" class="fk-th-sort px-2.5 py-2 bg-emerald-50 text-[11px] text-emerald-900">เลขไมล์<span class="fk-sort-arrow"></span></th>
             </tr>
           </thead>
           <tbody id="tripTableBody" class="divide-y divide-slate-200"></tbody>
@@ -1197,6 +1197,13 @@ function json_(object) {
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
           <h3 class="font-bold text-slate-800 text-xs sm:text-sm">📊 กราฟแสดงปริมาณคิวรายเดือน (Monthly Visual Chart)</h3>
           <div id="anaMonthlyChart" class="space-y-2 pt-1">
+            <div class="text-center text-slate-400 py-3 text-xs">ยังไม่มีข้อมูลสำหรับแสดงกราฟ</div>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-slate-800 text-xs sm:text-sm">📈 ปริมาณคิวรายวัน (14 วันล่าสุด)</h3>
+          <div id="anaDailyChart" class="space-y-1.5 pt-1">
             <div class="text-center text-slate-400 py-3 text-xs">ยังไม่มีข้อมูลสำหรับแสดงกราฟ</div>
           </div>
         </div>

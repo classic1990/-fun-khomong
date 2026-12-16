@@ -168,6 +168,93 @@ function updateVehicleFilterOptions() {
   sel.value = current;
 }
 
+// ==========================================
+// TABLE COLUMN SORTING — คลิกหัวตารางเพื่อเรียง (วน asc → desc → คืนค่าเริ่มต้น)
+// ==========================================
+const KEY_TABLE_SORT = 'mixer_table_sort_v1';
+let tableSort = { key: 'default', dir: 1 };
+try {
+  const savedSort = JSON.parse(localStorage.getItem(KEY_TABLE_SORT) || 'null');
+  if (savedSort && typeof savedSort.key === 'string') tableSort = savedSort;
+} catch (e) {}
+
+const TABLE_SORT_KEYS = new Set([
+  'date', 'tripNo', 'origin', 'destination', 'ticketNo',
+  'leaveTime', 'leaveOdo', 'arriveTime', 'arriveOdo',
+  'loadedDist', 'pourStart', 'pourEnd', 'returnTime', 'returnOdo', 'cubes'
+]);
+
+function tableSortValue(t, key) {
+  if (!t) return '';
+  switch (key) {
+    case 'date': return getUnifiedDateSortKey(t.date);
+    case 'tripNo': return parseInt(t.tripNo, 10) || 0;
+    case 'leaveTime': case 'arriveTime': case 'pourStart': case 'pourEnd': case 'returnTime':
+      return timeToMinutes(t[key]);
+    case 'leaveOdo': case 'arriveOdo': case 'returnOdo': case 'loadedDist': case 'cubes': {
+      const n = toSafeNum(t[key]);
+      return n === null ? -Infinity : n;
+    }
+    case 'ticketNo': return String(t.ticketNo || '').toLowerCase();
+    default: return String(t[key] || '').toLowerCase();
+  }
+}
+
+function applyTableSort(list) {
+  if (!Array.isArray(list)) return [];
+  if (!tableSort.key || tableSort.key === 'default' || !TABLE_SORT_KEYS.has(tableSort.key)) {
+    return sortTripsUnified(list);
+  }
+  const dir = tableSort.dir === -1 ? -1 : 1;
+  const key = tableSort.key;
+  return list.slice().sort((a, b) => {
+    const va = tableSortValue(a, key);
+    const vb = tableSortValue(b, key);
+    // ค่าว่าง (-Infinity) ให้ไปอยู่ท้ายเสมอ ไม่ว่า asc หรือ desc
+    if (va === -Infinity && vb === -Infinity) return 0;
+    if (va === -Infinity) return 1;
+    if (vb === -Infinity) return -1;
+    if (va !== vb) return (va < vb ? -1 : 1) * dir;
+    // tie-break ด้วยลำดับมาตรฐานเดิม (วัน → เที่ยว → เวลาออก)
+    const ka = getUnifiedDateSortKey(a && a.date);
+    const kb = getUnifiedDateSortKey(b && b.date);
+    if (ka !== kb) return ka - kb;
+    const ta = parseInt((a && a.tripNo) || 0, 10) || 0;
+    const tb = parseInt((b && b.tripNo) || 0, 10) || 0;
+    if (ta !== tb) return ta - tb;
+    return String((a && a.leaveTime) || '').localeCompare(String((b && b.leaveTime) || ''));
+  });
+}
+
+function updateSortIndicators() {
+  document.querySelectorAll('.sheet-table th[data-sort]').forEach(th => {
+    const arrow = th.querySelector('.fk-sort-arrow');
+    if (!arrow) return;
+    const active = tableSort.key === th.dataset.sort;
+    th.classList.toggle('fk-th-sort--active', active);
+    arrow.textContent = active ? (tableSort.dir === -1 ? '▼' : '▲') : '';
+  });
+}
+
+function cycleTableSort(key) {
+  if (!TABLE_SORT_KEYS.has(key)) return;
+  if (tableSort.key !== key) {
+    tableSort = { key, dir: 1 };
+  } else if (tableSort.dir === 1) {
+    tableSort = { key, dir: -1 };
+  } else {
+    tableSort = { key: 'default', dir: 1 };
+  }
+  try { localStorage.setItem(KEY_TABLE_SORT, JSON.stringify(tableSort)); } catch (e) {}
+  renderTrips();
+}
+
+// bind ครั้งเดียว — click ที่หัวคอลัมน์ที่มี data-sort
+document.addEventListener('click', (ev) => {
+  const th = ev.target && ev.target.closest ? ev.target.closest('.sheet-table th[data-sort]') : null;
+  if (th) cycleTableSort(th.dataset.sort);
+});
+
 function renderTrips() {
   try {
     sanitizeTripsInPlace();
@@ -233,7 +320,8 @@ function renderTripsView() {
   }
   const filter = (document.getElementById('filterDate') || {}).value || 'ALL';
   const today = formatUnifiedDate(getTodayInputDate());
-  const list = getFilteredTrips();
+  const list = applyTableSort(getFilteredTrips());
+  updateSortIndicators();
   const isOwner = currentRole === 'owner';
 
   // Stats calculation
@@ -443,7 +531,9 @@ function renderTableView(list, dayStats, isOwner) {
         <input type="text" value="${esc(t.remark || '')}" onchange="updateTripRemark('${jsId(t.id)}', this.value)" placeholder="" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-medium focus:bg-white focus:border-blue-600 focus:outline-none" ${isOwner ? '' : 'disabled'} />
         ${isOwner ? `<button onclick="openTripModal('${jsId(t.id)}')" class="text-slate-500 hover:text-blue-600 p-1 text-xs font-bold shrink-0" title="แก้ไข">✏️</button><button onclick="deleteTrip('${jsId(t.id)}')" class="text-rose-500 hover:text-rose-700 p-1 text-xs font-bold shrink-0" title="ลบ">🗑️</button>` : ''}
       </div>
-      <div class="flex items-center gap-1.5">${syncBadge}<span class="text-[10px] text-slate-400 font-medium">สถานะ Sheet</span></div>
+      <div class="flex items-center gap-1.5 flex-wrap">${syncBadge}${isTripComplete(t)
+        ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300" title="ข้อมูลครบถ้วน: ปลายทาง/เลขบิล/เวลา/ไมล์/คิว">ครบ ✓</span>'
+        : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-300" title="ข้อมูลยังไม่ครบ — ดูปุ่มขั้นตอนถัดไปในมุมมองการ์ด">ยังไม่ครบ</span>'}<span class="text-[10px] text-slate-400 font-medium">สถานะ Sheet</span></div>
     </div>`;
 
     html += `<tr class="hover:bg-slate-50/80 transition-colors">
