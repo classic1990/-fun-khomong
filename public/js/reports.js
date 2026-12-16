@@ -91,23 +91,23 @@ function buildPdfReportChunkHTML(list, meta, startIdx, isFirst, isLast, totals) 
 
   return `<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><style>
     * { box-sizing: border-box; }
-    body { font-family: 'Sarabun','IBM Plex Sans Thai',Tahoma,sans-serif; color:#111; margin:0; background:#fff; }
+    body { font-family: 'Sarabun','IBM Plex Sans Thai',Tahoma,sans-serif; color:#111111; margin:0; background:#ffffff; }
     .page { width: 1122px; padding: 18px 22px; }
-    .masthead { text-align:center; border-top:4px double #14532d; border-bottom:4px double #14532d; padding:8px 0 10px; margin-bottom:8px; }
+    .masthead { text-align:center; border-top:4px double #417e2a; border-bottom:4px double #417e2a; padding:8px 0 10px; margin-bottom:8px; }
     .masthead img { width:52px; height:52px; }
     .company { font-size:19px; font-weight:700; }
-    .doc-title { font-size:11.5px; font-weight:700; letter-spacing:2px; color:#14532d; margin-top:2px; }
-    .meta { display:flex; justify-content:space-between; font-size:9.5px; color:#333; margin:6px 0 8px; }
+    .doc-title { font-size:11.5px; font-weight:700; letter-spacing:2px; color:#417e2a; margin-top:2px; }
+    .meta { display:flex; justify-content:space-between; font-size:9.5px; color:#333333; margin:6px 0 8px; }
     table { width:100%; border-collapse:collapse; }
-    th, td { border:1px solid #333; padding:2.5px 4px; text-align:center; font-size:9px; }
-    th { background:#14532d; color:#fff; font-size:8.5px; }
+    th, td { border:1px solid #333333; padding:2.5px 4px; text-align:center; font-size:9px; }
+    th { background:#417e2a; color:#ffffff; font-size:8.5px; }
     td.l { text-align:left; }
     td.c { text-align:center; }
     td.strong { font-weight:700; color:#b91c1c; }
-    tr:nth-child(even) td { background:#f2f7f3; }
+    tr:nth-child(even) td { background:#f7fff0; }
     .summary { margin-top:10px; display:flex; gap:14px; font-size:11px; font-weight:700; }
-    .summary span { border:1px solid #14532d; border-radius:6px; padding:4px 10px; color:#14532d; }
-    .foot { margin-top:26px; display:flex; justify-content:space-between; font-size:10.5px; color:#555; }
+    .summary span { border:1px solid #417e2a; border-radius:6px; padding:4px 10px; color:#417e2a; }
+    .foot { margin-top:26px; display:flex; justify-content:space-between; font-size:10.5px; color:#555555; }
   </style></head><body>
   <div class="page">
     <div class="masthead">
@@ -135,7 +135,7 @@ function buildPdfReportChunkHTML(list, meta, startIdx, isFirst, isLast, totals) 
 
 async function htmlChunkToPdfPages(pdf, list, meta, startIdx, isFirst, isLast, totals) {
   const holder = document.createElement('div');
-  holder.style.cssText = 'position:fixed;left:-12000px;top:0;width:1122px;background:#fff;z-index:-1;';
+  holder.style.cssText = 'position:fixed;left:-12000px;top:0;width:1122px;background:#ffffff;z-index:-1;';
   holder.innerHTML = buildPdfReportChunkHTML(list, meta, startIdx, isFirst, isLast, totals);
   document.body.appendChild(holder);
   try {

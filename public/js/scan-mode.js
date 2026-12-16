@@ -75,7 +75,9 @@ document.addEventListener('click', function(ev) {
       });
     } else if (typeof closeScanModal === 'function') {
       closeScanModal();
-      if (typeof openSettingsModal === 'function') openSettingsModal();
+      runAfterModalClose(function() {
+        if (typeof openSettingsModal === 'function') openSettingsModal();
+      });
     }
   }
 }, true);
@@ -175,8 +177,10 @@ function syncScanTripNoFromDate(forceUpdate) {
 document.addEventListener('input', function(ev) {
   const t = ev.target;
   if (!t || !t.id) return;
+  // ev.isTrusted=false = programmatic fill (เช่น fillScannedFields จาก OCR)
+  // ไม่ให้ mark ว่า user แก้เอง ไม่งั้นเปลี่ยนวันที่ทีหลังแล้วเลขเที่ยวจะไม่ recompute
   if (t.id === 'sTripNo') {
-    t.dataset.userEdited = '1';
+    if (ev.isTrusted) t.dataset.userEdited = '1';
   } else if (t.id === 'sTicketNo') {
     validateScanTicketInModal();
   }

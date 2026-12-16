@@ -4,17 +4,17 @@
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap');
 
 :root {
-  --pro-bg: #f3f8f4;
+  --pro-bg: #f6ffef;
   --pro-surface: #ffffff;
-  --pro-ink: #0d2417;
-  --pro-muted: #51695a;
-  --pro-accent: #16a34a;
-  --pro-accent-hover: #15803d;
-  --pro-accent-soft: #dcfce7;
+  --pro-ink: #203317;
+  --pro-muted: #566947;
+  --pro-accent: #57b32a;
+  --pro-accent-hover: #4da62a;
+  --pro-accent-soft: #ebfedb;
   --pro-amber: #d97706;
-  --pro-emerald: #0d9488;
-  --pro-border: #dce8dd;
-  --pro-shadow: 0 10px 30px -5px rgba(13, 36, 23, 0.10), 0 6px 12px -6px rgba(13, 36, 23, 0.05);
+  --pro-emerald: #14968e;
+  --pro-border: #e4eedb;
+  --pro-shadow: 0 10px 30px -5px rgba(32, 51, 23, 0.10), 0 6px 12px -6px rgba(32, 51, 23, 0.05);
 }
 
 html, body {
@@ -29,8 +29,8 @@ body {
   font-size: 15px;
   line-height: 1.65;
   background:
-    radial-gradient(circle at 10% 0%, rgba(22, 163, 74, 0.09), transparent 40%),
-    radial-gradient(circle at 90% 10%, rgba(20, 184, 166, 0.06), transparent 35%),
+    radial-gradient(circle at 10% 0%, rgba(110, 213, 59, 0.09), transparent 40%),
+    radial-gradient(circle at 90% 10%, rgba(77, 227, 213, 0.07), transparent 35%),
     var(--pro-bg);
   color: var(--pro-ink);
   -webkit-font-smoothing: antialiased;
@@ -83,7 +83,7 @@ h1, h2, h3 {
 .bg-white.rounded-2xl,
 div[class*="rounded-3xl"],
 div[class*="rounded-2xl"] {
-  border: 1px solid rgba(203, 213, 225, 0.8) !important;
+  border: 1px solid rgba(213, 225, 203, 0.8) !important;
   box-shadow: var(--pro-shadow) !important;
   transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
 }
@@ -97,12 +97,12 @@ input[type="time"],
 select,
 textarea {
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  border: 1px solid #cbd5e1;
-  background-color: #f8fafc;
+  border: 1px solid #d5e1cb;
+  background-color: #fafcf8;
 }
 
 input:hover, select:hover, textarea:hover {
-  border-color: #94a3b8;
+  border-color: #a4b894;
   background-color: #ffffff;
 }
 
@@ -110,7 +110,7 @@ input:focus, select:focus, textarea:focus {
   outline: none !important;
   border-color: var(--pro-accent) !important;
   background-color: #ffffff !important;
-  box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.16) !important;
+  box-shadow: 0 0 0 4px rgba(110, 213, 59, 0.16) !important;
 }
 
 /* Buttons */
@@ -132,7 +132,7 @@ header {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   background-color: rgba(255, 255, 255, 0.9) !important;
-  border-bottom: 1px solid rgba(203, 213, 225, 0.8);
+  border-bottom: 1px solid rgba(213, 225, 203, 0.8);
 }
 
 /* ==========================================
@@ -153,7 +153,7 @@ header {
 }
 
 .sheet-table th, .sheet-table td {
-  border: 1px solid #e2e8f0;
+  border: 1px solid #e8f0e2;
   padding: 0.6rem 0.55rem;
 }
 
@@ -164,7 +164,7 @@ header {
   font-weight: 700;
   letter-spacing: 0.02em;
   padding: 0.7rem 0.55rem;
-  border-bottom: 2px solid #cbd5e1;
+  border-bottom: 2px solid #d5e1cb;
 }
 
 /* Opaque backdrop so scrolled rows don't show through translucent header tints */
@@ -173,27 +173,27 @@ header {
 }
 
 .sheet-table tbody tr:hover td {
-  background-color: #dcfce7 !important;
-  color: #14532d !important;
+  background-color: #ebfedb !important;
+  color: #417e2a !important;
 }
 
 /* Date separator row — section header look */
 .sheet-table tbody tr.fk-dayrow td {
-  background: linear-gradient(90deg, #bbf7d0 0%, #dcfce7 55%, #fef9c3 100%) !important;
-  border-top: 2px solid #86efac;
-  border-bottom: 1px solid #bbf7d0;
+  background: linear-gradient(90deg, #dcfebf 0%, #ebfedb 55%, #f6ffef 100%) !important;
+  border-top: 2px solid #c7fd93;
+  border-bottom: 1px solid #dcfebf;
   font-weight: 700;
-  color: #14532d;
+  color: #417e2a;
   padding: 0.5rem 0.85rem;
 }
 
 /* Empty state row */
 .sheet-table tbody tr.fk-emptyrow td {
-  background: #f8fafc;
-  color: #94a3b8;
+  background: #fafcf8;
+  color: #a4b894;
   padding: 3rem 1rem;
-  border-top: 1px solid #e2e8f0;
-  border-bottom: 1px solid #e2e8f0;
+  border-top: 1px solid #e8f0e2;
+  border-bottom: 1px solid #e8f0e2;
 }
 
 /* ==========================================
@@ -204,22 +204,22 @@ header {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #475569;
+  color: #566947;
   padding: 0.6rem 0.8rem;
-  border-bottom: 2px solid #e2e8f0;
+  border-bottom: 2px solid #e8f0e2;
 }
 
 .ana-table tbody td {
   padding: 0.55rem 0.8rem;
-  border-top: 1px solid #eef2f7;
+  border-top: 1px solid #f2f7ee;
 }
 
 .ana-table tbody tr:nth-child(even) {
-  background-color: #f8fafc;
+  background-color: #fafcf8;
 }
 
 .ana-table tbody tr:hover {
-  background-color: #e9f4ec;
+  background-color: #e0fefd;
 }
 
 /* Scrollbar */
@@ -228,34 +228,21 @@ header {
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #f5f9f1;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d5e1cb;
   border-radius: 9999px;
   transition: background 0.2s ease;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-@keyframes skeletonPulse {
-  0% { opacity: 0.6; }
-  50% { opacity: 1; }
-  100% { opacity: 0.6; }
-}
-
-.skeleton {
-  animation: skeletonPulse 1.5s infinite ease-in-out;
-  background: linear-gradient(90deg, #e2e8f0 25%, #cbd5e1 50%, #e2e8f0 75%);
-  background-size: 200% 100%;
-  border-radius: 0.5rem;
+  background: #a4b894;
 }
 
 /* Additional Enterprise UI Polish */
 .bg-white {
-  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.05), 0 4px 6px -4px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 10px 30px -10px rgba(23, 42, 15, 0.05), 0 4px 6px -4px rgba(23, 42, 15, 0.03);
 }
 
 /* ==========================================
@@ -266,7 +253,7 @@ html {
 }
 
 ::placeholder {
-  color: #94a3b8;
+  color: #a4b894;
   opacity: 0.85;
 }
 
@@ -310,7 +297,7 @@ header::after {
   position: absolute;
   left: 0; right: 0; bottom: -1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.55), transparent);
+  background: linear-gradient(90deg, transparent, rgba(169, 233, 113, 0.55), transparent);
   pointer-events: none;
 }
 
@@ -333,16 +320,16 @@ header::after {
 }
 
 /* ==========================================
-   SIGNATURE THEME — Forest Green × Warm Cream
+   SIGNATURE THEME — Pitch Green × White
    ========================================== */
-/* Header: รูปถ่ายพื้นหลังเต็มแถบ + สครับน้ำเงินเข้มช่วยให้อ่านง่าย */
+/* Header: รูปถ่ายพื้นหลังเต็มแถบ + สครับเขียวเข้มช่วยให้อ่านง่าย */
 header.bg-gradient-to-r::before {
   content: "";
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(180deg, rgba(5, 20, 12, 0.58) 0%, rgba(8, 28, 17, 0.46) 45%, rgba(3, 12, 7, 0.74) 100%),
-    linear-gradient(115deg, rgba(20, 83, 45, 0.5) 0%, rgba(22, 163, 74, 0.30) 55%, rgba(3, 12, 7, 0.58) 100%),
+    linear-gradient(180deg, rgba(21, 46, 7, 0.62) 0%, rgba(41, 90, 15, 0.5) 45%, rgba(12, 30, 5, 0.78) 100%),
+    linear-gradient(115deg, rgba(65, 126, 42, 0.55) 0%, rgba(110, 213, 59, 0.32) 55%, rgba(12, 30, 5, 0.62) 100%),
     url('header-bg.webp') center / cover no-repeat,
     url('header-bg.jpg') center / cover no-repeat;
   opacity: 1;
@@ -358,28 +345,28 @@ header.bg-gradient-to-r {
   overflow: hidden;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 38%, rgba(0, 0, 0, 0.18) 100%),
-    linear-gradient(115deg, #03130b 0%, #14532d 38%, #166534 72%, #020a05 100%) !important;
+    linear-gradient(115deg, #081703 0%, #376b24 38%, #57b32a 72%, #060f02 100%) !important;
   background-size: 180% 180% !important;
   animation: fkHeaderDrift 18s ease-in-out infinite alternate;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 10px 30px -12px rgba(3, 12, 7, 0.6) !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset, 0 10px 30px -12px rgba(8, 20, 3, 0.65) !important;
 }
 @keyframes fkHeaderDrift {
   from { background-position: 0% 50%; }
   to   { background-position: 100% 50%; }
 }
 
-/* ปุ่มหลัก → gradient เขียว (blue = brand เขียว, emerald = sync teal) */
+/* ปุ่มหลัก → gradient เขียว (blue = brand เขียว, emerald/sky = accent teal) */
 .bg-blue-600 {
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0) 34%),
-    linear-gradient(180deg, #4ade80 0%, #16a34a 52%, #15803d 100%) !important;
-  background-color: #16a34a;
+    linear-gradient(180deg, #8ee244 0%, #57b32a 52%, #4da62a 100%) !important;
+  background-color: #57b32a;
 }
 .bg-emerald-600 {
   background-image:
     linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 34%),
-    linear-gradient(180deg, #5eead4 0%, #0d9488 55%, #0f766e 100%) !important;
-  background-color: #0d9488;
+    linear-gradient(180deg, #5ae7db 0%, #14968e 55%, #117a74 100%) !important;
+  background-color: #14968e;
 }
 .bg-amber-500 {
   background-image: linear-gradient(135deg, #f59e0b 0%, #f97316 100%) !important;
@@ -396,11 +383,11 @@ header.bg-gradient-to-r {
 
 /* Scrollbar thumb ให้เข้ากับโทนเขียว */
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #4ade80, #16a34a);
+  background: linear-gradient(180deg, #a9e971, #6ed53b);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #86efac, #22c55e);
+  background: linear-gradient(180deg, #c7fd93, #89e150);
 }
 
 /* Badge "รอ Sync" ให้เด่นขึ้น */
@@ -408,16 +395,16 @@ header.bg-gradient-to-r {
   box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.25);
 }
 
-/* Badge "ซิงค์แล้ว" โทนเขียวมรกตสดขึ้น */
+/* Badge "ซิงค์แล้ว" โทนเขียวสดขึ้น */
 .bg-emerald-100.text-emerald-800 {
-  background-image: linear-gradient(135deg, #d1fae5, #a7f3d0) !important;
-  color: #065f46 !important;
+  background-image: linear-gradient(135deg, #e0fefd, #bafdf9) !important;
+  color: #07857d !important;
 }
 
 /* ปุ่มสลับมุมมอง active → เด่นด้วย ring */
 #btnViewTable.bg-blue-600,
 #btnViewCards.bg-blue-600 {
-  box-shadow: 0 4px 14px -4px rgba(22, 163, 74, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  box-shadow: 0 4px 14px -4px rgba(87, 179, 42, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
 }
 
 /* ==========================================
@@ -436,23 +423,23 @@ header.bg-gradient-to-r {
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: #0f766e;
-  background: linear-gradient(90deg, rgba(220, 252, 231, 0.95), rgba(204, 251, 241, 0.55));
-  border: 1px solid #bbf7d0;
+  color: #149089;
+  background: linear-gradient(90deg, rgba(235, 254, 219, 0.95), rgba(224, 254, 253, 0.55));
+  border: 1px solid #dcfebf;
   padding: 0.4rem 0.85rem;
   border-radius: 9999px;
-  box-shadow: 0 1px 3px rgba(13, 36, 23, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 3px rgba(32, 51, 23, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.7);
   user-select: none;
   width: fit-content;
 }
 html.dark .fk-section-label {
-  background: rgba(6, 40, 26, 0.6);
-  border-color: #1f5138;
-  color: #aebdd4;
+  background: rgba(43, 90, 15, 0.6);
+  border-color: #417e2a;
+  color: #bed4ae;
 }
 
 /* ==========================================
-   COMPLEMENTARY ACCENTS — เขียวแบรนด์ + ฟ้าโครงสร้าง + teal หัวข้อ
+   COMPLEMENTARY ACCENTS — เขียวแบรนด์ + teal + คราม หัวข้อ
    ========================================== */
 
 /* Accent bar สีตามหมวดบนการ์ดแต่ละใบ */
@@ -468,9 +455,9 @@ main section.bg-white::before {
   opacity: 0.9;
   pointer-events: none;
 }
-main section.fk-acc-green::before  { background: linear-gradient(90deg, #16a34a, #22c55e); }
-main section.fk-acc-teal::before   { background: linear-gradient(90deg, #0d9488, #14b8a6); }
-main section.fk-acc-sky::before    { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+main section.fk-acc-green::before  { background: linear-gradient(90deg, #6ed53b, #a9e971); }
+main section.fk-acc-teal::before   { background: linear-gradient(90deg, #18b1a7, #4de3d5); }
+main section.fk-acc-sky::before    { background: linear-gradient(90deg, #4f46e5, #818cf8); }
 main section.fk-acc-violet::before { background: linear-gradient(90deg, #b45309, #f59e0b); }
 
 /* KPI cards: แถบสีตัดด้านบนแต่ละใบ (เขียว/ทอง/teal) + แสง highlight */
@@ -485,17 +472,17 @@ main .grid.grid-cols-3 > div::before {
   border-radius: 0 0 8px 8px;
   pointer-events: none;
 }
-main .grid.grid-cols-3 > div:nth-child(1)::before { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+main .grid.grid-cols-3 > div:nth-child(1)::before { background: linear-gradient(90deg, #6ed53b, #a9e971); }
 main .grid.grid-cols-3 > div:nth-child(2)::before { background: linear-gradient(90deg, #b45309, #f59e0b); }
-main .grid.grid-cols-3 > div:nth-child(3)::before { background: linear-gradient(90deg, #0d9488, #14b8a6); }
+main .grid.grid-cols-3 > div:nth-child(3)::before { background: linear-gradient(90deg, #4f46e5, #818cf8); }
 main .grid.grid-cols-3 > div:nth-child(1)::after {
-  background: radial-gradient(130px 70px at 88% -10%, rgba(74, 222, 128, 0.35), transparent 70%);
+  background: radial-gradient(130px 70px at 88% -10%, rgba(169, 233, 113, 0.35), transparent 70%);
 }
 main .grid.grid-cols-3 > div:nth-child(2)::after {
   background: radial-gradient(130px 70px at 88% -10%, rgba(245, 158, 11, 0.28), transparent 70%);
 }
 main .grid.grid-cols-3 > div:nth-child(3)::after {
-  background: radial-gradient(130px 70px at 88% -10%, rgba(45, 212, 191, 0.35), transparent 70%);
+  background: radial-gradient(130px 70px at 88% -10%, rgba(129, 140, 248, 0.35), transparent 70%);
 }
 main .grid.grid-cols-3 > div::after {
   content: "";
@@ -507,7 +494,7 @@ main .grid.grid-cols-3 > div::after {
 
 /* ตาราง: แถววันที่เด่นขึ้น + zebra เขียวอ่อน */
 .sheet-table tbody tr:nth-child(even):not(:last-child) {
-  background-color: #f2faf4;
+  background-color: #f7fff0;
 }
 .sheet-table tbody tr.fk-dayrow td {
   font-weight: 800;
@@ -516,7 +503,7 @@ main .grid.grid-cols-3 > div::after {
 
 /* Masthead: พื้นหลังเขียวอ่อนมาก + เส้นทองเข้มสไตล์ตราบริษัท */
 main section.bg-white > .relative.border-y-4 {
-  background: linear-gradient(180deg, rgba(220, 252, 231, 0.5), rgba(255, 255, 255, 0.4));
+  background: linear-gradient(180deg, rgba(235, 254, 219, 0.5), rgba(255, 255, 255, 0.4));
   border-radius: 1rem;
   border-bottom: 3px solid transparent;
   border-image: linear-gradient(90deg, #b45309, #f59e0b 30%, #fbbf24 50%, #f59e0b 70%, #b45309) 1;
@@ -526,7 +513,7 @@ main section.bg-white > .relative.border-y-4 {
 footer {
   border-top: 2px solid transparent;
   border-image: linear-gradient(90deg, transparent, #f59e0b 30%, #fbbf24 50%, #f59e0b 70%, transparent) 1;
-  background: linear-gradient(180deg, transparent, rgba(220, 252, 231, 0.4));
+  background: linear-gradient(180deg, transparent, rgba(235, 254, 219, 0.4));
   border-radius: 1rem;
   padding-top: 1.1rem;
   margin-top: 0.5rem;
@@ -534,23 +521,23 @@ footer {
 
 /* หัวข้อหลักในการ์ด → เขียวเข้ม ตระกูลเดียวกับแบรนด์ */
 main h2 {
-  color: #14532d !important;
+  color: #417e2a !important;
 }
-html.dark main h2 { color: #86efac !important; }
+html.dark main h2 { color: #c7fd93 !important; }
 
 /* หัวตาราง: เส้นขอบเขียวอ่อน + เส้นใต้หัวตารางเขียวเข้ม */
 .sheet-table th, .sheet-table td {
-  border-color: #bbf7d0;
+  border-color: #dcfebf;
 }
 .sheet-table thead th {
-  border-bottom-color: #4ade80;
+  border-bottom-color: #a9e971;
 }
 .sheet-table tbody tr.fk-dayrow td {
-  border-top-color: #4ade80;
-  border-bottom-color: #bbf7d0;
+  border-top-color: #a9e971;
+  border-bottom-color: #dcfebf;
 }
 .sheet-scroll {
-  border-color: #bbf7d0;
+  border-color: #dcfebf;
 }
 
 /* input/select: ขอบเขียวอ่อน โฟกัสเขียวแบรนด์ */
@@ -564,17 +551,17 @@ input[type="url"],
 input[type="password"],
 select,
 textarea {
-  border-color: #bbf7d0;
+  border-color: #dcfebf;
 }
 input:hover, select:hover, textarea:hover {
-  border-color: #86efac;
+  border-color: #c7fd93;
 }
 
 /* Dark mode: เส้นขอบกลับเป็นโทนมืด */
-html.dark .sheet-table th, html.dark .sheet-table td { border-color: #26334d; }
-html.dark .sheet-table thead th { border-bottom-color: #22c55e; }
-html.dark .sheet-table tbody tr.fk-dayrow td { border-top-color: #22c55e; border-bottom-color: #26334d; }
-html.dark .sheet-scroll { border-color: #26334d; }
+html.dark .sheet-table th, html.dark .sheet-table td { border-color: #344d26; }
+html.dark .sheet-table thead th { border-bottom-color: #89e150; }
+html.dark .sheet-table tbody tr.fk-dayrow td { border-top-color: #89e150; border-bottom-color: #344d26; }
+html.dark .sheet-scroll { border-color: #344d26; }
 html.dark input[type="text"],
 html.dark input[type="number"],
 html.dark input[type="date"],
@@ -584,8 +571,8 @@ html.dark input[type="search"],
 html.dark input[type="url"],
 html.dark input[type="password"],
 html.dark select,
-html.dark textarea { border-color: #334155; }
-html.dark input:hover, html.dark select:hover, html.dark textarea:hover { border-color: #22c55e; }
+html.dark textarea { border-color: #425533; }
+html.dark input:hover, html.dark select:hover, html.dark textarea:hover { border-color: #89e150; }
 
 /* ==========================================
    MOTION — Fade-up แบบ staggered (smooth feel)
@@ -637,7 +624,7 @@ main section.bg-white {
 }
 main section.bg-white:hover {
   transform: translateY(-2px);
-  box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 18px 40px -14px rgba(23, 42, 15, 0.18);
 }
 
 /* กราฟโดนัท: เด้งเบาๆ ทุกครั้งที่ข้อมูลถูกคำนวณใหม่
@@ -653,8 +640,8 @@ main section.bg-white:hover {
 
 /* ปุ่ม sync: ชี้นำสายตาด้วยแสงเรืองเบาๆ */
 @keyframes fkGlow {
-  0%, 100% { box-shadow: 0 4px 14px -4px rgba(22, 163, 74, 0.45); }
-  50%      { box-shadow: 0 4px 22px -2px rgba(34, 197, 94, 0.75); }
+  0%, 100% { box-shadow: 0 4px 14px -4px rgba(110, 213, 59, 0.45); }
+  50%      { box-shadow: 0 4px 22px -2px rgba(137, 225, 80, 0.75); }
 }
 #syncAllBtn {
   animation: fkGlow 2.6s ease-in-out infinite;
@@ -714,8 +701,8 @@ html.dark .masthead-truck { opacity: 0.14 !important; }
   /* แยกส่วนชัดขึ้น: ระยะห่างการ์ดมากขึ้น + ขอบชัดขึ้น */
   html.fk-desktop .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.5rem; }
   html.fk-desktop main section.bg-white {
-    border-color: #cbd5e1;
-    box-shadow: 0 12px 32px -14px rgba(13, 36, 23, 0.16), 0 6px 14px -8px rgba(13, 36, 23, 0.08) !important;
+    border-color: #d5e1cb;
+    box-shadow: 0 12px 32px -14px rgba(32, 51, 23, 0.16), 0 6px 14px -8px rgba(32, 51, 23, 0.08) !important;
   }
 }
 
@@ -725,8 +712,8 @@ html.dark .masthead-truck { opacity: 0.14 !important; }
 html.dark { color-scheme: dark; }
 
 html.dark body {
-  background: #0b1120 !important;
-  color: #dbe4ee;
+  background: #11200b !important;
+  color: #e4eedb;
 }
 
 /* การ์ด/พาเนลหลัก */
@@ -734,26 +721,26 @@ html.dark main section.bg-white,
 html.dark #jobsiteDashboard,
 html.dark #cardsView > div.bg-white,
 html.dark [id$="Modal"] > div.bg-white {
-  background-color: #111a2b !important;
-  border-color: #26334d !important;
-  color: #dbe4ee;
+  background-color: #1a2b11 !important;
+  border-color: #344d26 !important;
+  color: #e4eedb;
   box-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.65) !important;
 }
 
 /* สีตัวอักษรหลัก */
 html.dark .text-slate-900,
-html.dark .text-slate-800 { color: #e8eef7 !important; }
-html.dark .text-slate-700 { color: #c3cede !important; }
+html.dark .text-slate-800 { color: #eef7e8 !important; }
+html.dark .text-slate-700 { color: #cedec3 !important; }
 html.dark .text-slate-600,
-html.dark .text-slate-500 { color: #93a1b8 !important; }
-html.dark .text-slate-400 { color: #7b8aa3 !important; }
+html.dark .text-slate-500 { color: #a2b893 !important; }
+html.dark .text-slate-400 { color: #8ba37b !important; }
 html.dark .text-blue-950,
-html.dark .text-blue-900 { color: #bfdbfe !important; }
+html.dark .text-blue-900 { color: #dcfebf !important; }
 
 /* พื้นหลัง slate อ่อน */
 html.dark .bg-slate-50,
 html.dark .bg-slate-100,
-html.dark .bg-slate-200 { background-color: #1a2740 !important; }
+html.dark .bg-slate-200 { background-color: #28401a !important; }
 
 /* ช่องกรอกข้อมูล */
 html.dark input[type="text"],
@@ -766,65 +753,65 @@ html.dark input[type="url"],
 html.dark input[type="password"],
 html.dark select,
 html.dark textarea {
-  background-color: #0d1526 !important;
-  border-color: #2b3a55 !important;
-  color: #e6edf5 !important;
+  background-color: #15260d !important;
+  border-color: #3b552b !important;
+  color: #edf5e6 !important;
 }
 html.dark input::placeholder,
-html.dark textarea::placeholder { color: #64748b; opacity: 1; }
-html.dark select option { background: #111a2b; color: #dbe4ee; }
+html.dark textarea::placeholder { color: #758b64; opacity: 1; }
+html.dark select option { background: #1a2b11; color: #e4eedb; }
 
 /* ตาราง */
 html.dark .sheet-table th,
 html.dark .sheet-table td {
-  border-color: #22304b !important;
-  color: #c7d2e2 !important;
+  border-color: #314b22 !important;
+  color: #d2e2c7 !important;
 }
-html.dark .sheet-table thead tr { background: #1a2740; }
-html.dark .sheet-table thead th { color: #dbe4ee !important; }
-html.dark .sheet-table tbody tr:nth-child(even):not(:last-child) { background: #0e1730; }
-html.dark .sheet-table tbody tr:hover td { background: #16324a !important; color: #e6edf5 !important; }
+html.dark .sheet-table thead tr { background: #28401a; }
+html.dark .sheet-table thead th { color: #e4eedb !important; }
+html.dark .sheet-table tbody tr:nth-child(even):not(:last-child) { background: #18300e; }
+html.dark .sheet-table tbody tr:hover td { background: #334a16 !important; color: #edf5e6 !important; }
 html.dark .sheet-table tbody tr.fk-dayrow td {
-  background: linear-gradient(90deg, #14352a 0%, #10233d 55%, #3a2c10 100%) !important;
-  border-top-color: #2f6b52 !important;
-  border-bottom-color: #2f6b52 !important;
-  color: #e6edf5 !important;
+  background: linear-gradient(90deg, #315c16 0%, #243d10 55%, #241f4d 100%) !important;
+  border-top-color: #89e150 !important;
+  border-bottom-color: #89e150 !important;
+  color: #edf5e6 !important;
 }
 html.dark .sheet-table tbody tr.fk-emptyrow td {
-  background: #0e1730;
-  color: #64748b;
+  background: #18300e;
+  color: #758b64;
 }
 
 /* ตารางสถิติ */
-html.dark .ana-table thead th { color: #aebdd4; border-bottom-color: #2b3a55; }
-html.dark .ana-table tbody td { border-top-color: #22304b; color: #c7d2e2; }
-html.dark .ana-table tbody tr:nth-child(even) { background-color: #0e1730; }
-html.dark .ana-table tbody tr:hover { background-color: #16324a; }
+html.dark .ana-table thead th { color: #bed4ae; border-bottom-color: #3b552b; }
+html.dark .ana-table tbody td { border-top-color: #314b22; color: #d2e2c7; }
+html.dark .ana-table tbody tr:nth-child(even) { background-color: #18300e; }
+html.dark .ana-table tbody tr:hover { background-color: #334a16; }
 
 /* เส้นขอบและเส้นแบ่ง */
 html.dark .border-slate-100,
 html.dark .border-slate-200,
-html.dark .border-slate-300 { border-color: #26334d !important; }
-html.dark .border-slate-700\/60 { border-color: #3b4c6b !important; }
-html.dark .divide-slate-200 > * + * { border-color: #22304b !important; }
+html.dark .border-slate-300 { border-color: #344d26 !important; }
+html.dark .border-slate-700\/60 { border-color: #4d6b3b !important; }
+html.dark .divide-slate-200 > * + * { border-color: #314b22 !important; }
 
 /* ช่องกรอกในตาราง (remark) และ input ย่อย */
 html.dark .sheet-table input {
-  background-color: #0d1526 !important;
-  border-color: #2b3a55 !important;
-  color: #e6edf5 !important;
+  background-color: #15260d !important;
+  border-color: #3b552b !important;
+  color: #edf5e6 !important;
 }
 
 /* Toast */
-html.dark #toastBox { background: #1e293b; border-color: #334155; }
+html.dark #toastBox { background: #293b1e; border-color: #425533; }
 
 /* Scrollbar */
-html.dark ::-webkit-scrollbar-track { background: #0d1526; }
-html.dark ::-webkit-scrollbar-thumb { background: #2b3a55; }
-html.dark ::-webkit-scrollbar-thumb:hover { background: #3b4c6b; }
+html.dark ::-webkit-scrollbar-track { background: #15260d; }
+html.dark ::-webkit-scrollbar-thumb { background: #3b552b; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #4d6b3b; }
 
 /* ปุ่ม view-switcher */
-html.dark #btnViewTable.bg-blue-600 { color: #0b1120 !important; }
+html.dark #btnViewTable.bg-blue-600 { color: #11200b !important; }
 
 /* ==========================================
    PRINT — บังคับพื้นขาวเสมอ (กัน dark mode หลุดไปกระดาษ)
@@ -837,24 +824,24 @@ html.dark .bg-slate-50\/70,
 html.dark .bg-slate-100\/80,
 html.dark .bg-slate-200\/60,
 html.dark .bg-slate-200\/90,
-html.dark .bg-slate-200\/80 { background-color: #1a2740 !important; }
+html.dark .bg-slate-200\/80 { background-color: #28401a !important; }
 
 html.dark #viewerBanner {
-  background: linear-gradient(90deg, #052e16 0%, #042f2e 50%, #052e16 100%) !important;
-  border-color: #0f766e !important;
+  background: linear-gradient(90deg, #265417 0%, #1e1b4b 50%, #265417 100%) !important;
+  border-color: #6ed53b !important;
 }
 html.dark #viewerBanner,
-html.dark #viewerBanner * { color: #d1fae5 !important; }
+html.dark #viewerBanner * { color: #dcfebf !important; }
 html.dark #viewerBanner button { color: #ffffff !important; }
 
 /* ==========================================
    DARK MODE v2 — pastel chips, header groups, badges
    ========================================== */
 /* พื้นหลังโทน pastel → โปร่งแสงบนพื้นเข้ม */
-html.dark .bg-blue-50 { background-color: rgba(22, 163, 74, 0.14) !important; }
+html.dark .bg-blue-50 { background-color: rgba(110, 213, 59, 0.14) !important; }
 html.dark .bg-sky-50,
 html.dark .bg-sky-50\/40,
-html.dark .bg-sky-50\/70 { background-color: rgba(14, 165, 233, 0.12) !important; }
+html.dark .bg-sky-50\/70 { background-color: rgba(38, 209, 194, 0.12) !important; }
 html.dark .bg-amber-50,
 html.dark .bg-amber-50\/40,
 html.dark .bg-amber-50\/80 { background-color: rgba(245, 158, 11, 0.12) !important; }
@@ -862,42 +849,42 @@ html.dark .bg-orange-50,
 html.dark .bg-orange-50\/40 { background-color: rgba(249, 115, 22, 0.12) !important; }
 html.dark .bg-emerald-50,
 html.dark .bg-emerald-50\/40,
-html.dark .bg-emerald-50\/80 { background-color: rgba(16, 185, 129, 0.12) !important; }
-html.dark .bg-teal-50 { background-color: rgba(20, 184, 166, 0.12) !important; }
+html.dark .bg-emerald-50\/80 { background-color: rgba(38, 209, 194, 0.12) !important; }
+html.dark .bg-teal-50 { background-color: rgba(29, 189, 157, 0.12) !important; }
 html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.12) !important; }
-html.dark .bg-indigo-50 { background-color: rgba(20, 184, 166, 0.14) !important; }
+html.dark .bg-indigo-50 { background-color: rgba(99, 102, 241, 0.14) !important; }
 html.dark .bg-violet-50,
 html.dark .bg-violet-50\/50 { background-color: rgba(139, 92, 246, 0.14) !important; }
 html.dark .bg-slate-50\/50,
 html.dark .bg-slate-50\/60,
-html.dark .bg-slate-50\/70 { background-color: rgba(30, 41, 59, 0.55) !important; }
-html.dark .bg-slate-300 { background-color: #2b3a55 !important; }
+html.dark .bg-slate-50\/70 { background-color: rgba(41, 59, 30, 0.55) !important; }
+html.dark .bg-slate-300 { background-color: #3b552b !important; }
 
 /* badge โทน 100 */
-html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.18) !important; }
+html.dark .bg-emerald-100 { background-color: rgba(38, 209, 194, 0.18) !important; }
 html.dark .bg-amber-100 { background-color: rgba(245, 158, 11, 0.18) !important; }
 html.dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.18) !important; }
-html.dark .bg-teal-100 { background-color: rgba(20, 184, 166, 0.18) !important; }
-html.dark .bg-sky-100 { background-color: rgba(14, 165, 233, 0.18) !important; }
+html.dark .bg-teal-100 { background-color: rgba(29, 189, 157, 0.18) !important; }
+html.dark .bg-sky-100 { background-color: rgba(38, 209, 194, 0.18) !important; }
 html.dark .bg-orange-100 { background-color: rgba(249, 115, 22, 0.18) !important; }
-html.dark .bg-indigo-100 { background-color: rgba(20, 184, 166, 0.2) !important; }
+html.dark .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.2) !important; }
 
 /* หัวตารางกลุ่มคอลัมน์ */
-html.dark .sheet-table thead th.bg-sky-100\/80 { background-color: rgba(14, 165, 233, 0.22) !important; }
+html.dark .sheet-table thead th.bg-sky-100\/80 { background-color: rgba(38, 209, 194, 0.22) !important; }
 html.dark .sheet-table thead th.bg-amber-100\/80 { background-color: rgba(245, 158, 11, 0.2) !important; }
 html.dark .sheet-table thead th.bg-orange-100\/80 { background-color: rgba(249, 115, 22, 0.2) !important; }
-html.dark .sheet-table thead th.bg-emerald-100\/80 { background-color: rgba(16, 185, 129, 0.2) !important; }
+html.dark .sheet-table thead th.bg-emerald-100\/80 { background-color: rgba(38, 209, 194, 0.2) !important; }
 html.dark .sheet-table thead th.bg-sky-50,
 html.dark .sheet-table thead th.bg-amber-50,
 html.dark .sheet-table thead th.bg-orange-50,
-html.dark .sheet-table thead th.bg-emerald-50 { background-color: rgba(148, 163, 184, 0.08) !important; }
-html.dark .sheet-table thead th.bg-slate-100 { background-color: #1a2740 !important; }
+html.dark .sheet-table thead th.bg-emerald-50 { background-color: rgba(164, 184, 148, 0.08) !important; }
+html.dark .sheet-table thead th.bg-slate-100 { background-color: #28401a !important; }
 
 /* สีตัวอักษรโทนเข้ม → โทนสว่างบน dark */
-html.dark .text-slate-950 { color: #f1f5f9 !important; }
+html.dark .text-slate-950 { color: #f5f9f1 !important; }
 html.dark .text-sky-950,
 html.dark .text-sky-900,
-html.dark .text-sky-900\/80 { color: #7dd3fc !important; }
+html.dark .text-sky-900\/80 { color: #8beee6 !important; }
 html.dark .text-amber-950,
 html.dark .text-amber-900,
 html.dark .text-amber-800 { color: #fcd34d !important; }
@@ -907,9 +894,9 @@ html.dark .text-orange-900 { color: #fdba74 !important; }
 html.dark .text-emerald-950,
 html.dark .text-emerald-900,
 html.dark .text-emerald-800,
-html.dark .text-emerald-700 { color: #6ee7b7 !important; }
+html.dark .text-emerald-700 { color: #8beee6 !important; }
 html.dark .text-teal-700,
-html.dark .text-teal-800 { color: #5eead4 !important; }
+html.dark .text-teal-800 { color: #77e9cf !important; }
 html.dark .text-rose-900,
 html.dark .text-rose-800,
 html.dark .text-rose-700 { color: #fda4af !important; }
@@ -920,46 +907,46 @@ html.dark .text-indigo-700 { color: #a5b4fc !important; }
 html.dark .text-violet-800,
 html.dark .text-violet-700 { color: #c4b5fd !important; }
 html.dark .text-blue-800,
-html.dark .text-blue-700 { color: #93c5fd !important; }
-html.dark .text-blue-600 { color: #60a5fa !important; }
-html.dark .text-blue-500 { color: #93c5fd !important; }
+html.dark .text-blue-700 { color: #c7fd93 !important; }
+html.dark .text-blue-600 { color: #a9e971 !important; }
+html.dark .text-blue-500 { color: #c7fd93 !important; }
 
 /* เส้นขอบโทน pastel → โปร่งแสง */
 html.dark .border-sky-100,
 html.dark .border-sky-200,
-html.dark .border-sky-300 { border-color: rgba(14, 165, 233, 0.35) !important; }
+html.dark .border-sky-300 { border-color: rgba(38, 209, 194, 0.35) !important; }
 html.dark .border-amber-200,
 html.dark .border-amber-300 { border-color: rgba(245, 158, 11, 0.35) !important; }
 html.dark .border-orange-100,
 html.dark .border-orange-200 { border-color: rgba(249, 115, 22, 0.35) !important; }
 html.dark .border-emerald-200,
-html.dark .border-emerald-300 { border-color: rgba(16, 185, 129, 0.35) !important; }
+html.dark .border-emerald-300 { border-color: rgba(38, 209, 194, 0.35) !important; }
 html.dark .border-teal-200,
-html.dark .border-teal-300 { border-color: rgba(20, 184, 166, 0.35) !important; }
+html.dark .border-teal-300 { border-color: rgba(29, 189, 157, 0.35) !important; }
 html.dark .border-rose-200,
 html.dark .border-rose-300 { border-color: rgba(244, 63, 94, 0.35) !important; }
 html.dark .border-indigo-200,
 html.dark .border-indigo-300 { border-color: rgba(99, 102, 241, 0.35) !important; }
 html.dark .border-blue-200,
-html.dark .border-blue-300 { border-color: rgba(59, 130, 246, 0.35) !important; }
+html.dark .border-blue-300 { border-color: rgba(137, 225, 80, 0.35) !important; }
 html.dark .border-violet-200,
 html.dark .border-violet-300 { border-color: rgba(139, 92, 246, 0.35) !important; }
-html.dark .divide-slate-100 > * + * { border-color: #22304b !important; }
+html.dark .divide-slate-100 > * + * { border-color: #314b22 !important; }
 
 /* view-switcher active button (className ถูก set จาก JS) */
 html.dark #btnViewTable.bg-white,
 html.dark #btnViewCards.bg-white {
-  background-color: #243149 !important;
-  color: #f1f5f9 !important;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.4) !important;
+  background-color: #324924 !important;
+  color: #f5f9f1 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0,0.4) !important;
 }
 
 /* ช่องว่างในกราฟ donut */
-html.dark #jobsiteDonut .donut-track { stroke: #1e293b; }
-html.dark #jobsiteDonutTotal { color: #f1f5f9; }
+html.dark #jobsiteDonut .donut-track { stroke: #293b1e; }
+html.dark #jobsiteDonutTotal { color: #f5f9f1; }
 
 /* footer */
-html.dark footer { color: #64748b; }
+html.dark footer { color: #758b64; }
 
 /* ==========================================
    PRINT STYLES (@media print) — รวมทุก print override
@@ -1016,13 +1003,13 @@ html.dark footer { color: #64748b; }
   }
 
   .sheet-table th, .sheet-table td {
-    border: 1px solid #334155 !important;
+    border: 1px solid #425533 !important;
     padding: 3px 2px !important;
     white-space: nowrap !important;
   }
 
   .sheet-table thead th {
-    background: #14532d !important;
+    background: #417e2a !important;
     color: #ffffff !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -1033,16 +1020,16 @@ html.dark footer { color: #64748b; }
   html.dark #cardsView > div.bg-white,
   html.dark [id$="Modal"] > div.bg-white {
     background-color: #ffffff !important;
-    border-color: #e2e8f0 !important;
+    border-color: #e8f0e2 !important;
     color: #000000 !important;
   }
   html.dark .sheet-table th,
-  html.dark .sheet-table td { color: #000000 !important; border-color: #334155 !important; }
+  html.dark .sheet-table td { color: #000000 !important; border-color: #425533 !important; }
   html.dark .sheet-table thead tr { background: #ffffff; }
   html.dark .sheet-table tbody tr:nth-child(even):not(:last-child) { background: #ffffff; }
   html.dark input, html.dark select, html.dark textarea {
     background-color: #ffffff !important;
-    border-color: #cbd5e1 !important;
+    border-color: #d5e1cb !important;
     color: #000000 !important;
   }
 
@@ -1060,7 +1047,7 @@ html.dark footer { color: #64748b; }
   html.dark .sheet-table thead th.bg-sky-100\/80,
   html.dark .sheet-table thead th.bg-amber-100\/80,
   html.dark .sheet-table thead th.bg-orange-100\/80,
-  html.dark .sheet-table thead th.bg-emerald-100\/80 { background-color: #e2e8f0 !important; }
+  html.dark .sheet-table thead th.bg-emerald-100\/80 { background-color: #e8f0e2 !important; }
   html.dark .text-sky-950, html.dark .text-sky-900, html.dark .text-sky-900\/80,
   html.dark .text-amber-950, html.dark .text-amber-900, html.dark .text-amber-800, html.dark .text-amber-700,
   html.dark .text-orange-950, html.dark .text-orange-900,
@@ -1071,7 +1058,7 @@ html.dark footer { color: #64748b; }
   html.dark .text-violet-800, html.dark .text-violet-700,
   html.dark .text-blue-800, html.dark .text-blue-700, html.dark .text-blue-600, html.dark .text-blue-500,
   html.dark .text-slate-950 {
-    color: #0f172a !important;
+    color: #172a0f !important;
   }
   html.dark .border-sky-100, html.dark .border-sky-200, html.dark .border-sky-300,
   html.dark .border-amber-200, html.dark .border-amber-300,
@@ -1081,7 +1068,7 @@ html.dark footer { color: #64748b; }
   html.dark .border-rose-200, html.dark .border-rose-300,
   html.dark .border-indigo-200, html.dark .border-indigo-300,
   html.dark .border-blue-200, html.dark .border-blue-300,
-  html.dark .border-violet-200, html.dark .border-violet-300 { border-color: #cbd5e1 !important; }
+  html.dark .border-violet-200, html.dark .border-violet-300 { border-color: #d5e1cb !important; }
 }
 
 
@@ -1092,9 +1079,9 @@ html.dark .from-amber-50.to-white {
   border-color: rgba(245, 158, 11, 0.4) !important;
 }
 html.dark .from-blue-50.to-white {
-  background-color: #0d1526 !important;
-  background-image: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(15, 23, 42, 0.5)) !important;
-  border-color: rgba(59, 130, 246, 0.4) !important;
+  background-color: #15260d !important;
+  background-image: linear-gradient(135deg, rgba(137, 225, 80, 0.22), rgba(23, 42, 15, 0.5)) !important;
+  border-color: rgba(137, 225, 80, 0.4) !important;
 }
 /* KPI card icon watermark + labels */
 html.dark .from-amber-50.to-white .text-amber-700,
@@ -1105,14 +1092,14 @@ html.dark .hover\:bg-slate-50:hover,
 html.dark .hover\:bg-slate-50\/80:hover,
 html.dark .hover\:bg-slate-50\/90:hover,
 html.dark .hover\:bg-slate-50\/70:hover,
-html.dark .hover\:bg-slate-100:hover { background-color: #1a2740 !important; }
-html.dark .hover\:bg-slate-200:hover { background-color: #2b3a55 !important; }
-html.dark .hover\:bg-slate-300:hover { background-color: #3b4c6b !important; }
+html.dark .hover\:bg-slate-100:hover { background-color: #28401a !important; }
+html.dark .hover\:bg-slate-200:hover { background-color: #3b552b !important; }
+html.dark .hover\:bg-slate-300:hover { background-color: #4d6b3b !important; }
 html.dark input:focus,
 html.dark select:focus,
 html.dark textarea:focus {
-  background-color: #0d1526 !important;
-  box-shadow: 0 0 0 4px rgba(31, 107, 67, 0.3) !important;
+  background-color: #15260d !important;
+  box-shadow: 0 0 0 4px rgba(110, 213, 59, 0.3) !important;
 }
 
 /* Duplicate-ticket highlight (dashboard) */
@@ -1138,4 +1125,350 @@ html.dark textarea:focus {
 }
 .khomong-hidden-by-dup {
   display: none !important;
+}
+
+/* ==========================================
+   UI UPGRADE v24 — Visual Refresh
+   (Pitch Green premium polish — screen only)
+   ========================================== */
+@media screen {
+
+  /* Body: บรรยากาศลึกขึ้น + ลายกริดจางๆ แบบ blueprint */
+  body {
+    background:
+      radial-gradient(1100px 520px at 88% -8%, rgba(137, 225, 80, 0.12), transparent 60%),
+      radial-gradient(820px 480px at -12% 34%, rgba(29, 189, 157, 0.09), transparent 55%),
+      radial-gradient(700px 420px at 55% 112%, rgba(99, 102, 241, 0.08), transparent 60%),
+      linear-gradient(rgba(110, 213, 59, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(110, 213, 59, 0.045) 1px, transparent 1px),
+      var(--pro-bg);
+    background-size: auto, auto, auto, 46px 46px, 46px 46px, auto;
+  }
+  html.dark body {
+    background:
+      radial-gradient(1100px 520px at 88% -8%, rgba(110, 213, 59, 0.16), transparent 60%),
+      radial-gradient(820px 480px at -12% 34%, rgba(8, 68, 62, 0.55), transparent 55%),
+      radial-gradient(700px 420px at 55% 112%, rgba(49, 46, 129, 0.35), transparent 60%),
+      #11200b !important;
+  }
+
+  /* Section labels → gradient pill เด่นขึ้น */
+  .fk-section-label {
+    background: linear-gradient(90deg, #417e2a 0%, #6ed53b 55%, #18b1a7 100%);
+    color: #f6ffef;
+    border-color: rgba(199, 253, 147, 0.4);
+    box-shadow: 0 8px 18px -8px rgba(65, 126, 42, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    letter-spacing: 0.1em;
+  }
+  html.dark .fk-section-label {
+    background: linear-gradient(90deg, #265417 0%, #5ac332 55%, #149089 100%);
+    color: #ebfedb;
+    border-color: rgba(169, 233, 113, 0.4);
+  }
+
+  /* Cards หลัก: เงาลึกขึ้น + ขอบนุ่ม + มุมโค้งสม่ำเสมอ */
+  main section.bg-white.rounded-3xl,
+  #jobsiteDashboard.bg-white.rounded-3xl {
+    box-shadow:
+      0 1px 2px rgba(23, 42, 15, 0.05),
+      0 14px 34px -16px rgba(65, 126, 42, 0.22),
+      0 4px 10px -6px rgba(23, 42, 15, 0.08) !important;
+    border-color: rgba(220, 254, 191, 0.9) !important;
+  }
+  main section.bg-white.rounded-3xl:hover,
+  #jobsiteDashboard.bg-white.rounded-3xl:hover {
+    box-shadow:
+      0 2px 4px rgba(23, 42, 15, 0.06),
+      0 22px 48px -18px rgba(65, 126, 42, 0.32),
+      0 8px 16px -8px rgba(23, 42, 15, 0.1) !important;
+  }
+  html.dark main section.bg-white.rounded-3xl,
+  html.dark #jobsiteDashboard.bg-white.rounded-3xl {
+    border-color: #344d26 !important;
+    box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.7) !important;
+  }
+
+  /* KPI cards: เส้นไฮไลต์ด้านบน + เงาโทนสีตามใบ */
+  main .grid.grid-cols-3 > div {
+    box-shadow:
+      0 1px 2px rgba(23, 42, 15, 0.06),
+      0 12px 26px -14px rgba(65, 126, 42, 0.25) !important;
+  }
+  main .grid.grid-cols-3 > div:nth-child(1) {
+    background-image:
+      radial-gradient(120px 60px at 90% -10%, rgba(169, 233, 113, 0.4), transparent 70%),
+      linear-gradient(180deg, #172a0f 0%, #293b1e 100%) !important;
+  }
+  main .grid.grid-cols-3 > div:nth-child(2) {
+    background-image:
+      radial-gradient(120px 60px at 90% -10%, rgba(245, 158, 11, 0.32), transparent 70%),
+      linear-gradient(180deg, #fffbeb 0%, #ffffff 100%) !important;
+  }
+  main .grid.grid-cols-3 > div:nth-child(3) {
+    background-image:
+      radial-gradient(120px 60px at 90% -10%, rgba(129, 140, 248, 0.35), transparent 70%),
+      linear-gradient(180deg, #f6ffef 0%, #ffffff 100%) !important;
+    color: #07857d;
+  }
+  main .grid.grid-cols-3 > div:nth-child(2) {
+    color: #92400e;
+  }
+  main .grid.grid-cols-3 > div:nth-child(2) .fk-kpi-icon {
+    background: rgba(217, 119, 6, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.3), 0 4px 10px -4px rgba(146, 64, 14, 0.3);
+  }
+  main .grid.grid-cols-3 > div:nth-child(3) .fk-kpi-icon {
+    background: rgba(24, 177, 167, 0.14);
+    box-shadow: inset 0 0 0 1px rgba(24, 177, 167, 0.3), 0 4px 10px -4px rgba(24, 177, 167, 0.3);
+  }
+  html.dark main .grid.grid-cols-3 > div:nth-child(1) {
+    background-image:
+      radial-gradient(120px 60px at 90% -10%, rgba(169, 233, 113, 0.3), transparent 70%),
+      linear-gradient(180deg, #11200b 0%, #1a2b11 100%) !important;
+  }
+  html.dark main .grid.grid-cols-3 > div:nth-child(2),
+  html.dark main .grid.grid-cols-3 > div:nth-child(3) {
+    color: #ffffff;
+  }
+  html.dark main .grid.grid-cols-3 > div:nth-child(2) {
+    background-image:
+      radial-gradient(120px 60px at 90% -10%, rgba(245, 158, 11, 0.25), transparent 70%),
+      linear-gradient(180deg, #2a1a05 0%, #1a1206 100%) !important;
+  }
+  html.dark main .grid.grid-cols-3 > div:nth-child(3) {
+    background-image:
+      radial-gradient(120px 60px at 90% -10%, rgba(77, 227, 213, 0.22), transparent 70%),
+      linear-gradient(180deg, #084947 0%, #11200b 100%) !important;
+  }
+
+  /* Header: ความลึก + เส้นขอบล่างคมชัดขึ้น */
+  header.bg-gradient-to-r {
+    box-shadow:
+      0 1px 0 rgba(255, 255, 255, 0.16) inset,
+      0 -1px 0 rgba(6, 23, 2, 0.35) inset,
+      0 16px 36px -16px rgba(12, 30, 5, 0.75) !important;
+  }
+
+  /* Connection dot: pulse เบาๆ บอกสถานะ */
+  #connDot {
+    animation: fkDotPulse 2.4s ease-in-out infinite;
+  }
+  @keyframes fkDotPulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.3); }
+  }
+
+  /* Modal: backdrop blur เข้มขึ้น + header gradient + การ์ดลอย */
+  [id$="Modal"] {
+    backdrop-filter: blur(10px) saturate(1.15);
+    -webkit-backdrop-filter: blur(10px) saturate(1.15);
+  }
+  [id$="Modal"] > div {
+    box-shadow:
+      0 40px 90px -24px rgba(6, 23, 2, 0.6),
+      0 0 0 1px rgba(164, 184, 148, 0.14) !important;
+  }
+  .fk-modal-head {
+    background: linear-gradient(115deg, #18340a 0%, #3c7d12 48%, #5ac332 100%) !important;
+    border-bottom: 1px solid rgba(199, 253, 147, 0.3);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 10px 24px -14px rgba(6, 23, 2, 0.6);
+  }
+
+  /* Toast: gradient + blur พรีเมียม */
+  #toastBox {
+    background: linear-gradient(135deg, #172a0f 0%, #293b1e 55%, #417e2a 100%);
+    border-color: rgba(199, 253, 147, 0.4);
+    box-shadow: 0 22px 50px -14px rgba(6, 23, 2, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  /* Search suggestions: มิติชัดขึ้น */
+  #searchSuggest {
+    border-radius: 1rem;
+    border-color: #dcfebf;
+    box-shadow: 0 28px 56px -18px rgba(6, 23, 2, 0.45), 0 4px 12px -4px rgba(23, 42, 15, 0.12);
+  }
+  .fk-suggest-item:hover {
+    background: linear-gradient(90deg, #f6ffef, #ebfedb);
+  }
+
+  /* Mobile cards: hover lift + day separator gradient */
+  #cardsView > div.bg-white {
+    box-shadow:
+      0 1px 2px rgba(23, 42, 15, 0.05),
+      0 12px 28px -16px rgba(65, 126, 42, 0.25) !important;
+    transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  #cardsView > div.bg-white:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 2px 4px rgba(23, 42, 15, 0.06),
+      0 22px 44px -18px rgba(65, 126, 42, 0.34) !important;
+  }
+  #cardsView > div.bg-slate-900 {
+    background: linear-gradient(115deg, #18340a 0%, #265417 55%, #417e2a 100%) !important;
+    box-shadow: 0 10px 24px -12px rgba(65, 126, 42, 0.55) !important;
+    border: 1px solid rgba(199, 253, 147, 0.25);
+  }
+  html.dark #cardsView > div.bg-slate-900 {
+    background: linear-gradient(115deg, #11200b 0%, #265417 60%, #417e2a 100%) !important;
+  }
+
+  /* Focus ring สม่ำเสมอทุก interactive element */
+  button:focus-visible,
+  [role="button"]:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #a9e971;
+    outline-offset: 2px;
+  }
+  html.dark button:focus-visible,
+  html.dark select:focus-visible,
+  html.dark input:focus-visible,
+  html.dark textarea:focus-visible {
+    outline-color: #c7fd93;
+  }
+
+  /* ตัวเลข KPI: tabular + letterspacing แน่นขึ้น */
+  main .grid.grid-cols-3 > div > div:last-child {
+    letter-spacing: -0.02em;
+  }
+
+  /* Jobsite legend rows: hover เด่นขึ้น */
+  #jobsiteLegend > div {
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  #jobsiteLegend > div:hover {
+    transform: translateX(3px);
+    border-color: #dcfebf;
+    box-shadow: 0 6px 16px -10px rgba(65, 126, 42, 0.35);
+    background-color: #ffffff;
+  }
+  html.dark #jobsiteLegend > div:hover {
+    background-color: #28401a;
+    border-color: #89e150;
+  }
+
+  /* Filter selects: ขอบเขียวอ่อน + เงาใน */
+  #filterDate, #filterMonth, #filterVehicle {
+    box-shadow: inset 0 1px 2px rgba(23, 42, 15, 0.05);
+    border-radius: 0.9rem;
+  }
+
+  /* ลด motion สำหรับ element ใหม่ตาม reduced-motion */
+  @media (prefers-reduced-motion: reduce) {
+    #connDot,
+    #cardsView > div.bg-white,
+    #jobsiteLegend > div {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+/* ==========================================
+   KPI STAT CARDS — premium gradient
+   ========================================== */
+.fk-kpi {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  padding: 0.95rem 1rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  color: #ffffff;
+  box-shadow: 0 16px 32px -14px rgba(23, 42, 15, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}
+.fk-kpi:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 22px 42px -16px rgba(23, 42, 15, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.fk-kpi::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -70%;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: skewX(-18deg);
+  transition: left 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.fk-kpi:hover::before {
+  left: 135%;
+}
+.fk-kpi-icon {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px -4px rgba(0, 0, 0, 0.25);
+}
+.fk-kpi-icon svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.fk-kpi-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.fk-kpi-value {
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.fk-kpi-unit {
+  font-size: 0.6rem;
+  font-weight: 700;
+  opacity: 0.65;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-left: 0.25rem;
+}
+.fk-kpi--navy {
+  background: linear-gradient(135deg, #172a0f 0%, #417e2a 55%, #6ed53b 100%);
+}
+.fk-kpi--amber {
+  background: linear-gradient(135deg, #92400e 0%, #d97706 55%, #f59e0b 100%);
+}
+.fk-kpi--sky {
+  background: linear-gradient(135deg, #07857d 0%, #18b1a7 55%, #4de3d5 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fk-kpi, .fk-kpi::before {
+    transition: none !important;
+  }
+  .fk-kpi:hover { transform: none; }
+}
+
+/* ==========================================
+   SCROLL TO TOP BUTTON
+   ========================================== */
+.fk-scroll-top {
+  animation: fkScrollTopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.fk-scroll-top:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -8px rgba(23, 42, 15, 0.45);
+}
+@keyframes fkScrollTopIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.9); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fk-scroll-top { animation: none; }
+  .fk-scroll-top:hover { transform: none; }
 }

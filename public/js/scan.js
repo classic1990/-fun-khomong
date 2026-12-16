@@ -7,9 +7,14 @@
 
 function openScanModal() {
   if (!checkOwner()) return;
-  
-  // Close trip modal if open
-  document.getElementById('tripModal').classList.add('hidden');
+
+  // ถ้าฟอร์มเที่ยวยังเปิดอยู่ ให้ปิดอย่างถูกต้องก่อน (confirm ถ้ามีข้อมูลค้าง + history)
+  // — เรียกจากที่ไหนก็ได้โดยไม่ต้องปิดเองก่อน กัน popstate ไปปิด scan modal ทีหลัง
+  const tripModalEl = document.getElementById('tripModal');
+  if (tripModalEl && !tripModalEl.classList.contains('hidden')) {
+    requestCloseTripModal(() => openScanModal());
+    return;
+  }
   
   const scanMode = window.currentScanEngineMode || currentScanEngineMode;
   const gemKey = (scanMode === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI)) || '';
@@ -79,12 +84,12 @@ function closeScanModal() {
 function requestCloseScanModal(afterClose) {
   const modal = document.getElementById('scanModal');
   if (!modal || modal.classList.contains('hidden')) {
-    if (typeof afterClose === 'function') afterClose();
+    runAfterModalClose(afterClose);
     return;
   }
   if (!scanFormDirty || scanModalSkipCloseConfirm) {
     closeScanModal();
-    if (typeof afterClose === 'function') afterClose();
+    runAfterModalClose(afterClose);
     return;
   }
   askConfirm(
@@ -94,7 +99,7 @@ function requestCloseScanModal(afterClose) {
     () => {
       scanFormDirty = false;
       closeScanModal();
-      if (typeof afterClose === 'function') afterClose();
+      runAfterModalClose(afterClose);
     },
     { skipHistory: true }
   );
@@ -137,6 +142,7 @@ function cancelOcrScan() {
   if (activeOcrController) {
     activeOcrController.cancelled = true;
   }
+  if (typeof cancelActivePdfRender === 'function') cancelActivePdfRender();
   if (activeOcrTimer) {
     clearTimeout(activeOcrTimer);
     activeOcrTimer = null;
@@ -158,6 +164,13 @@ function withTimeout(promise, ms, message) {
 async function analyzeTicketImage(dataUrl) {
   const scanMode = window.currentScanEngineMode || currentScanEngineMode;
   const gemKey = (typeof KEY_GEMINI !== 'undefined' && (scanMode === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI))) || '';
+  // ยกเลิก scan ที่ยังค้างอยู่ก่อนเริ่มตัวใหม่ — กันผล OCR เก่าทับ field ของ scan ล่าสุด
+  if (activeOcrController) activeOcrController.cancelled = true;
+  if (typeof cancelActivePdfRender === 'function') cancelActivePdfRender();
+  if (activeOcrTimer) {
+    clearTimeout(activeOcrTimer);
+    activeOcrTimer = null;
+  }
   const ctrl = { cancelled: false };
   activeOcrController = ctrl;
   setOcrProgress(15, 'กำลังเตรียมรูปภาพ...');
@@ -179,6 +192,7 @@ async function analyzeTicketImage(dataUrl) {
     if (ctrl.cancelled) return;
 
     let result = null;
+    let ocrRawText = '';
 
     if (gemKey) {
       setOcrProgress(45, 'ส่งให้ Gemini AI วิเคราะห์...');
@@ -204,27 +218,44 @@ async function analyzeTicketImage(dataUrl) {
 
       const res = await withTimeout(recognizePromise, 18000, 'อ่านข้อความ OCR นานเกินกำหนด');
       if (ctrl.cancelled) return;
-      const rawText = res && res.data ? (res.data.text || '') : '';
+      ocrRawText = res && res.data ? (res.data.text || '') : '';
       const rawEl = document.getElementById('scanRawText');
-      if (rawEl) rawEl.textContent = rawText.trim() || '(ไม่พบข้อความ)';
-      result = (typeof parseTicketRegex === 'function') ? parseTicketRegex(rawText) : {};
+      if (rawEl) rawEl.textContent = ocrRawText.trim() || '(ไม่พบข้อความ)';
+      result = (typeof parseTicketRegex === 'function') ? parseTicketRegex(ocrRawText) : {};
     }
 
     if (ctrl.cancelled) return;
+
+    // ส่งข้อความดิบให้ odo-auto ดึงระยะทางขาเดียวมาเติมช่อง (ทำก่อน fillScannedFields
+    // เพื่อให้ค่าจาก structured field ของ Gemini/regex ชนะเมื่อมีทั้งคู่)
+    try {
+      if (typeof window.khomongNoteScannedText === 'function') {
+        const scanText = [result && result.rawSummary, ocrRawText].filter(Boolean).join('\n');
+        window.khomongNoteScannedText(scanText || JSON.stringify(result || {}));
+      }
+    } catch (e) {}
+
     if (typeof fillScannedFields === 'function') {
       fillScannedFields(result);
     }
     setOcrProgress(100, 'เสร็จสิ้น!', true);
     setTimeout(() => setOcrProgress(0, '', false), 700);
   } catch (err) {
-    setOcrProgress(0, '', false);
-    if (typeof showToast === 'function') {
-      showToast((err && err.message) || 'อ่านภาพไม่สำเร็จหรือใช้เวลานาน กรุณาลองใหม่หรือกรอกเอง');
+    // ถ้า scan นี้ถูกยกเลิกไปแล้ว (มีตัวใหม่เริ่มแทน) อย่าแสดง error/progress ทับของตัวใหม่
+    if (typeof cancelActivePdfRender === 'function') cancelActivePdfRender();
+    if (activeOcrController === ctrl) {
+      setOcrProgress(0, '', false);
+      if (typeof showToast === 'function') {
+        showToast((err && err.message) || 'อ่านภาพไม่สำเร็จหรือใช้เวลานาน กรุณาลองใหม่หรือกรอกเอง');
+      }
     }
   } finally {
-    if (activeOcrTimer) {
-      clearTimeout(activeOcrTimer);
-      activeOcrTimer = null;
+    if (activeOcrController === ctrl) {
+      activeOcrController = null;
+      if (activeOcrTimer) {
+        clearTimeout(activeOcrTimer);
+        activeOcrTimer = null;
+      }
     }
   }
 }

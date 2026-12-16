@@ -121,7 +121,7 @@ function openTripModal(editId = null) {
   autoCalcFormDist();
   modal.classList.remove('hidden');
   document.body.style.overflow = 'hidden';
-  pushModalHistory('tripModal');
+  pushModalHistory('tripModal', { editId: editId || null });
 
   bindSequentialAutoFocus();
   setTimeout(() => {
@@ -189,12 +189,12 @@ function closeTripModalInternal() {
 function requestCloseTripModal(afterClose) {
   const modal = document.getElementById('tripModal');
   if (!modal || modal.classList.contains('hidden')) {
-    if (typeof afterClose === 'function') afterClose();
+    runAfterModalClose(afterClose);
     return;
   }
   if (!tripFormDirty || tripModalSkipCloseConfirm) {
     closeTripModal();
-    if (typeof afterClose === 'function') afterClose();
+    runAfterModalClose(afterClose);
     return;
   }
   askConfirm(
@@ -206,7 +206,7 @@ function requestCloseTripModal(afterClose) {
       if (editIdEl && !editIdEl.value) clearTripDraft();
       tripFormDirty = false;
       closeTripModal();
-      if (typeof afterClose === 'function') afterClose();
+      runAfterModalClose(afterClose);
     },
     { skipHistory: true }
   );

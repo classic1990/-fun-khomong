@@ -87,7 +87,8 @@ function validateUser(user) {
     initRTDBSync();
     queueAutoSync(900, 'auth');
   } else {
-    detachRTDBSync();
+    // viewer (รวมถึง Google account ที่ไม่ใช่เจ้าของ) ยังต้องอ่าน remote ได้เหมือน anonymous
+    initRTDBSync();
   }
 }
 
@@ -126,6 +127,12 @@ function updateRoleUI() {
   if (ownerGroup) {
     ownerGroup.style.display = isOwner ? 'contents' : 'none';
   }
+
+  // ล็อกช่องหัวกระดาษ (ทะเบียน/คนขับ/เบอร์/เดือน) สำหรับ viewer — ดูได้อย่างเดียว
+  ['hdrPlate', 'hdrDriver', 'hdrPhone', 'hdrMonth'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !isOwner;
+  });
 }
 
 function checkOwner() {

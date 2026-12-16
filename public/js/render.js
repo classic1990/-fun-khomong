@@ -4,9 +4,69 @@
 // 8. RENDER LOGIC
 // ==========================================
 
+// ค้นหาแบบ Google: ทุกคำในคำค้นต้องปรากฏในข้อมูล (ไม่สนลำดับคำ/ช่องไหน)
 function tripMatchesQuery(t, q) {
-  return [t.date, t.tripNo, t.ticketNo, t.origin, t.destination, t.remark]
-    .some(v => String(v ?? '').toLowerCase().includes(q));
+  const tokens = q.split(/\s+/).filter(Boolean);
+  if (!tokens.length) return true;
+  const haystack = [t.date, t.tripNo, t.ticketNo, t.origin, t.destination, t.remark, getTripPlate(t)]
+    .map(v => String(v ?? '').toLowerCase()).join(' ');
+  return tokens.every(tok => haystack.includes(tok));
+}
+
+// ==========================================
+// GOOGLE-LIKE SEARCH SUGGESTIONS (ชื่อหน่วยงาน/โปรเจค)
+// ==========================================
+function onSearchInput() {
+  updateSearchSuggestions();
+  queueRenderTrips();
+}
+
+function hideSearchSuggestions() {
+  const box = document.getElementById('searchSuggest');
+  if (box) box.classList.add('hidden');
+}
+
+function updateSearchSuggestions() {
+  const input = document.getElementById('searchTrips');
+  const box = document.getElementById('searchSuggest');
+  if (!input || !box) return;
+  const q = input.value.trim().toLowerCase();
+  if (q.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+
+  // รวบรวมชื่อหน่วยงานที่ match + นับจำนวนเที่ยว
+  const stats = new Map();
+  trips.forEach(t => {
+    const name = String(t.destination || '').trim();
+    if (!name) return;
+    const low = name.toLowerCase();
+    if (!low.includes(q)) return;
+    const cur = stats.get(name) || { count: 0, low };
+    cur.count += 1;
+    stats.set(name, cur);
+  });
+  if (!stats.size) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+
+  const items = Array.from(stats.entries())
+    .sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0], 'th'))
+    .slice(0, 8);
+
+  box.innerHTML = items.map(([name, s], i) => `
+    <button type="button" data-i="${i}" class="fk-suggest-item w-full text-left px-3.5 py-2.5 hover:bg-blue-50 active:bg-blue-100 transition-colors flex items-center justify-between gap-2 border-b border-slate-100 last:border-0">
+      <span class="text-xs font-bold text-slate-800 truncate">${esc(name)}</span>
+      <span class="text-[10px] font-bold text-slate-400 shrink-0">${s.count} เที่ยว</span>
+    </button>`).join('');
+
+  box.querySelectorAll('.fk-suggest-item').forEach(btn => {
+    btn.addEventListener('mousedown', (e) => {
+      e.preventDefault(); // กัน input blur ก่อน click
+      const name = items[Number(btn.dataset.i)][0];
+      input.value = name;
+      hideSearchSuggestions();
+      queueRenderTrips();
+      input.focus();
+    });
+  });
+  box.classList.remove('hidden');
 }
 
 const THAI_MONTH_NAMES = ['', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
@@ -171,7 +231,7 @@ function renderTripsView() {
   if (vehicleSel) {
     localStorage.setItem(KEY_FILTER_VEHICLE, vehicleSel.value || 'ALL');
   }
-  const filter = document.getElementById('filterDate').value;
+  const filter = (document.getElementById('filterDate') || {}).value || 'ALL';
   const today = formatUnifiedDate(getTodayInputDate());
   const list = getFilteredTrips();
   const isOwner = currentRole === 'owner';
@@ -216,8 +276,8 @@ function renderTripsView() {
 }
 
 const JOBSITE_DONUT_COLORS = [
-  '#16a34a', '#0d9488', '#22c55e', '#f59e0b', '#14b8a6', '#64748b',
-  '#15803d', '#059669', '#84cc16', '#eab308', '#0f766e', '#475569'
+  '#6ed53b', '#18b1a7', '#89e150', '#f59e0b', '#6366f1', '#758b64',
+  '#5ac332', '#26d1c2', '#4f46e5', '#eab308', '#1b9f89', '#566947'
 ];
 
 function fmtDashboardNum(n) {
@@ -270,7 +330,7 @@ function jobsiteDonutSVG(arcs) {
   }).join('');
 
   return `<svg viewBox="0 0 100 100" class="w-full h-full -rotate-90" aria-hidden="true">`
-    + `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#e2e8f0" stroke-width="${SW}" class="donut-track"/>`
+    + `<circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#e8f0e2" stroke-width="${SW}" class="donut-track"/>`
     + segs + `</svg>`;
 }
 
@@ -451,7 +511,7 @@ function renderCardsView(list, dayStats, isOwner) {
         <button onclick="deleteTrip('${jsId(t.id)}')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 px-3 py-2.5 rounded-xl text-xs font-bold transition-all">ลบ</button>
       </div>` : '';
 
-    html += `<div class="bg-white rounded-3xl border border-slate-200/90 p-4 shadow-xs space-y-3 text-xs">
+    html += `<div class="trip-card bg-white rounded-3xl border border-slate-200/90 p-4 shadow-xs space-y-3 text-xs" data-trip-id="${jsId(t.id)}">
       <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
         <div>
           <div class="flex items-center gap-2">

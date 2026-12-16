@@ -16,7 +16,7 @@
     }
   } catch (e) {}
   </script>
-  <meta name="theme-color" content="#14532d" />
+  <meta name="theme-color" content="#57b32a" />
   <script>try{if(localStorage.getItem('mixer_dark_v1')==='1')document.documentElement.classList.add('dark')}catch(e){}</script>
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <title>ระบบบันทึกการปฏิบัติงานรถโม่ปูน เสริมสิน | Ready-Mix Concrete Truck Logbook & AI OCR</title>
@@ -258,35 +258,26 @@
     <div class="fk-section-label">📊 สรุปยอดและคำสั่งหลัก</div>
     <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
       <div class="grid grid-cols-3 gap-3 flex-1">
-        <div class="bg-gradient-to-br from-slate-900 to-slate-800 rounded-2xl border border-slate-700 px-4 py-3.5 shadow-lg shadow-slate-900/20 transition-all border-l-4 border-l-blue-500 group overflow-hidden relative">
-          <div class="absolute -right-2 -top-2 opacity-10 group-hover:scale-110 transition-transform">
-             <svg class="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/></svg>
+        <div class="fk-kpi fk-kpi--navy">
+          <div class="fk-kpi-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
           </div>
-          <div class="flex items-center gap-1.5 text-[10px] text-slate-400 font-bold uppercase tracking-widest">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-            เที่ยวที่แสดง
-          </div>
-          <div class="text-lg sm:text-xl font-black text-white mt-0.5"><span id="statTrips">0</span> <span class="text-[10px] font-normal text-slate-400 uppercase">Trips</span></div>
+          <div class="fk-kpi-label">เที่ยวที่แสดง</div>
+          <div class="fk-kpi-value"><span id="statTrips">0</span><span class="fk-kpi-unit">Trips</span></div>
         </div>
-        <div class="bg-gradient-to-br from-amber-50 to-white rounded-2xl border border-amber-200/60 px-4 py-3.5 shadow-md shadow-amber-500/10 transition-all border-l-4 border-l-amber-500 group overflow-hidden relative">
-          <div class="absolute -right-2 -top-2 opacity-10 group-hover:scale-110 transition-transform">
-             <svg class="w-16 h-16 text-amber-600" fill="currentColor" viewBox="0 0 24 24"><path d="M21 16.5C21 16.88 20.79 17.21 20.47 17.38L12.57 21.82C12.41 21.94 12.21 22 12 22C11.79 22 11.59 21.94 11.43 21.82L3.53 17.38C3.21 17.21 3 16.88 3 16.5V7.5C3 7.12 3.21 6.79 3.53 6.62L11.43 2.18C11.59 2.06 11.79 2 12 2C12.21 2 12.41 2.06 12.57 2.18L20.47 6.62C20.79 6.79 21 7.12 21 7.5V16.5Z"/></svg>
+        <div class="fk-kpi fk-kpi--amber">
+          <div class="fk-kpi-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
           </div>
-          <div class="flex items-center gap-1.5 text-[10px] text-amber-700 font-bold uppercase tracking-widest">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
-            รวมจำนวนคิว
-          </div>
-          <div class="text-lg sm:text-xl font-black text-amber-600 mt-0.5"><span id="statCubes">0</span> <span class="text-[10px] font-normal text-amber-500 uppercase">m³</span></div>
+          <div class="fk-kpi-label">รวมจำนวนคิว</div>
+          <div class="fk-kpi-value"><span id="statCubes">0</span><span class="fk-kpi-unit">m³</span></div>
         </div>
-        <div class="bg-gradient-to-br from-blue-50 to-white rounded-2xl border border-blue-200/60 px-4 py-3.5 shadow-md shadow-blue-500/10 transition-all border-l-4 border-l-blue-600 group overflow-hidden relative">
-          <div class="absolute -right-2 -top-2 opacity-10 group-hover:scale-110 transition-transform">
-             <svg class="w-16 h-16 text-blue-600" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        <div class="fk-kpi fk-kpi--sky">
+          <div class="fk-kpi-icon">
+            <svg fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
           </div>
-          <div class="flex items-center gap-1.5 text-[10px] text-blue-700 font-bold uppercase tracking-widest">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
-            ระยะทางรถหนัก
-          </div>
-          <div class="text-lg sm:text-xl font-black text-blue-700 mt-0.5"><span id="statDist">0</span> <span class="text-[10px] font-normal text-blue-500 uppercase">Km</span></div>
+          <div class="fk-kpi-label">ระยะทางรถหนัก</div>
+          <div class="fk-kpi-value"><span id="statDist">0</span><span class="fk-kpi-unit">Km</span></div>
         </div>
       </div>
 
@@ -363,8 +354,11 @@
         <select id="filterVehicle" onchange="renderTrips()" class="border border-slate-300 rounded-xl px-3.5 py-2 font-semibold bg-slate-50/80 focus:outline-none focus:border-blue-600 transition-colors max-w-full">
           <option value="ALL">ทุกคัน</option>
         </select>
-        <input id="searchTrips" type="search" oninput="queueRenderTrips()" placeholder="🔍 ค้นหา เลขบิล / ลูกค้า / ต้นทาง / หมายเหตุ"
-          class="border border-slate-300 rounded-xl px-3.5 py-2 font-semibold bg-slate-50/80 focus:outline-none focus:border-blue-600 transition-colors w-full sm:w-64 sm:flex-1 min-w-[200px]" />
+        <div class="relative w-full sm:w-64 sm:flex-1 min-w-[200px]">
+          <input id="searchTrips" type="search" oninput="onSearchInput()" onfocus="updateSearchSuggestions()" onblur="setTimeout(hideSearchSuggestions, 150)" placeholder="🔍 ค้นหา เลขบิล / หน่วยงาน / ต้นทาง / หมายเหตุ"
+            class="border border-slate-300 rounded-xl px-3.5 py-2 font-semibold bg-slate-50/80 focus:outline-none focus:border-blue-600 transition-colors w-full" />
+          <div id="searchSuggest" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl border border-slate-200 shadow-xl shadow-slate-900/10 overflow-hidden z-40 max-h-72 overflow-y-auto"></div>
+        </div>
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <button onclick="openAnalyticsModal()" class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-3 py-2 rounded-xl shadow-md transition-all flex items-center gap-1">
@@ -464,7 +458,7 @@
   <!-- =================================================================== -->
   <div id="tripModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+      <div class="fk-modal-head bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
         <h2 id="tripModalTitle" class="font-bold text-sm sm:text-base">บันทึกเที่ยววิ่งใหม่</h2>
         <button type="button" onclick="requestCloseTripModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold transition-colors">✕</button>
       </div>
@@ -474,7 +468,7 @@
 
         <div class="bg-gradient-to-r from-blue-950 to-slate-900 text-white p-3.5 rounded-2xl flex items-center justify-between gap-3 shadow-sm">
           <span class="text-xs font-semibold">มีใบส่งของ? ถ่ายรูปบิลเพื่อกรอกอัตโนมัติได้เลย</span>
-          <button type="button" onclick="requestCloseTripModal(() => openScanModal())" class="bg-blue-400 hover:bg-blue-300 active:scale-95 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl shrink-0 shadow transition-all">สแกนรูปบิล</button>
+          <button type="button" onclick="openScanModal()" class="bg-blue-400 hover:bg-blue-300 active:scale-95 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl shrink-0 shadow transition-all">สแกนรูปบิล</button>
         </div>
 
         <div class="grid grid-cols-3 gap-3">
@@ -520,7 +514,7 @@
               class="bg-teal-700 hover:bg-teal-600 active:scale-95 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-sm transition-all whitespace-nowrap">คำนวณ</button>
           </div>
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] text-teal-900/70">ใช้ OpenStreetMap — ต้องออนไลน์ครั้งแรก ครั้งถัดไปอ่านจากแคช</span>
+            <span class="text-[10px] text-teal-900/70">ใช้ OpenStreetMap — ต้องออนไลน์ครั้งแรก ครั้งถัดไปอ่านจากแคช • ต้นทางใช้พิกัดแพลนท์ที่ตั้งไว้ในหน้าตั้งค่า (ถ้ามี)</span>
             <button type="button" onclick="applyMapDistToForm()"
               class="bg-white hover:bg-teal-100 text-teal-800 border border-teal-300 font-bold px-3 py-1.5 rounded-xl text-[11px] transition-all whitespace-nowrap">ใช้กับไมล์ถึงหน้างาน →</button>
           </div>
@@ -596,7 +590,7 @@
   <!-- =================================================================== -->
   <div id="scanModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-3xl rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[94vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+      <div class="fk-modal-head bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
         <div>
           <h2 class="font-bold text-sm sm:text-base">สแกนรูปบิลส่งปูน (ดึงข้อมูลอัตโนมัติ)</h2>
           <p id="scanModeLabel" class="text-[11px] text-blue-300 font-medium">โหมด: Gemini AI อัตโนมัติ (สำรอง OCR พื้นฐาน)</p>
@@ -619,7 +613,7 @@
           </button>
         </div>
 
-        <div id="scanModeSwitchWrap" class="relative z-30 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 border border-slate-700 rounded-2xl p-1.5 flex items-center justify-between gap-2 shadow-lg">
+        <div class="relative z-30 bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 border border-slate-700 rounded-2xl p-1.5 flex items-center justify-between gap-2 shadow-lg">
           <div class="grid grid-cols-2 gap-1.5 flex-1">
             <button type="button" id="btnModeOcr" onclick="window.setScanEngineMode && window.setScanEngineMode('ocr')" class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 shadow-md shadow-amber-400/25 cursor-pointer">
               <span>⚡</span>
@@ -751,7 +745,7 @@
   <!-- =================================================================== -->
   <div id="settingsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+      <div class="fk-modal-head bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
         <h2 class="font-bold text-sm sm:text-base">ตั้งค่าเชื่อมต่อ Google Sheets & AI</h2>
         <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold transition-colors">✕</button>
       </div>
@@ -805,8 +799,20 @@
           </div>
         </div>
 
+        <div class="bg-teal-50/80 border border-teal-200 p-4 rounded-2xl space-y-2.5">
+          <label class="block font-bold text-teal-950">5. ตำแหน่งแพลนท์ (ต้นทางคำนวณระยะทางจากแผนที่):</label>
+          <div class="flex gap-2">
+            <input type="text" id="settingPlantPlace" placeholder="เช่น โรงงานสัตหีบ อ.สัตหีบ ชลบุรี"
+              class="flex-1 border border-teal-300 rounded-xl px-3 py-2.5 text-xs bg-white focus:outline-none focus:border-teal-600" />
+            <button onclick="saveMapPlantSetting()" class="bg-teal-700 hover:bg-teal-600 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl shrink-0 transition-all">บันทึกพิกัด</button>
+            <button onclick="clearMapPlantSetting()" class="bg-slate-200 hover:bg-slate-300 active:scale-95 text-slate-700 font-bold px-3 py-2.5 rounded-xl shrink-0 transition-all" title="ลบพิกัดแพลนท์ กลับไปใช้การพิมพ์ชื่อเอง">ลบ</button>
+          </div>
+          <div id="mapPlantStatus" class="text-[11px] text-slate-500">-</div>
+          <p class="text-[10px] leading-relaxed text-teal-900/70">ระบบจะแปลงชื่อสถานที่เป็นพิกัดผ่าน OpenStreetMap ครั้งเดียวแล้วจำไว้ — กรุณาใส่ชื่อสถานที่จริงที่มีในแผนที่ (ตำบล/อำเภอ/โรงงาน) ไม่ใช่ชื่อย่อ เช่น "Plant" เพราะระบบจะเดาพิกัดผิดให้</p>
+        </div>
+
         <div class="bg-amber-50/80 border border-amber-200 p-4 rounded-2xl space-y-2.5">
-          <label class="block font-bold text-amber-950">5. สำรองข้อมูล / กู้คืนข้อมูล (Backup & Restore JSON):</label>
+          <label class="block font-bold text-amber-950">6. สำรองข้อมูล / กู้คืนข้อมูล (Backup & Restore JSON):</label>
           <div class="flex flex-wrap gap-2.5">
             <button onclick="exportTripsJSON()" class="bg-amber-600 hover:bg-amber-500 active:scale-95 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition-all flex items-center gap-1.5">
               <span>📥 ดาวน์โหลดสำรองข้อมูล (JSON)</span>
@@ -1075,11 +1081,11 @@ function ensureHeaders_(sheet) {
     const headerRange = sheet.getRange(CONFIG.HEADER_ROW, 1, 1, CONFIG.COLUMN_COUNT);
     headerRange
       .setFontWeight('bold')
-      .setBackground('#123723')
+      .setBackground('#265417')
       .setFontColor('#ffffff')
       .setHorizontalAlignment('center')
       .setVerticalAlignment('middle')
-      .setBorder(true, true, true, true, true, true, '#27503a', SpreadsheetApp.BorderStyle.SOLID);
+      .setBorder(true, true, true, true, true, true, '#417e2a', SpreadsheetApp.BorderStyle.SOLID);
     sheet.setRowHeight(CONFIG.HEADER_ROW, 36);
     sheet.autoResizeColumns(1, CONFIG.COLUMN_COUNT);
   }
@@ -1145,7 +1151,7 @@ function json_(object) {
   <!-- =================================================================== -->
   <div id="analyticsModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-3xl rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+      <div class="fk-modal-head bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
         <h2 class="font-bold text-sm sm:text-base">📈 แดชบอร์ดสรุปสถิติเชิงลึกธุรกิจ</h2>
         <button onclick="closeAnalyticsModal()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-bold transition-colors">✕</button>
       </div>
@@ -1219,6 +1225,12 @@ function json_(object) {
 
   <!-- TOAST NOTIFICATION -->
   <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold text-white bg-slate-900 border border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-200"></div>
+
+  <!-- SCROLL TO TOP -->
+  <button type="button" id="scrollTopBtn" onclick="scrollToTop()" aria-label="กลับขึ้นด้านบน"
+    class="fk-scroll-top hidden fixed bottom-6 right-4 sm:right-6 z-40 w-11 h-11 rounded-full bg-gradient-to-br from-blue-600 to-teal-600 text-white shadow-lg shadow-blue-900/30 flex items-center justify-center active:scale-90 transition-all">
+    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+  </button>
 
   <!-- =================================================================== -->
   <!-- JAVASCRIPT LOGIC (EXTERNAL SCRIPT LOADING)                          -->

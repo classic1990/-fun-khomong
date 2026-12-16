@@ -354,10 +354,14 @@
 
     const warnings = [];
     let changed = false;
+    // ไมล์วิ่งต่อเนื่องเฉพาะในคันเดียวกัน — เทียบ returnOdu ตัวก่อนหน้าของทะเบียนเดียวกันเท่านั้น
+    // (เที่ยวเก่าที่ไม่มี plate รวมกลุ่ม '' ไว้ด้วยกัน — รองรับข้อมูลเดี่ยวคันก่อนมีระบบ fleet)
+    const lastReturnByPlate = {};
 
     for (let i = 0; i < ordered.length; i++) {
       const curr = ordered[i];
       if (!curr) continue;
+      const plateKey = String(curr.plate || '').trim();
       const tag = `เที่ยว #${curr.tripNo || i + 1} (${curr.date || '?'})`;
 
       // ---- 1) ตรวจสอบค่าที่มีอยู่: ห้ามเดา/ซ่อมเงียบๆ ----
@@ -366,18 +370,26 @@
       let r = toNum(curr.returnOdo);
       let d = toNum(curr.loadedDist);
 
+      // จดตำแหน่งไมล์ล่าสุดของคันนี้ — ใช้เป็นฐาน chain ของเที่ยวถัดไป (รวมเที่ยวที่ข้อมูลเพี้ยน)
+      const recordReturn = () => {
+        const rv = toNum(curr.returnOdo);
+        if (Number.isFinite(rv) && rv > 0) lastReturnByPlate[plateKey] = rv;
+      };
+
       if (Number.isFinite(l) && Number.isFinite(a) && a < l) {
+        recordReturn();
         warnings.push(`${tag}: เลขไมล์ถึง (${curr.arriveOdo}) น้อยกว่าเลขไมล์ออก (${curr.leaveOdo}) — หยุดคำนวณเที่ยวนี้`);
         continue;
       }
       if (Number.isFinite(a) && Number.isFinite(r) && r < a) {
+        recordReturn();
         warnings.push(`${tag}: เลขไมล์กลับ (${curr.returnOdo}) น้อยกว่าเลขไมล์ถึง (${curr.arriveOdo}) — หยุดคำนวณเที่ยวนี้`);
         continue;
       }
 
-      // ---- 2) ต่อเนื่องไมล์ขาออก (chain) ----
-      if (i > 0) {
-        const prevReturn = toNum(ordered[i - 1].returnOdo);
+      // ---- 2) ต่อเนื่องไมล์ขาออก (chain) — เฉพาะคันเดียวกัน ----
+      const prevReturn = lastReturnByPlate[plateKey];
+      {
         if (Number.isFinite(prevReturn) && prevReturn > 0) {
           if (!Number.isFinite(l)) {
             setAuto(curr, 'leaveOdo', prevReturn); changed = true;
@@ -420,6 +432,9 @@
         const v = toNum(curr[f]);
         if (Number.isFinite(v) && !isAuto(curr, f)) clearAuto(curr, f);
       });
+
+      // จด returnOdo สุดท้าย (รวมค่าที่ auto-fill รอบนี้) เป็นฐาน chain ของเที่ยวคันเดียวกันถัดไป
+      recordReturn();
     }
 
     if (warnings.length) {
@@ -468,36 +483,36 @@
     window.saveTrips.__safeHook = true;
   }
 
-  if (typeof window.fetch === 'function' && !window.fetch.__safeFetchHook) {
-    const origFetch = window.fetch;
-    window.fetch = async function(...args) {
-      const resp = await origFetch.apply(this, args);
-      try {
-        const url = String(args[0] && args[0].url ? args[0].url : args[0] || '');
-        if (/generativelanguage|gemini|vision|ocr/i.test(url)) {
-          const clone = resp.clone();
-          clone.text().then(txt => {
-            const km = parseOneWayKm(txt);
-            if (Number.isFinite(km) && km > 0) {
-              window.__LAST_SCAN_TEXT__ = `ระยะทาง (ขาเดียว) ${km} กม.`;
-              const scanDist = findFieldByKeyword('ระยะทางขาเดียว');
-              if (scanDist && scanDist.kind === 'input') {
-                scanDist.el.value = fmt(km);
-              }
-              fillMainFormQuietlyIfOpen({ oneWayKm: km });
-              window.syncKhomongFlow('scanDist');
-            }
-          }).catch(() => {});
-        }
-      } catch (e) {}
-      return resp;
-    };
-    window.fetch.__safeFetchHook = true;
-  }
+  // รับข้อความดิบจาก scan.js (OCR/Gemini) → ดึง "ระยะทางขาเดียว" มาเติมช่องที่เกี่ยวข้อง
+  // แทนการดัก window.fetch แบบเดิมที่เปราะและอ่าน response ซ้ำโดยไม่จำเป็น
+  window.khomongNoteScannedText = function(text) {
+    const km = parseOneWayKm(text);
+    if (!Number.isFinite(km) || km <= 0) return NaN;
+    window.__LAST_SCAN_TEXT__ = `ระยะทาง (ขาเดียว) ${km} กม.`;
+    const scanDist = findFieldByKeyword('ระยะทางขาเดียว');
+    if (scanDist && scanDist.kind === 'input') {
+      scanDist.el.value = fmt(km);
+    }
+    fillMainFormQuietlyIfOpen({ oneWayKm: km });
+    window.syncKhomongFlow('scanDist');
+    return km;
+  };
 
+  // MutationObserver เป็น safety net — debounce กันรันถี่ตอน render ทีเดียวหลาย node
+  // และสนใจเฉพาะตอน modal ฟอร์ม/สแกนเปิดอยู่ (mutation จากตาราง/toast ไม่เกี่ยว)
+  let odoMoTimer = null;
   const mo = new MutationObserver(() => {
-    ensureTripFormLayout();
-    linkScanStartOdometer('init');
+    if (odoMoTimer) return;
+    odoMoTimer = setTimeout(() => {
+      odoMoTimer = null;
+      const scanModal = document.getElementById('scanModal');
+      const tripModal = document.getElementById('tripModal');
+      const scanOpen = scanModal && !scanModal.classList.contains('hidden');
+      const formOpen = tripModal && !tripModal.classList.contains('hidden');
+      if (!scanOpen && !formOpen) return;
+      ensureTripFormLayout();
+      linkScanStartOdometer('init');
+    }, 120);
   });
   mo.observe(document.body, { childList: true, subtree: true });
 

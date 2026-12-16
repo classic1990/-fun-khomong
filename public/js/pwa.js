@@ -119,7 +119,7 @@ function toggleDarkMode() {
   document.documentElement.classList.toggle('dark', on);
   try { localStorage.setItem(KEY_DARK, on ? '1' : '0'); } catch (e) {}
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', on ? '#0b1120' : '#14532d');
+  if (meta) meta.setAttribute('content', on ? '#11200b' : '#57b32a');
   updateDarkModeBtn();
   showToast(on ? 'เปิดโหมดมืดแล้ว' : 'ปิดโหมดมืดแล้ว');
 }
@@ -129,7 +129,7 @@ function initDarkMode() {
     if (localStorage.getItem(KEY_DARK) === '1') {
       document.documentElement.classList.add('dark');
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', '#0b1120');
+      if (meta) meta.setAttribute('content', '#11200b');
     }
   } catch (e) {}
   updateDarkModeBtn();
@@ -154,7 +154,7 @@ function printDailyReport() {
     : 'ทุกรายการที่แสดง';
   const vehSel = document.getElementById('filterVehicle');
   const vehName = vehSel && vehSel.value !== 'ALL' ? vehSel.value : '';
-  const filterNote = (monthName ? ` • ${monthName}` : '') + (vehName ? ` • รถ ${vehName}` : '');
+  const filterNote = (monthName ? ` • ${monthName}` : '') + (vehName ? ` • รถ ${esc(vehName)}` : '');
 
   const hasMap = list.some(t => t && t.mapDist);
   let cubesSum = 0, distSum = 0;
@@ -191,23 +191,23 @@ function printDailyReport() {
 <style>
   @page { size: A4 landscape; margin: 10mm; }
   * { box-sizing: border-box; }
-  body { font-family: 'Sarabun','IBM Plex Sans Thai',Tahoma,sans-serif; color:#111; margin:0; font-size:11px; }
-  .masthead { text-align:center; border-top:4px double #1e3a8a; border-bottom:4px double #1e3a8a; padding:10px 0; margin-bottom:10px; }
+  body { font-family: 'Sarabun','IBM Plex Sans Thai',Tahoma,sans-serif; color:#111111; margin:0; font-size:11px; }
+  .masthead { text-align:center; border-top:4px double #417e2a; border-bottom:4px double #417e2a; padding:10px 0; margin-bottom:10px; }
   .masthead img { width:64px; height:64px; }
-  .company { font-size:20px; font-weight:700; color:#111; }
-  .company small { font-size:13px; font-weight:600; color:#444; }
-  .doc-title { font-size:12px; font-weight:700; letter-spacing:2px; color:#1e3a8a; margin-top:4px; }
-  .meta { display:flex; justify-content:space-between; font-size:10.5px; color:#333; margin:8px 0; }
+  .company { font-size:20px; font-weight:700; color:#111111; }
+  .company small { font-size:13px; font-weight:600; color:#444444; }
+  .doc-title { font-size:12px; font-weight:700; letter-spacing:2px; color:#417e2a; margin-top:4px; }
+  .meta { display:flex; justify-content:space-between; font-size:10.5px; color:#333333; margin:8px 0; }
   table { width:100%; border-collapse:collapse; }
-  th, td { border:1px solid #333; padding:3px 4px; text-align:center; white-space:nowrap; }
-  th { background:#1e3a8a; color:#fff; font-size:10px; }
+  th, td { border:1px solid #333333; padding:3px 4px; text-align:center; white-space:nowrap; }
+  th { background:#417e2a; color:#ffffff; font-size:10px; }
   td.l { text-align:left; }
   td.c { text-align:center; }
   td.strong { font-weight:700; color:#b91c1c; }
-  tr:nth-child(even) td { background:#f4f6fb; }
+  tr:nth-child(even) td { background:#f6fbf4; }
   .summary { margin-top:10px; display:flex; gap:18px; font-size:12px; font-weight:700; }
-  .summary span { border:1px solid #1e3a8a; border-radius:6px; padding:4px 10px; color:#1e3a8a; }
-  .foot { margin-top:14px; display:flex; justify-content:space-between; font-size:10.5px; color:#555; }
+  .summary span { border:1px solid #417e2a; border-radius:6px; padding:4px 10px; color:#417e2a; }
+  .foot { margin-top:14px; display:flex; justify-content:space-between; font-size:10.5px; color:#555555; }
 </style></head><body>
   <div class="masthead">
     <img src="${logoUrl}" alt="">

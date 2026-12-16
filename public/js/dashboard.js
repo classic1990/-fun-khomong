@@ -43,11 +43,18 @@ function ensureDupBanner() {
   el.id = 'khomongDupBanner';
   el.className = 'hidden mx-auto my-3 w-full max-w-5xl rounded-2xl border border-red-300 bg-red-50 px-4 py-3 text-red-900 shadow-sm flex flex-wrap items-center justify-between gap-2';
 
-  const tableEl = document.querySelector('table');
-  if (tableEl && tableEl.parentNode) {
-    tableEl.parentNode.insertBefore(el, tableEl);
-  } else if (document.body) {
-    document.body.insertBefore(el, document.body.firstChild);
+  // วางก่อน section#tableView (ไม่ใช่ใน .sheet-scroll ที่ overflow-x-auto)
+  // กัน banner เลื่อนตามตาราง/โดน clip ใน mobile
+  const tableView = document.getElementById('tableView');
+  if (tableView && tableView.parentNode) {
+    tableView.parentNode.insertBefore(el, tableView);
+  } else {
+    const tableEl = document.querySelector('table');
+    if (tableEl && tableEl.parentNode) {
+      tableEl.parentNode.insertBefore(el, tableEl);
+    } else if (document.body) {
+      document.body.insertBefore(el, document.body.firstChild);
+    }
   }
   return el;
 }
@@ -148,17 +155,6 @@ function showRenderFallback(err) {
   }
 }
 
-// ตรวจสอบปุ่มทั้งหมดใน #tripModal ว่ามี type ถูกต้องและไม่โดนบัง
-function auditAndFixTripModalButtons() {
-  const modal = document.getElementById('tripModal');
-  if (!modal) return;
-  modal.querySelectorAll('button').forEach(b => {
-    const t = (b.getAttribute('type') || '').toLowerCase();
-    if (!t) b.setAttribute('type', 'button');
-    b.style.pointerEvents = 'auto';
-  });
-}
-
 // ==========================================
 // 13. ANALYTICS & PROJECT AUTOCOMPLETE
 // ==========================================
@@ -180,6 +176,7 @@ function openAnalyticsModal() {
   const modal = document.getElementById('analyticsModal');
   if (modal) {
     modal.classList.remove('hidden');
+    pushModalHistory('analyticsModal');
     renderAnalytics();
   }
 }
@@ -187,6 +184,7 @@ function openAnalyticsModal() {
 function closeAnalyticsModal() {
   const modal = document.getElementById('analyticsModal');
   if (modal) modal.classList.add('hidden');
+  popModalHistoryIfNeeded();
 }
 
 function renderAnalytics() {
@@ -321,12 +319,7 @@ async function copyLineSummary() {
   }
 }
 
-document.addEventListener('pointerdown', (e) => {
-  const target = e.target;
-  if (target && target.closest && target.closest('button, [role="button"]')) {
-    triggerHaptic(8);
-  }
-}, { passive: true });
+// (haptic feedback สำหรับปุ่มถูกผูกไว้แล้วใน ui.js — ไม่ต้องผูกซ้ำที่นี่)
 
 // --- GTM / GA4 Event Tracker ---
 function trackEvent(eventName, params = {}) {

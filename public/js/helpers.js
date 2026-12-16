@@ -120,20 +120,37 @@ function ensurePdfJsLoaded() {
   return pdfjsLibPromise;
 }
 
+// เก็บ loadingTask ของ pdf.js ที่กำลัง render อยู่ — ให้ cancelOcrScan/timeout
+// สั่ง destroy() ได้จริง แทนที่จะปล่อยให้ render ต่อทั้งที่ผลลัพธ์ถูกทิ้ง
+let activePdfLoadingTask = null;
+function cancelActivePdfRender() {
+  if (activePdfLoadingTask) {
+    const task = activePdfLoadingTask;
+    activePdfLoadingTask = null;
+    try { task.destroy(); } catch (e) {}
+  }
+}
+
 async function pdfFirstPageToImage(dataUrl) {
   const lib = await ensurePdfJsLoaded();
   const b64 = String(dataUrl).split(',')[1] || '';
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const pdf = await lib.getDocument({ data: bytes }).promise;
-  const page = await pdf.getPage(1);
-  const viewport = page.getViewport({ scale: 2 });
-  const canvas = document.createElement('canvas');
-  canvas.width = viewport.width;
-  canvas.height = viewport.height;
-  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
-  return canvas.toDataURL('image/png');
+  const task = lib.getDocument({ data: bytes });
+  activePdfLoadingTask = task;
+  try {
+    const pdf = await task.promise;
+    const page = await pdf.getPage(1);
+    const viewport = page.getViewport({ scale: 2 });
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+    return canvas.toDataURL('image/png');
+  } finally {
+    if (activePdfLoadingTask === task) activePdfLoadingTask = null;
+  }
 }
 
 function parseTicketRegex(text) {
@@ -386,28 +403,13 @@ function normalizeTripsArrayInPlace() {
   return trips;
 }
 
+// ซ่อม format วันที่ให้เป็น DD/MM/YYYY (ค.ศ.) — ใช้ parseUnifiedDate เป็นแหล่ง heuristic ปีเดียว
+// (กัน heuristic ปี 2 หลักสองชุดขัดกัน: โซน 36-59 เคยให้ผลต่างกันระหว่างสองฟังก์ชัน)
 function repairDateString(rawDate) {
   if (!rawDate) return '';
   const s = String(rawDate).trim();
-  const m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
-  if (!m) return s;
-
-  let d = parseInt(m[1], 10);
-  let mo = parseInt(m[2], 10);
-  let y = parseInt(m[3], 10);
-  if (d < 1 || d > 31 || mo < 1 || mo > 12 || isNaN(y)) return s;
-
-  if (m[3].length === 2) {
-    if (y >= 60 && y <= 99) y = (2500 + y) - 543;
-    else if (y <= 35) y = 2000 + y;
-    else y = 1900 + y;
-  } else if (y > 2400) {
-    y = y - 543;
-  }
-
-  const dd = String(d).padStart(2, '0');
-  const mm = String(mo).padStart(2, '0');
-  return `${dd}/${mm}/${y}`;
+  const info = parseUnifiedDate(s);
+  return info ? info.display : s;
 }
 
 // ทำความสะอาดรายการ: แก้วันที่ -> เรียงวัน/เวลา -> รันเลขเที่ยวต่อวันเฉพาะรายการที่ยังไม่มีเลข
@@ -418,7 +420,9 @@ function sanitizeAndSequenceTrips(arr) {
 
   const cleaned = arr.filter(Boolean).map(item => {
     const copy = Object.assign({}, item);
-    if (copy.date) copy.date = repairDateString(copy.date);
+    // normalize เป็น DD/MM/YYYY (ค.ศ.) ก่อนจัดกลุ่มวัน — กัน format ผสม (เช่น ISO YYYY-MM-DD)
+    // ทำให้วันเดียวกันถูกมองเป็นคนละ dayKey แล้วได้เลขเที่ยวซ้ำกัน
+    if (copy.date) copy.date = formatUnifiedDate(repairDateString(copy.date));
     return copy;
   });
 
@@ -474,13 +478,18 @@ function sanitizeTripsInPlace() {
 // 14. TICKET FORM HELPERS (auto-advance & duplicate guard)
 // ==========================================
 
+// เทียบเลขบิลแบบเดียวกับฝั่งสแกน (normalizeTicketKey ใน scan-mode.js):
+// ตัดอักขระที่ไม่ใช่ตัวอักษร/ตัวเลขออกก่อนเทียบ — 'AB-123' กับ 'AB123' ถือเป็นเลขเดียวกัน
 function findDuplicateTicketTrip(ticketNo, ignoreId = null) {
-  const clean = String(ticketNo || '').trim().toLowerCase();
+  const norm = typeof normalizeTicketKey === 'function'
+    ? normalizeTicketKey
+    : (v => String(v || '').replace(/[^0-9A-Za-z]/g, '').trim().toLowerCase());
+  const clean = norm(ticketNo);
   if (!clean || !Array.isArray(trips)) return null;
   return trips.find(t => {
     if (!t) return false;
     if (ignoreId && String(t.id) === String(ignoreId)) return false;
-    const existing = String(t.ticketNo || t.docNo || '').trim().toLowerCase();
+    const existing = norm(t.ticketNo || t.docNo || '');
     return existing && existing === clean;
   }) || null;
 }

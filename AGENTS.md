@@ -31,7 +31,8 @@
 
 - `firebase.json` — hosting config (`public` dir, cache headers, SPA rewrite)
 - `database.rules.json` — RTDB rules (deployed via `firebase deploy --only database`)
-- `public/sw.js` — service worker; **bump `CACHE_NAME` (currently `mixer-logbook-v14`) whenever precache assets or JS modules change**
+- `public/sw.js` — service worker; **bump `CACHE_NAME` (currently `mixer-logbook-v33`) whenever precache assets or JS modules change**
+- Theme: **Pitch Green** (เขียวสนามฟุตบอล + teal — โทนจากรูปตารางบอล) — `js/tailwind.config.js` remaps `blue`→เขียวหลัก, `emerald`/`green`→teal (#00C0B1 ตระกูล), `teal`→เขียวอมฟ้า, `indigo`→ม่วง accent; amber/rose/orange ยังเป็น semantic colors; hardcoded hex lives in `style.css` `:root` vars + signature-theme section
 
 ## Conventions
 

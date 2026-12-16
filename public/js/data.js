@@ -90,9 +90,17 @@ function selectTruckFromFleet(index) {
   p.phone = t.phone || '';
   
   localStorage.setItem(KEY_PROFILE, JSON.stringify(p));
+  scheduleAutoBackup('profile');
   loadProfile();
   renderFleetList();
   showToast(`สลับเป็นรถทะเบียน ${t.plate} แล้ว`);
+}
+
+function getCurrentThaiMonthBE() {
+  const d = new Date();
+  const names = ['', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+    'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+  return `${names[d.getMonth() + 1]} ${d.getFullYear() + 543}`;
 }
 
 function loadProfile() {
@@ -102,7 +110,7 @@ function loadProfile() {
     document.getElementById('hdrPlate').value = p.plate || '';
     document.getElementById('hdrDriver').value = p.driver || '';
     document.getElementById('hdrPhone').value = p.phone || '';
-    document.getElementById('hdrMonth').value = p.month || 'พฤศจิกายน 2569';
+    document.getElementById('hdrMonth').value = p.month || getCurrentThaiMonthBE();
     renderFleetList();
   } catch (e) { console.error("Load profile error:", e); }
 }
@@ -134,16 +142,30 @@ function loadTrips() {
     const raw = localStorage.getItem(KEY_TRIPS);
     const parsed = raw ? JSON.parse(raw) : [];
     trips = Array.isArray(parsed) ? parsed : [];
+    window.trips = trips;
     // ไม่สร้างข้อมูลตัวอย่างอัตโนมัติ เพื่อป้องกันข้อมูลปลอมปะปนกับงานจริง
   } catch (e) {
     console.error('Load trips error:', e);
     trips = [];
+    window.trips = trips;
   }
 }
 
+let storageFullToastAt = 0;
 function saveTrips() {
   sanitizeTripsInPlace();
-  localStorage.setItem(KEY_TRIPS, JSON.stringify(trips));
+  try {
+    localStorage.setItem(KEY_TRIPS, JSON.stringify(trips));
+  } catch (e) {
+    // localStorage เต็ม (quota) — ห้ามให้ throw ทะลุ flow การบันทึก
+    // แจ้งเตือนไม่เกินครั้งละ 10 วินาที กัน toast รัวตอน autosave ถี่ๆ
+    console.error('Save trips failed (storage full?):', e);
+    const now = Date.now();
+    if (now - storageFullToastAt > 10000 && typeof showToast === 'function') {
+      storageFullToastAt = now;
+      showToast('พื้นที่จัดเก็บในเครื่องเต็ม — สำรองข้อมูล JSON ก่อนแล้วลบรายการเก่า');
+    }
+  }
   scheduleAutoBackup('trips');
   queueAutoSync(1200, 'save');
   queueTripsPush();

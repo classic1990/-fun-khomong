@@ -82,7 +82,27 @@ async function syncSingle(id) {
   }
 }
 
+// wrapper: กัน sync ทำงานซ้อนกัน (trigger จากหลายจุดพร้อมกัน)
+// ถ้ามี sync ใหม่เข้ามาระหว่างกำลังส่ง → ตั้ง flag ให้รันซ้ำอีก 1 รอบหลังจบ
 async function syncAllPending(options = {}) {
+  const emptyResult = { confirmedCount: 0, unconfirmedCount: 0, failedCount: 0, pendingCount: 0 };
+  if (autoSyncRunning) {
+    autoSyncRerun = true;
+    return emptyResult;
+  }
+  autoSyncRunning = true;
+  try {
+    return await syncAllPendingRun(options);
+  } finally {
+    autoSyncRunning = false;
+    if (autoSyncRerun) {
+      autoSyncRerun = false;
+      queueAutoSync(500, 'queued');
+    }
+  }
+}
+
+async function syncAllPendingRun(options = {}) {
   const silent = !!(options && options.silent);
   const notify = (msg) => { if (!silent) showToast(msg); };
   const emptyResult = { confirmedCount: 0, unconfirmedCount: 0, failedCount: 0, pendingCount: 0 };
@@ -106,7 +126,8 @@ async function syncAllPending(options = {}) {
 
   if (!silent) showToast(`กำลังส่ง ${pending.length} รายการ...`);
   let confirmedCount = 0, unconfirmedCount = 0, failedCount = 0;
-  for (const t of pending) {
+  for (let i = 0; i < pending.length; i++) {
+    const t = pending[i];
     try {
       const res = await postToGas(t);
       if (res && res.confirmed) {
@@ -117,6 +138,11 @@ async function syncAllPending(options = {}) {
       }
     } catch (e) {
       failedCount++;
+    }
+    // เว้นจังหวะเล็กน้อยระหว่างรายการ — ไม่ให้ request รัวถี่เกิน
+    // และคืน main thread ให้ UI ทำงานได้ระหว่างรอ (sync รัน background ลื่นขึ้น)
+    if (i < pending.length - 1) {
+      await new Promise((r) => setTimeout(r, 200));
     }
   }
   autoSyncSuppress++;
@@ -220,7 +246,8 @@ function exportCSV() {
 }
 
 async function exportExcel() {
-  if (!trips || trips.length === 0) {
+  const exportList = getFilteredTrips();
+  if (!exportList.length) {
     showToast('ไม่มีข้อมูลสำหรับดาวน์โหลด');
     return;
   }
@@ -244,7 +271,7 @@ async function exportExcel() {
     ['ว/ด/ป', 'เที่ยว', 'ต้นทาง', 'หน่วยงาน', 'เลขบิล', 'เวลาออก', 'ไมล์ออก', 'เวลาถึง', 'ไมล์ถึง', 'ระยะทาง', 'เริ่มหมุน', 'เสร็จ', 'เวลากลับ', 'ไมล์กลับ', 'คิว']
   ];
 
-  const sortedForExcel = sortTripsUnified(trips);
+  const sortedForExcel = sortTripsUnified(exportList);
 
   sortedForExcel.forEach(t => {
     data.push([
@@ -285,9 +312,11 @@ function loadSettings() {
   const autoSyncEl = document.getElementById('settingAutoSync');
   if (gasEl) gasEl.value = localStorage.getItem(KEY_GAS) || '';
   if (gasTokenEl) gasTokenEl.value = localStorage.getItem(KEY_GAS_TOKEN) || '';
-  if (gemEl) gemEl.value = ((window.currentScanEngineMode || currentScanEngineMode) === 'ocr' ? '' : localStorage.getItem(KEY_GEMINI)) || '';
+  // แสดง key ที่บันทึกไว้เสมอ — อย่า clear ตาม scan mode เพราะ saveSettings() จะเขียนค่าว่างทับ key จริง
+  if (gemEl) gemEl.value = localStorage.getItem(KEY_GEMINI) || '';
   if (autoSyncEl) autoSyncEl.checked = isAutoSyncEnabled();
   updateConnUI();
+  if (typeof syncMapPlantUI === 'function') syncMapPlantUI();
 }
 
 function saveAutoSyncSetting() {
@@ -323,13 +352,15 @@ function exportTripsJSON() {
       profile: JSON.parse(profileData),
       trips: JSON.parse(tripsData)
     };
-    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupObj, null, 2));
+    const blob = new Blob([JSON.stringify(backupObj, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
     const downloadAnchor = document.createElement('a');
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute("download", `fun-khomong-backup-${new Date().toISOString().slice(0,10)}.json`);
+    downloadAnchor.href = url;
+    downloadAnchor.download = `fun-khomong-backup-${new Date().toISOString().slice(0,10)}.json`;
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
+    URL.revokeObjectURL(url);
     showToast('ส่งออกข้อมูล JSON สำเร็จแล้ว');
   } catch (e) {
     showToast('เกิดข้อผิดพลาดในการส่งออกข้อมูล');
@@ -384,7 +415,7 @@ function sanitizeImportString(v, maxLen) {
   return String(v).replace(/[\u0000-\u001F\u007F]/g, ' ').slice(0, maxLen || 500).trim();
 }
 
-function validateImportTrips(list) {
+function validateImportTrips(list, options = {}) {
   const errors = [];
   const cleaned = [];
   const usedIds = new Set();
@@ -436,7 +467,10 @@ function validateImportTrips(list) {
       });
       if (Object.keys(keepAuto).length) copy.__odoAuto = keepAuto;
     }
-    copy.synced = item.synced === true;
+    // import จากไฟล์ = ถือว่าเป็นข้อมูลใหม่ที่ยังไม่ยืนยันบน Sheet — บังคับ synced=false
+    // (GAS upsert ด้วย id อยู่แล้ว ส่งซ้ำไม่เกิดแถวซ้ำ) ส่วน restoreAutoBackup ใช้ snapshot
+    // ของเครื่องนี้ flag เดิมจึงยังถูกต้อง — คงค่า synced ตามต้นฉบับไว้
+    copy.synced = options.forceUnsynced ? false : (item.synced === true);
     // import = ผู้ใช้ยืนยัน "แทนที่ข้อมูลเดิม" → ให้ชนะ conflict บน RTDB เสมอ
     copy.updatedAt = Date.now();
     cleaned.push(copy);
@@ -458,7 +492,7 @@ function importTripsJSON(event) {
         showToast('รูปแบบไฟล์ JSON ไม่ถูกต้อง');
         return;
       }
-      const { cleaned, errors } = validateImportTrips(trips);
+      const { cleaned, errors } = validateImportTrips(trips, { forceUnsynced: true });
       if (errors.length) {
         showToast(`นำเข้าไม่สำเร็จ — พบ ${errors.length} รายการไม่ผ่านการตรวจสอบ (${errors[0]})`);
         return;
@@ -610,7 +644,7 @@ function importTripsExcel(event) {
       }
       if (!trips.length) { showToast('ไม่พบข้อมูลเที่ยววิ่งในไฟล์ Excel'); return; }
 
-      const { cleaned, errors } = validateImportTrips(trips);
+      const { cleaned, errors } = validateImportTrips(trips, { forceUnsynced: true });
       if (errors.length) {
         showToast(`นำเข้าไม่สำเร็จ — พบ ${errors.length} รายการไม่ผ่านการตรวจสอบ (${errors[0]})`);
         return;

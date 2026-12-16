@@ -7,7 +7,8 @@ echo "==> [2/4] Checking firebase.json + database rules..."
 node -e "JSON.parse(require('fs').readFileSync('firebase.json'))"
 node -e "JSON.parse(require('fs').readFileSync('database.rules.json'))"
 echo "==> [2b/4] Running unit tests..."
-npm test --silent
+# เรียก node ตรงๆ — npm test ค้างใน Termux/proot บางครั้ง
+node --test tests/*.test.mjs
 echo "==> [3/4] Deploying to Firebase..."
 # Hosting อยู่โปรเจกต์เดิม (classic-e8ab7) — URL ไม่เปลี่ยน
 firebase deploy --only hosting --project classic-e8ab7

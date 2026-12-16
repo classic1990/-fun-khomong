@@ -64,6 +64,18 @@ async function geocodePlace(name) {
   return { lat, lon, label: entry.label };
 }
 
+// เรียก OSRM ด้วยพิกัดที่ resolve แล้ว — คืนระยะทาง กม. (2 ตำแหน่ง)
+async function osrmRouteKm(origin, dest) {
+  const url = OSRM_URL + '/' + origin.lon + ',' + origin.lat + ';' + dest.lon + ',' + dest.lat
+    + '?overview=false&steps=false';
+  const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+  if (!resp.ok) throw new Error('route http ' + resp.status);
+  const data = await resp.json();
+  const meters = data && data.routes && data.routes[0] && data.routes[0].distance;
+  if (!Number.isFinite(meters) || meters < 0) return null;
+  return Math.round((meters / 1000) * 100) / 100;
+}
+
 // ==========================================
 // ROUTING (OSRM — ระยะทางขับรถจริง)
 // ==========================================
@@ -86,15 +98,102 @@ async function getRouteDistanceKm(originName, destName) {
   ]);
   if (!origin || !dest) return null;
 
-  const url = OSRM_URL + '/' + origin.lon + ',' + origin.lat + ';' + dest.lon + ',' + dest.lat
-    + '?overview=false&steps=false';
-  const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
-  if (!resp.ok) throw new Error('route http ' + resp.status);
-  const data = await resp.json();
-  const meters = data && data.routes && data.routes[0] && data.routes[0].distance;
-  if (!Number.isFinite(meters) || meters < 0) return null;
+  const km = await osrmRouteKm(origin, dest);
+  if (km === null) return null;
+  store[routeKey] = { km, ts: Date.now() };
+  saveGeoStore(ROUTE_CACHE_KEY, store);
+  return km;
+}
 
-  const km = Math.round((meters / 1000) * 100) / 100;
+// ==========================================
+// PLANT PIN (พิกัดแพลนท์ที่ผู้ใช้ตั้งไว้ — ใช้เป็นต้นทางคงที่)
+// ==========================================
+// เก็บ {lat, lon, label, query, ts} ใน localStorage — geocode ครั้งเดียวตอนตั้งค่า
+// แก้ปัญหาเดิมที่ origin='Plant' ถูก Nominatim เดาเป็นสถานที่ผิด (เช่น เขื่อนภูมิพล)
+function loadMapPlant() {
+  try {
+    const raw = localStorage.getItem(KEY_MAP_PLANT);
+    const obj = raw ? JSON.parse(raw) : null;
+    if (obj && Number.isFinite(obj.lat) && Number.isFinite(obj.lon)) return obj;
+  } catch (e) {}
+  return null;
+}
+
+function syncMapPlantUI() {
+  const status = document.getElementById('mapPlantStatus');
+  if (!status) return;
+  const plant = loadMapPlant();
+  if (plant) {
+    status.textContent = `✓ ใช้พิกัด: ${plant.label || plant.query || 'แพลนท์'}`;
+    status.className = 'text-[11px] font-bold text-teal-800';
+    status.title = `${plant.lat}, ${plant.lon}`;
+  } else {
+    status.textContent = 'ยังไม่ได้ตั้งพิกัดแพลนท์ — ระบบจะใช้ชื่อในช่องต้นทางของฟอร์ม';
+    status.className = 'text-[11px] text-slate-500';
+    status.title = '';
+  }
+}
+
+async function saveMapPlantSetting() {
+  const input = document.getElementById('settingPlantPlace');
+  const status = document.getElementById('mapPlantStatus');
+  const q = (input && input.value || '').trim();
+  if (!q) {
+    showToast('กรุณาระบุชื่อสถานที่ของแพลนท์ก่อน');
+    if (input) input.focus();
+    return;
+  }
+  if (status) status.textContent = 'กำลังค้นหาพิกัดบนแผนที่...';
+  try {
+    const hit = await geocodePlace(q);
+    if (!hit) {
+      if (status) {
+        status.textContent = 'ไม่พบสถานที่นี้ใน OpenStreetMap — ลองระบุ ตำบล/อำเภอ/จังหวัด ให้ละเอียดขึ้น';
+        status.className = 'text-[11px] font-bold text-amber-700';
+      }
+      showToast('ไม่พบสถานที่แพลนท์บนแผนที่');
+      return;
+    }
+    const plant = { lat: hit.lat, lon: hit.lon, label: hit.label || q, query: q, ts: Date.now() };
+    localStorage.setItem(KEY_MAP_PLANT, JSON.stringify(plant));
+    if (input) input.value = '';
+    syncMapPlantUI();
+    showToast('บันทึกพิกัดแพลนท์แล้ว');
+  } catch (e) {
+    console.warn('saveMapPlantSetting failed:', e);
+    if (status) {
+      status.textContent = 'ค้นหาพิกัดไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่';
+      status.className = 'text-[11px] font-bold text-rose-600';
+    }
+    showToast('บันทึกพิกัดแพลนท์ไม่สำเร็จ');
+  }
+}
+
+function clearMapPlantSetting() {
+  try { localStorage.removeItem(KEY_MAP_PLANT); } catch (e) {}
+  const input = document.getElementById('settingPlantPlace');
+  if (input) input.value = '';
+  syncMapPlantUI();
+  showToast('ลบพิกัดแพลนท์แล้ว — กลับไปใช้การพิมพ์ชื่อเอง');
+}
+
+// คำนวณระยะทางโดยใช้พิกัดแพลนท์ที่ปักหมุดเป็นต้นทาง (ไม่ต้อง geocode 'Plant')
+async function getRouteDistanceKmFromPlant(plant, destName) {
+  const dKey = geoNormKey(destName);
+  if (!plant || !dKey) return null;
+
+  const routeKey = `pin:${plant.lat},${plant.lon}→${dKey}`;
+  const store = loadGeoStore(ROUTE_CACHE_KEY);
+  const hit = store[routeKey];
+  if (hit && Number.isFinite(hit.km) && (Date.now() - (hit.ts || 0)) < GEO_CACHE_TTL) {
+    return hit.km;
+  }
+
+  const dest = await geocodePlace(destName);
+  if (!dest) return null;
+
+  const km = await osrmRouteKm(plant, dest);
+  if (km === null) return null;
   store[routeKey] = { km, ts: Date.now() };
   saveGeoStore(ROUTE_CACHE_KEY, store);
   return km;
@@ -111,7 +210,10 @@ function syncMapFormDefaults(preserveMapDist) {
   const resultEl = document.getElementById('mapDistResult');
   const modal = document.getElementById('tripModal');
 
-  if (mapOriginEl) mapOriginEl.value = (originEl && originEl.value) || '';
+  // ถ้าตั้งพิกัดแพลนท์ไว้ แสดงชื่อสถานที่จริงในช่องต้นทางแทนคำว่า 'Plant'
+  const plant = loadMapPlant();
+  const originDisplay = plant ? (plant.label || plant.query || 'แพลนท์') : ((originEl && originEl.value) || '');
+  if (mapOriginEl) mapOriginEl.value = originDisplay;
   if (mapDestEl) {
     mapDestEl.value = (destEl && destEl.value) || '';
     mapDestEl.dataset.touched = '0';
@@ -128,6 +230,12 @@ function syncMapFormDefaults(preserveMapDist) {
   }
 }
 
+// ตัดชื่อสถานที่ให้สั้นสำหรับแสดงในบรรทัดผลลัพธ์ (เต็มๆ ดูได้จาก title)
+function shortGeoLabel(s, max = 34) {
+  const str = String(s || '').trim();
+  return str.length > max ? str.slice(0, max - 1) + '…' : str;
+}
+
 async function calcMapDistance() {
   const originEl = document.getElementById('mapOrigin');
   const destEl = document.getElementById('mapDest');
@@ -135,10 +243,9 @@ async function calcMapDistance() {
   const btn = document.getElementById('mapDistBtn');
   const modal = document.getElementById('tripModal');
 
-  const origin = (originEl && originEl.value || '').trim();
   const dest = (destEl && destEl.value || '').trim();
-  if (!origin || !dest) {
-    showToast('กรุณาระบุต้นทางและหน่วยงานปลายทาง');
+  if (!dest) {
+    showToast('กรุณาระบุชื่อหน่วยงานก่อนค้นหาเส้นทาง');
     return;
   }
   if (!navigator.onLine) {
@@ -156,10 +263,30 @@ async function calcMapDistance() {
   }
 
   try {
-    const km = await getRouteDistanceKm(origin, dest);
+    // ต้นทาง: ใช้พิกัดแพลนท์ที่ตั้งไว้ใน Settings ก่อน — กัน 'Plant' ถูก geocode เป็นที่ผิด
+    const plant = loadMapPlant();
+    const originName = (originEl && originEl.value || '').trim() || 'Plant';
+    let km = null;
+    let originLabel = '';
+    let destLabel = dest;
+
+    if (plant) {
+      originLabel = plant.label || plant.query || 'แพลนท์';
+      km = await getRouteDistanceKmFromPlant(plant, dest);
+      const destHit = await geocodePlace(dest);
+      if (destHit && destHit.label) destLabel = destHit.label;
+    } else {
+      km = await getRouteDistanceKm(originName, dest);
+      const [oHit, dHit] = await Promise.all([geocodePlace(originName), geocodePlace(dest)]);
+      originLabel = (oHit && oHit.label) || originName;
+      if (dHit && dHit.label) destLabel = dHit.label;
+    }
+
     if (km === null) {
       if (resultEl) {
-        resultEl.textContent = 'ไม่พบสถานที่บนแผนที่ — ลองพิมพ์ชื่อให้ละเอียดขึ้น';
+        resultEl.textContent = plant
+          ? 'ไม่พบสถานที่ปลายทางบนแผนที่ — ลองพิมพ์ชื่อให้ละเอียดขึ้น (ตำบล/อำเภอ/จังหวัด)'
+          : 'ไม่พบสถานที่บนแผนที่ — ลองพิมพ์ชื่อให้ละเอียดขึ้น';
         resultEl.className = 'text-[11px] font-bold text-amber-700';
       }
       if (modal) modal.dataset.mapDist = '';
@@ -167,7 +294,8 @@ async function calcMapDistance() {
     }
     if (modal) modal.dataset.mapDist = String(km);
     if (resultEl) {
-      resultEl.textContent = 'ระยะทางแผนที่: ' + km + ' กม.';
+      resultEl.textContent = `ระยะทางแผนที่: ${km} กม. • ${shortGeoLabel(originLabel)} → ${shortGeoLabel(destLabel)}`;
+      resultEl.title = `${originLabel} → ${destLabel}`;
       resultEl.className = 'text-[11px] font-bold text-emerald-700';
     }
     showToast('คำนวณระยะทางได้ ' + km + ' กม.');
@@ -202,7 +330,10 @@ function applyMapDistToForm() {
     return;
   }
   const arriveVal = leave + km;
-  document.getElementById('fArriveOdo').value = String(Math.round(arriveVal * 100) / 100);
+  const arriveEl = document.getElementById('fArriveOdo');
+  arriveEl.value = String(Math.round(arriveVal * 100) / 100);
+  // dispatch input ให้ odo-auto cascade ทำงานต่อ (เติม returnOdo/ระยะทางกลับอัตโนมัติ)
+  arriveEl.dispatchEvent(new Event('input', { bubbles: true }));
   autoCalcFormDist();
   showToast('ตั้งเลขไมล์ถึงหน้างานเป็น ' + document.getElementById('fArriveOdo').value + ' แล้ว');
 }

@@ -19,8 +19,43 @@ function triggerHaptic(ms = 8) {
   } catch (e) {}
 }
 
+// Haptic-like feedback: สั่นเบา ๆ ทุกครั้งที่แตะปุ่ม/ลิงก์
+// (Vibration API ใช้ได้บน Android Chrome — อุปกรณ์ที่ไม่รองรับจะข้ามเงียบ ๆ)
+let lastHapticAt = 0;
+window.addEventListener('pointerdown', (e) => {
+  const t = e.target;
+  const el = t && t.closest ? t.closest('button, [role="button"], a, label') : null;
+  if (!el) return;
+  const now = Date.now();
+  if (now - lastHapticAt < 90) return; // กันสั่นรัวตอนกดถี่
+  lastHapticAt = now;
+  triggerHaptic(6);
+}, { passive: true });
+
+// ==========================================
+// SCROLL TO TOP — ปุ่มลอยโผล่เมื่อเลื่อนลงลึก (ตารางยาว)
+// ==========================================
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function initScrollTopBtn() {
+  const btn = document.getElementById('scrollTopBtn');
+  if (!btn) return;
+  let ticking = false;
+  window.addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      btn.classList.toggle('hidden', window.scrollY < 500);
+    });
+  }, { passive: true });
+}
+window.addEventListener('DOMContentLoaded', initScrollTopBtn);
+
 function esc(v) {
-  return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
 // id ที่ปลอดภัยสำหรับฝังใน HTML attribute/JS string — นอก whitelist ให้เป็นค่าว่าง
@@ -127,24 +162,102 @@ function setViewMode(mode) {
 // 6. MODAL & HISTORY MANAGEMENT
 // ==========================================
 
-function pushModalHistory(modalId) {
+function pushModalHistory(modalId, data) {
   if (!history.state || history.state.modalId !== modalId) {
-    history.pushState({ modalId }, "", "#" + modalId);
+    history.pushState({ modalId, data: data || null }, "", "#" + modalId);
   }
 }
 
 function popModalHistoryIfNeeded() {
   if (history.state && history.state.modalId) {
+    historyPopPending = true;
     history.back();
   }
 }
 
+// เรียก callback หลังปิด modal — history.back() ทำ traversal แบบ async
+// ต้องรอ popstate จริงก่อนค่อยเปิด modal ใหม่ ไม่งั้น popstate ที่มาทีหลัง
+// จะไปปิด modal ใหม่ทิ้ง (อาการเด้งกลับหน้าแรก/วนเปิด-ปิด)
+const afterCloseQueue = [];
+let historyPopPending = false;
+let historyPopFallbackTimer = null;
+
+function flushAfterCloseQueue() {
+  if (historyPopFallbackTimer) {
+    clearTimeout(historyPopFallbackTimer);
+    historyPopFallbackTimer = null;
+  }
+  historyPopPending = false;
+  const q = afterCloseQueue.splice(0);
+  q.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
+}
+
+function runAfterModalClose(afterClose) {
+  if (typeof afterClose !== 'function') return;
+  if (historyPopPending) {
+    afterCloseQueue.push(afterClose);
+    // fallback: ถ้า popstate ไม่มาใน 150ms (เช่น history.back() ไม่เปลี่ยน state) ให้รันต่อ
+    if (!historyPopFallbackTimer) {
+      historyPopFallbackTimer = setTimeout(flushAfterCloseQueue, 150);
+    }
+    return;
+  }
+  setTimeout(afterClose, 0);
+}
+
+// เปิด modal คืนตาม history.state — ใช้ตอน popstate (back/forward) และตอน refresh
+const MODAL_REOPENERS = {
+  tripModal: (d) => {
+    if (typeof openTripModal !== 'function') return;
+    const editId = d && d.editId;
+    if (editId && !(typeof trips !== 'undefined' && trips.some(t => t.id === editId))) {
+      // เที่ยวที่กำลังแก้ถูกลบไปแล้ว — ไม่เปิด modal คืน และล้าง URL ที่ค้าง
+      history.replaceState(null, '', location.pathname);
+      return;
+    }
+    openTripModal(editId || null);
+  },
+  scanModal: () => { if (typeof openScanModal === 'function') openScanModal(); },
+  settingsModal: () => { if (typeof openSettingsModal === 'function') openSettingsModal(); },
+  analyticsModal: () => { if (typeof openAnalyticsModal === 'function') openAnalyticsModal(); },
+};
+
+function restoreModalFromState() {
+  const st = history.state;
+  // history.state อาจเป็น null (เปิดลิงก์ #modalId ตรงๆ) — fallback ไปอ่านจาก URL hash
+  const hashId = (location.hash || '').replace('#', '');
+  const modalId = (st && st.modalId) || (MODAL_REOPENERS[hashId] ? hashId : null);
+  if (!modalId) return;
+  if (MODAL_REOPENERS[modalId]) {
+    if (!st || st.modalId !== modalId) {
+      // ไม่มี state ที่ตรงกัน — สร้าง state ให้ตรงกับที่ modal จะเปิด
+      history.replaceState({ modalId, data: null }, '', '#' + modalId);
+    }
+    MODAL_REOPENERS[modalId](st && st.modalId === modalId ? st.data : null);
+  } else {
+    // confirmModal ไม่มี opener (เป็น transient) — ล้าง state/URL ที่ค้างให้ตรงกับ UI
+    history.replaceState(null, '', location.pathname);
+  }
+}
+
 window.addEventListener("popstate", () => {
+  // sync UI ให้ตรง history.state: ปิด modal ที่ไม่ใช่ active + เปิดคืน modal ที่ active
+  // แต่ยังปิดอยู่ (เช่น กด Forward กลับไปหน้า modal) — modal ที่เพิ่งเปิดและ pushState
+  // ไว้แล้วจะไม่โดน popstate ที่มาช้า (จาก history.back() ก่อนหน้า) มาปิดทิ้ง
+  const st = history.state || {};
+  const activeModalId = st.modalId || null;
   const modalIds = ["tripModal", "scanModal", "settingsModal", "confirmModal", "analyticsModal"];
   let closed = false;
   modalIds.forEach(id => {
     const el = document.getElementById(id);
-    if (el && !el.classList.contains("hidden")) {
+    if (!el) return;
+    if (id === activeModalId) {
+      if (el.classList.contains("hidden") && MODAL_REOPENERS[id]) {
+        MODAL_REOPENERS[id](st.data);
+      }
+      return;
+    }
+    if (!el.classList.contains("hidden")) {
       el.classList.add("hidden");
       closed = true;
     }
@@ -158,4 +271,8 @@ window.addEventListener("popstate", () => {
       confirmModalPushedHistory = false;
     }
   }
+  flushAfterCloseQueue();
 });
+
+// sync modal ให้ตรง URL hash (#tripModal ฯลฯ) ทั้งตอนโหลดหน้าและ back/forward
+window.addEventListener('DOMContentLoaded', restoreModalFromState);
