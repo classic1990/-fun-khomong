@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mixer-logbook-v36';
+const CACHE_NAME = 'mixer-logbook-v37';
 const PRECACHE_ASSETS = [
   '/',
   '/index.html',

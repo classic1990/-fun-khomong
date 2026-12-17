@@ -370,10 +370,6 @@ function formatUnifiedDate(input) {
   return info ? info.display : String(input || '').trim();
 }
 
-// alias เก่าที่โค้ดภายนอกอาจอ้างถึง
-window.parseThaiDateToSortableNum = getUnifiedDateSortKey;
-window.parseThaiDateSortKey = getUnifiedDateSortKey;
-
 // เรียงมาตรฐานเดียวทั้งระบบ: วันที่ (เก่า->ใหม่) -> เลขเที่ยว -> เวลาออก
 function sortTripsUnified(arr) {
   if (!Array.isArray(arr)) return [];

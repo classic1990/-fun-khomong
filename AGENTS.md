@@ -22,7 +22,7 @@
 - `public/` — Firebase hosting root (everything here is publicly served)
 - `public/js/` — app modules, **classic scripts (NOT ES modules), load order matters** — order is defined by `<script>` tags at the bottom of `index.html`. All files share globals; `odo-auto.js` must load last.
 - `scripts/` — ops scripts (all.sh = main entry, deploy.sh) — both `cd` to project root, safe to run from anywhere. Root `manage.sh` is a symlink to `all.sh`
-- `tools/` — `xlsx_to_trips_json.py` importer + `patches/` (one-off historical patch scripts)
+- `tools/` — `xlsx_to_trips_json.py` importer
 - `data/` — local business data, gitignored
 - `docs/` — README.md, GEMINI.md, FUN-KHOMONG-FIELD-MANUAL.md
 - `.backups/` — timestamped snapshots of `public/` (auto-pruned to 10)
@@ -31,7 +31,7 @@
 
 - `firebase.json` — hosting config (`public` dir, cache headers, SPA rewrite)
 - `database.rules.json` — RTDB rules (deployed via `firebase deploy --only database`)
-- `public/sw.js` — service worker; **bump `CACHE_NAME` (currently `mixer-logbook-v33`) whenever precache assets or JS modules change**
+- `public/sw.js` — service worker; **bump `CACHE_NAME` whenever precache assets or JS modules change**
 - Theme: **Pitch Green** (เขียวสนามฟุตบอล + teal — โทนจากรูปตารางบอล) — `js/tailwind.config.js` remaps `blue`→เขียวหลัก, `emerald`/`green`→teal (#00C0B1 ตระกูล), `teal`→เขียวอมฟ้า, `indigo`→ม่วง accent; amber/rose/orange ยังเป็น semantic colors; hardcoded hex lives in `style.css` `:root` vars + signature-theme section
 
 ## Conventions

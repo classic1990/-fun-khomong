@@ -9,7 +9,7 @@
     "test": "tests"
   },
   "scripts": {
-    "lint": "eslint public/js tests tools public/sw.js",
+    "lint": "eslint public/js tests public/sw.js",
     "test": "node --test tests/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "verify": "npm run lint && npm test && find public -name \"*.js\" -exec node --check {} + && node -e \"JSON.parse(require('fs').readFileSync('firebase.json'));JSON.parse(require('fs').readFileSync('database.rules.json'))\""
