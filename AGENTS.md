@@ -44,5 +44,6 @@
 ## Known risks / TODO
 
 - RTDB `trips` node is **world-readable** (`.read: true`) — required for anonymous viewers. Trips contain customer names; if privacy matters, require auth for reads (breaks anonymous viewer access) or move PII out.
+- **`database.rules.json` ถูกแชร์กับโปรเจกต์ `green-music`** — ทั้งสองแอปใช้ RTDB instance เดียวกัน (`gen-lang-client-0835325637-default-rtdb`) rules เป็นทั้งชุดเดียว (มีทั้ง `trips` และ `songs`/`playStats`/`users` ของ green-music + `$other` deny) ถ้าแก้ rules ต้องแก้ให้เหมือนกันทั้ง 2 repo ไม่งั้น deploy ทีหลังจะทำอีกแอปพัง
 - Client-side API keys (Firebase config, Gemini key in localStorage) are public by design — restrict Gemini key by HTTP referrer in Google Cloud Console.
 - `public/js/*.js` share global scope — prefer adding new code to the right module; avoid new globals.

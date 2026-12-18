@@ -7,6 +7,33 @@
         ".validate": "!newData.exists() || newData.hasChild('id')"
       }
     },
+    "songs": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.token.email == 'duy.kan1234@gmail.com' && auth.token.email_verified == true",
+      "$songId": {
+        ".validate": "newData.hasChildren(['title', 'youtubeId', 'youtubeUrl', 'active']) && newData.child('title').isString() && newData.child('title').val().length > 0 && newData.child('youtubeId').isString() && newData.child('youtubeId').val().length == 11 && newData.child('youtubeUrl').isString() && newData.child('youtubeUrl').val().length > 0 && newData.child('active').isBoolean()"
+      }
+    },
+    "playStats": {
+      ".read": "auth != null",
+      "$songId": {
+        ".read": "auth != null",
+        ".write": "auth != null && (auth.token.email == 'duy.kan1234@gmail.com' && auth.token.email_verified == true || newData.isNumber() && (!data.exists() ? newData.val() == 1 : newData.val() == data.val() + 1))",
+        ".validate": "newData.isNumber()"
+      }
+    },
+    "users": {
+      "$uid": {
+        "favorites": {
+          ".read": "auth != null && auth.uid == $uid",
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.hasChildren()",
+          "$songId": {
+            ".validate": "newData.isBoolean()"
+          }
+        }
+      }
+    },
     "$other": {
       ".read": false,
       ".write": false
