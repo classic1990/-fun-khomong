@@ -29,7 +29,9 @@
 
 ## Key files
 
-- `firebase.json` — hosting config (`public` dir, cache headers, SPA rewrite)
+- `firebase.json` — hosting config (`public` dir, cache headers, SPA rewrite, `"site": "fun-khomong"`)
+- **URL หลัก: https://fun-khomong.web.app** — site `fun-khomong` แยกจาก duydodee-4k แล้ว (ก่อนหน้านี้ทั้งคู่ใช้ site `classic-e8ab7` ชนกันจน deploy ทับกัน) — URL เก่า `classic-e8ab7.web.app` เป็นของ duydodee-4k
+- `fun-khomong.web.app` เพิ่มเข้า Firebase Auth authorized domains ของ project `classic-e8ab7` แล้ว (กัน `auth/unauthorized-domain`) — ถ้ามี site ใหม่ต้องเพิ่มโดเมนด้วย
 - `database.rules.json` — RTDB rules (deployed via `firebase deploy --only database`)
 - `public/sw.js` — service worker; **bump `CACHE_NAME` whenever precache assets or JS modules change**
 - Theme: **Pitch Green** (เขียวสนามฟุตบอล + teal — โทนจากรูปตารางบอล) — `js/tailwind.config.js` remaps `blue`→เขียวหลัก, `emerald`/`green`→teal (#00C0B1 ตระกูล), `teal`→เขียวอมฟ้า, `indigo`→ม่วง accent; amber/rose/orange ยังเป็น semantic colors; hardcoded hex lives in `style.css` `:root` vars + signature-theme section
