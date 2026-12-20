@@ -19,4 +19,8 @@ public/.backup*/
 
 # Imported business data (contains real customer names — keep local only)
 data/trips-import.json
+data/*.csv
 *.xlsx
+
+# Google Apps Script source — contains owner token secret, keep local only
+gas/
