@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://classic-e8ab7.web.app/sitemap.xml
+Sitemap: https://fun-khomong.web.app/sitemap.xml
