@@ -93,6 +93,7 @@ async function initApp() {
   initDarkMode();
   initDesktopMode();
   updateNetBanner();
+  initPrivacyBanner();
   // มุมมองเริ่มต้นเป็นตารางทุกขนาดจอ (ผู้ใช้สลับเป็นการ์ดได้ตลอด)
 
   // 1. Offline & Online Sync Queue Listener

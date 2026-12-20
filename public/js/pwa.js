@@ -86,6 +86,24 @@ function dismissInstallBanner() {
 }
 
 // ==========================================
+// PRIVACY NOTICE (PDPA)
+// ==========================================
+function initPrivacyBanner() {
+  const banner = document.getElementById('privacyBanner');
+  if (!banner) return;
+  try {
+    if (localStorage.getItem('mixer_privacy_notice_v1') === '1') return;
+  } catch (e) {}
+  banner.classList.remove('hidden');
+}
+
+function dismissPrivacyBanner() {
+  const banner = document.getElementById('privacyBanner');
+  if (banner) banner.classList.add('hidden');
+  try { localStorage.setItem('mixer_privacy_notice_v1', '1'); } catch (e) {}
+}
+
+// ==========================================
 // OFFLINE / ONLINE STATUS BANNER
 // ==========================================
 function updateNetBanner() {

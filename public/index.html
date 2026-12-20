@@ -182,6 +182,15 @@
       <button onclick="toggleRole()" class="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 active:scale-95 text-white px-4 py-2.5 rounded-xl text-xs font-bold shrink-0 shadow-md shadow-blue-600/25 transition-all whitespace-nowrap">เข้าสู่ระบบเจ้าของ</button>
     </div>
 
+    <!-- PRIVACY NOTICE -->
+    <div id="privacyBanner" class="hidden bg-slate-50 border border-slate-200 text-slate-600 px-4 py-2.5 rounded-2xl text-[11px] sm:text-xs flex items-center justify-between gap-3">
+      <span class="flex items-center gap-2 min-w-0">
+        <span class="shrink-0">🔒</span>
+        <span>ข้อมูลในแอปนี้มีข้อมูลส่วนบุคคลของลูกค้าและพนักขับ — โปรดใช้งานเพื่อการปฏิบัติงานเท่านั้น (พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562)</span>
+      </span>
+      <button onclick="dismissPrivacyBanner()" class="shrink-0 w-6 h-6 rounded-full bg-slate-200/70 hover:bg-slate-300 text-slate-500 flex items-center justify-center text-[10px] font-bold transition-colors" title="ปิด">✕</button>
+    </div>
+
     <!-- OFFLINE STATUS BANNER -->
     <div id="netBanner" class="hidden bg-rose-50 border border-rose-300 text-rose-900 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm">
       <span class="shrink-0">📴</span>
