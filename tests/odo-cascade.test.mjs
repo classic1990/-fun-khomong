@@ -2,40 +2,27 @@
 // Run: node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { makeBrowserSandbox, loadScript } from './browser-env.mjs';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const src = fs.readFileSync(path.join(root, 'public/js/odo-auto.js'), 'utf8');
+const ctx = makeBrowserSandbox();
+// deterministic clock: every Date.now() call returns a different value,
+// so per-field timestamping would produce different updatedAt per write
+let tick = 1000000;
+const RealDate = Date;
+class FakeDate extends RealDate {
+  static now() { return (tick += 1000); }
+}
+ctx.Date = FakeDate;
 
-// --- Browser stubs (odo-auto.js is a classic script attaching to window) ---
-const store = new Map();
-globalThis.localStorage = {
-  getItem: k => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: k => store.delete(k),
-};
-globalThis.document = {
-  body: {},
-  getElementById: () => null,
-  querySelectorAll: () => [],
-  createElement: () => ({ style: {}, classList: { add() {}, remove() {} }, addEventListener() {} }),
-};
-globalThis.MutationObserver = class { observe() {} disconnect() {} };
-globalThis.getComputedStyle = () => ({ display: 'block' });
-globalThis.window = globalThis;
-window.sortTripsUnified = list => [...list].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || (parseInt(a.tripNo) || 0) - (parseInt(b.tripNo) || 0));
+ctx.window.sortTripsUnified = list => [...list].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || (parseInt(a.tripNo) || 0) - (parseInt(b.tripNo) || 0));
 
-// Load the script once (IIFE installs window.cascadeAllOdometers etc.)
-eval(src);
-
-const cascade = () => window.cascadeAllOdometers();
-const warnings = () => window.__LAST_ODO_WARNINGS__ || [];
+loadScript(ctx, 'public/js/odo-auto.js');
+const cascade = () => ctx.cascadeAllOdometers();
+const warnings = () => ctx.__LAST_ODO_WARNINGS__ || [];
 
 function run(trips) {
-  window.trips = trips;
-  window.__LAST_ODO_WARNINGS__ = [];
+  ctx.trips = trips;
+  ctx.__LAST_ODO_WARNINGS__ = [];
   cascade();
   return trips;
 }
@@ -96,4 +83,17 @@ test('auto values get corrected on re-run; user values stay', () => {
   trips[1].__odoAuto.returnOdo = false;
   run(trips);
   assert.equal(trips[1].returnOdo, '155');
+});
+
+test('stamps one shared updatedAt per cascade run (RTDB LWW batching)', () => {
+  const trips = run([
+    { id: '1', date: '2026-01-01', tripNo: '1', leaveOdo: '100', returnOdo: '130' },
+    { id: '2', date: '2026-01-01', tripNo: '2', leaveOdo: '130', loadedDist: '10' },
+    { id: '3', date: '2026-01-01', tripNo: '3', leaveOdo: '150', arriveOdo: '160', returnOdo: '170', loadedDist: '10' },
+  ]);
+  // trips 2 (auto-filled arrive/return) and any other changed trip share the
+  // same timestamp — per-field Date.now() would scatter them by 1000ms each
+  const stamps = new Set(trips.filter(t => t.updatedAt).map(t => t.updatedAt));
+  assert.equal(stamps.size, 1, `expected single updatedAt, got ${[...stamps]}`);
+  assert.ok(trips[2].updatedAt === undefined, 'untouched trip must not get updatedAt');
 });

@@ -68,7 +68,9 @@ async function logoutUser() {
 }
 
 function validateUser(user) {
-  if (user && user.email && user.email.toLowerCase() === AUTHORIZED_OWNER_EMAIL.toLowerCase()) {
+  // เจ้าของต้องเป็น Google account ที่ยืนยันอีเมลแล้วเท่านั้น — กันบัญชีที่ยังไม่ verify
+  // หลุดเข้โหมดเจ้าของฝั่ง client (การเขียนจริงถูกบังคับซ้ำที่ RTDB rules อยูแล้ว)
+  if (user && user.email && user.email.toLowerCase() === AUTHORIZED_OWNER_EMAIL.toLowerCase() && user.emailVerified !== false) {
     currentRole = 'owner';
     localStorage.setItem(KEY_ROLE, currentRole);
     showToast(`ยินดีต้อนรับเจ้าของระบบ: ${user.email}`);

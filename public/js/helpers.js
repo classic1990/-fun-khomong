@@ -174,12 +174,20 @@ function parseTicketRegex(text) {
 
   // 2. Ticket No (last 6 digits after เลขที่เอกสาร / No.)
   const docMatch = clean.match(/(?:เลขที่เอกสาร|เลขที่ใบส่งของ|เลขที่ใบส่ง|เลขที่บิล|เลขที่ตั๋ว|เลขที่|Doc(?:ument)?\s*(?:No\.?|#)?|No\.?)[ \t:：#-]{0,12}([A-Za-z]{0,5}-?\d{5,20})/i);
-  if (docMatch && typeof extractLastSixDocNo === "function") {
+  // กันเบอร์โทร 10 หลัก (0xxxxxxxxx) ที่ติด keyword No./เลขที่ มาหลุดเป็นเลขบิล
+  const docDigits = docMatch ? String(docMatch[1]).replace(/\D/g, '') : '';
+  const docLooksLikePhone = /^0\d{9}$/.test(docDigits);
+  if (docMatch && typeof extractLastSixDocNo === "function" && !docLooksLikePhone) {
     res.ticketNo = extractLastSixDocNo(docMatch[1]);
   }
   if (!/^\d{6}$/.test(res.ticketNo) && typeof extractLastSixDocNo === "function") {
-    const seqs = clean.match(/\d{6,}/g) || [];
-    const candidate = seqs.find(s => !/^\d{8}$/.test(s) && !/^0105540001175$/.test(s)) || "";
+    // mask เบอร์โทร/เลขไมล์ก่อนจับลำดับตัวเลข — กัน S/O, ทะเบียน, โทร, ไมล์ออดอมิเตอร์
+    // และเลข พ.ศ. ไหลเข้า ticketNo ตอนไม่มีเลขที่เอกสารชัดเจน
+    const masked = clean
+      .replace(/(?:เบอร์โทร|โทรศัพท์|โทร\.?|Tel\.?|Phone|Tel\/Fax)[^\d\n]{0,15}\+?\d[\d\s\-()]{6,}\d/gi, ' ')
+      .replace(/(?:เลขไมล์|เลขที่ไมล์|ไมล์เริ่ม|ไมล์ถึง|ไมล์กลับ|Odo(?:meter)?)[^\d\n]{0,15}\d[\d,.]*/gi, ' ');
+    const seqs = masked.match(/\d{6,}/g) || [];
+    const candidate = seqs.find(s => !/^\d{8}$/.test(s) && !/^0\d{9}$/.test(s) && s !== '0105540001175') || "";
     if (candidate) res.ticketNo = extractLastSixDocNo(candidate);
   }
 

@@ -2,27 +2,12 @@
 // Run: node --test tests/
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { makeBrowserSandbox, loadScript } from './browser-env.mjs';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const src = fs.readFileSync(path.join(root, 'public/js/maps.js'), 'utf8');
-
-// --- Browser stubs ---
-const store = new Map();
-globalThis.localStorage = {
-  getItem: k => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: k => store.delete(k),
-};
-// no document in node — maps.js IIFE must skip DOM binding
-globalThis.window = globalThis;
-
-// eval is strict inside a module — pull the API out via a completion expression
-const { geoNormKey, getRouteDistanceKm, geocodePlace } = eval(
-  src + '\n;({ geoNormKey, getRouteDistanceKm, geocodePlace })'
-);
+const ctx = makeBrowserSandbox();
+loadScript(ctx, 'public/js/maps.js');
+const { geoNormKey, getRouteDistanceKm, geocodePlace } = ctx;
+const store = ctx.localStorage._store;
 
 test('geoNormKey normalizes case and whitespace', () => {
   assert.equal(geoNormKey('  สัตหีบ   Plant '), 'สัตหีบ plant');
@@ -36,19 +21,21 @@ test('getRouteDistanceKm returns 0 for identical origin/dest', async () => {
 });
 
 test('getRouteDistanceKm uses route cache without fetch', async () => {
-  store.set('mixer_route_cache_v1', JSON.stringify({
+  store.clear();
+  ctx.localStorage.setItem('mixer_route_cache_v1', JSON.stringify({
     'plant a→plant b': { km: 12.5, ts: Date.now() }
   }));
   let fetchCalled = false;
-  globalThis.fetch = async () => { fetchCalled = true; throw new Error('should not fetch'); };
+  ctx.fetch = async () => { fetchCalled = true; throw new Error('should not fetch'); };
   const km = await getRouteDistanceKm('Plant A', 'Plant B');
   assert.equal(km, 12.5);
   assert.equal(fetchCalled, false);
 });
 
 test('geocodePlace caches Nominatim result', async () => {
+  store.clear();
   const calls = [];
-  globalThis.fetch = async (url) => {
+  ctx.fetch = async (url) => {
     calls.push(String(url));
     return {
       ok: true,
@@ -66,7 +53,7 @@ test('geocodePlace caches Nominatim result', async () => {
 });
 
 test('geocodePlace returns null when Nominatim finds nothing', async () => {
-  globalThis.fetch = async () => ({ ok: true, json: async () => [] });
+  ctx.fetch = async () => ({ ok: true, json: async () => [] });
   const res = await geocodePlace('zzz-no-such-place-zzz');
   assert.equal(res, null);
 });
@@ -74,7 +61,7 @@ test('geocodePlace returns null when Nominatim finds nothing', async () => {
 test('getRouteDistanceKm computes via OSRM and caches', async () => {
   store.clear();
   const urls = [];
-  globalThis.fetch = async (url) => {
+  ctx.fetch = async (url) => {
     urls.push(String(url));
     if (String(url).includes('nominatim')) {
       return { ok: true, json: async () => [{ lat: '13.0', lon: '100.0', display_name: 'A' }] };

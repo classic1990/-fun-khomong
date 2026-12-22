@@ -187,6 +187,54 @@ function closeAnalyticsModal() {
   popModalHistoryIfNeeded();
 }
 
+// ==========================================
+// MONTH-CLOSE AUDIT — ยอดคิวรวม + ไมล์ขาดช่วง/ไม่ครบ แยกรายเดือน
+// ใช้ตรวจปิดงวดก่อนส่งออก/เริ่มเดือนใหม่ — เกณฑ์เดียวกับ cascadeAllOdometers
+// ==========================================
+function computeMonthlyAudit() {
+  const ordered = sortTripsUnified(Array.isArray(trips) ? trips.slice() : []);
+  const toNum = v => {
+    const n = parseFloat(String(v ?? '').replace(/,/g, ''));
+    return Number.isFinite(n) ? n : NaN;
+  };
+
+  const stats = {}; // monthKey -> {trips, cubes, gaps, missing}
+  const ensure = mk => stats[mk] || (stats[mk] = { trips: 0, cubes: 0, gaps: 0, missing: 0 });
+  const lastReturnByPlate = {};
+
+  ordered.forEach(t => {
+    if (!t) return;
+    const mk = tripMonthKey(t) || '';
+    // เทียบ chain ไมล์ต่อคันเดียวกับ cascadeAllOdometers (ใช้ t.plate ดิบ ไม่ fallback profile)
+    const plateKey = String(t.plate || '').trim();
+    const l = toNum(t.leaveOdo);
+    const r = toNum(t.returnOdo);
+    const prev = lastReturnByPlate[plateKey];
+
+    if (mk) {
+      const s = ensure(mk);
+      s.trips += 1;
+      s.cubes += parseFloat(t.cubes) || 0;
+      // ขาดช่วง = เลขไมล์ออกเที่ยวนี้ไม่ต่อจากเลขไมล์กลับเที่ยวก่อนของคันเดียวกัน
+      if (Number.isFinite(prev) && Number.isFinite(l) && Math.abs(l - prev) > 0.001) s.gaps += 1;
+      if (!Number.isFinite(l) || !Number.isFinite(r)) s.missing += 1;
+    }
+    if (Number.isFinite(r) && r > 0) lastReturnByPlate[plateKey] = r;
+  });
+
+  return Object.keys(stats).sort().reverse().map(k => {
+    const parts = k.split('-').map(Number);
+    return {
+      key: k,
+      label: `${THAI_MONTH_NAMES[parts[1]] || parts[1]} ${(parts[0] || 0) + 543}`,
+      trips: stats[k].trips,
+      cubes: stats[k].cubes,
+      gaps: stats[k].gaps,
+      missing: stats[k].missing,
+    };
+  });
+}
+
 function renderAnalytics() {
   const totalTrips = trips.length;
   const totalCubes = trips.reduce((sum, t) => sum + (parseFloat(t.cubes) || 0), 0);
@@ -251,6 +299,23 @@ function renderAnalytics() {
             <td class="p-2.5 text-center font-mono-num font-semibold">${data.tripsCount} เที่ยว</td>
             <td class="p-2.5 text-center font-mono-num font-semibold text-blue-700">${data.totalDist.toFixed(1)} กม.</td>
             <td class="p-2.5 text-right font-mono-num font-bold text-amber-600">${data.totalCubes.toFixed(2)} คิว</td>
+          </tr>
+        `).join('');
+  }
+
+  // จุดตรวจปิดงวด: ยอดคิวรวม + จำนวนเที่ยวที่ไมล์ขาดช่วง/ไม่ครบ รายเดือน
+  const auditBody = document.getElementById('anaAuditBody');
+  if (auditBody) {
+    const rows = computeMonthlyAudit();
+    auditBody.innerHTML = rows.length === 0
+      ? '<tr><td colspan="5" class="p-3 text-center text-slate-500">ยังไม่มีข้อมูล</td></tr>'
+      : rows.map(r => `
+          <tr class="hover:bg-slate-100 transition-colors">
+            <td class="p-2.5 font-bold text-slate-800">${esc(r.label)}</td>
+            <td class="p-2.5 text-center font-mono-num font-semibold">${r.trips} เที่ยว</td>
+            <td class="p-2.5 text-center font-mono-num font-semibold text-amber-700">${fmtDashboardNum(r.cubes)} คิว</td>
+            <td class="p-2.5 text-center font-mono-num font-semibold ${r.gaps ? 'text-rose-600' : 'text-slate-500'}">${r.gaps}</td>
+            <td class="p-2.5 text-right font-mono-num font-semibold ${r.missing ? 'text-amber-700' : 'text-slate-500'}">${r.missing}</td>
           </tr>
         `).join('');
   }

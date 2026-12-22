@@ -18,8 +18,8 @@ Thumbs.db
 public/.backup*/
 
 # Imported business data (contains real customer names — keep local only)
-data/trips-import.json
-data/*.csv
+data/
+docs/*.pdf
 *.xlsx
 
 # Google Apps Script source — contains owner token secret, keep local only

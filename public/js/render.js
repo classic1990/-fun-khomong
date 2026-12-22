@@ -295,12 +295,14 @@ function ensureXLSXLoaded() {
   return xlsxLoadPromise;
 }
 
+// signature ของสถานะที่กระทบ DOM — ถ้าซ้ำกับรอบก่อนให้ข้ามการเขียน HTML ทั้งก้อน
+// (renderTrips ถูกเรียกจากหลายจุด: init, RTDB apply, autosave, modal close ฯลฯ)
+let lastRenderSig = null;
+
 function renderTripsView() {
-  updateProjectAutocomplete();
-  updateMonthFilterOptions();
-  updateVehicleFilterOptions();
   // จำค่าตัวกรองวันที่/เดือนที่ผู้ใช้เลือกไว้ข้ามการรีเฟรช
   // คืนค่า saved เฉพาะครั้งแรกที่ render — หลังจากนั้นใช้ค่าที่ user เลือกล่าสุดเสมอ
+  // (ต้องทำก่อน getFilteredTrips ไม่งั้นรอบแรกจะกรองด้วยค่า default แทนค่าที่เคยบันทึก)
   const dateSel = document.getElementById('filterDate');
   if (dateSel) {
     if (!dateFilterRestored) {
@@ -310,6 +312,9 @@ function renderTripsView() {
     }
     localStorage.setItem(KEY_FILTER_DATE, dateSel.value || 'ALL');
   }
+  updateProjectAutocomplete();
+  updateMonthFilterOptions();
+  updateVehicleFilterOptions();
   const monthSel = document.getElementById('filterMonth');
   if (monthSel) {
     localStorage.setItem(KEY_FILTER_MONTH, monthSel.value || 'ALL');
@@ -318,11 +323,28 @@ function renderTripsView() {
   if (vehicleSel) {
     localStorage.setItem(KEY_FILTER_VEHICLE, vehicleSel.value || 'ALL');
   }
+
   const filter = (document.getElementById('filterDate') || {}).value || 'ALL';
+  const monthFilter = (document.getElementById('filterMonth') || {}).value || 'ALL';
+  const vehicleFilter = (document.getElementById('filterVehicle') || {}).value || 'ALL';
+  const q = ((document.getElementById('searchTrips') || {}).value || '').trim().toLowerCase();
+  const isOwner = currentRole === 'owner';
   const today = formatUnifiedDate(getTodayInputDate());
   const list = applyTableSort(getFilteredTrips());
+
+  const sigPayload = list.map(t => {
+    const c = Object.assign({}, t);
+    delete c.__odoAuto; // marker ภายใน ไม่กระทบการแสดงผล
+    return c;
+  });
+  const renderSig = JSON.stringify([filter, monthFilter, vehicleFilter, q, isOwner, viewMode, tableSort.key, tableSort.dir, sigPayload]);
+  if (renderSig === lastRenderSig) {
+    updateStickyHeaderOffsets();
+    return;
+  }
+  lastRenderSig = renderSig;
+
   updateSortIndicators();
-  const isOwner = currentRole === 'owner';
 
   // Stats calculation
   let cubesSum = 0, distSum = 0, pending = 0;

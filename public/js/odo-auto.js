@@ -343,7 +343,7 @@
       t[f] = fmt(v);
       t.__odoAuto = t.__odoAuto || {};
       t.__odoAuto[f] = true;
-      t.updatedAt = Date.now(); // ให้ RTDB LWW รู้ว่า record นี้เพิ่งถูกแก้
+      dirtyTrips.add(t); // mark — ค่อย stamp updatedAt รอบเดียวหลังลูปจบ
     };
     const clearAuto = (t, f) => { if (t.__odoAuto) t.__odoAuto[f] = false; };
     // เขียนได้เฉพาะ: ช่องว่าง หรือช่องที่เป็น auto อยู่แล้ว
@@ -354,6 +354,10 @@
 
     const warnings = [];
     let changed = false;
+    // timestamp เดียวทั้งรอบ — stamp updatedAt ให้เที่ยวที่ถูกแก้เพียงครั้งเดียวท้ายลูป
+    // กันค่าหลากหลายตัวเลขพุ่งขึ้น RTDB พร้อมกันหลายแถว (LWW per-record)
+    const cascadeTs = Date.now();
+    const dirtyTrips = new Set();
     // ไมล์วิ่งต่อเนื่องเฉพาะในคันเดียวกัน — เทียบ returnOdu ตัวก่อนหน้าของทะเบียนเดียวกันเท่านั้น
     // (เที่ยวเก่าที่ไม่มี plate รวมกลุ่ม '' ไว้ด้วยกัน — รองรับข้อมูลเดี่ยวคันก่อนมีระบบ fleet)
     const lastReturnByPlate = {};
@@ -436,6 +440,9 @@
       // จด returnOdo สุดท้าย (รวมค่าที่ auto-fill รอบนี้) เป็นฐาน chain ของเที่ยวคันเดียวกันถัดไป
       recordReturn();
     }
+
+    // stamp updatedAt ให้เฉพาะเที่ยวที่ถูก auto-fill จริง — ครั้งเดียวต่อเที่ยว ด้วย timestamp เดียวกันทั้งชุด
+    dirtyTrips.forEach(t => { t.updatedAt = cascadeTs; changed = true; });
 
     if (warnings.length) {
       window.__LAST_ODO_WARNINGS__ = warnings;

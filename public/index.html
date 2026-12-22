@@ -1239,6 +1239,27 @@ function json_(object) {
             </table>
           </div>
         </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+          <h3 class="font-bold text-slate-800 text-xs sm:text-sm">🔍 ตรวจสอบก่อนปิดงวด — ยอดคิวรวม + ไมล์ขาดช่วง</h3>
+          <div class="overflow-x-auto">
+            <table class="ana-table w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-200 text-slate-700">
+                  <th class="p-2.5 rounded-l-xl">เดือน / ปี</th>
+                  <th class="p-2.5 text-center">เที่ยว</th>
+                  <th class="p-2.5 text-center">รวมคิว (ลบ.ม.)</th>
+                  <th class="p-2.5 text-center">ไมล์ขาดช่วง</th>
+                  <th class="p-2.5 text-right rounded-r-xl">เที่ยวที่ไมล์ไม่ครบ</th>
+                </tr>
+              </thead>
+              <tbody id="anaAuditBody" class="divide-y divide-slate-200">
+                <tr><td colspan="5" class="p-3 text-center text-slate-500">ยังไม่มีข้อมูล</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[10px] text-slate-400 font-medium leading-relaxed">ไมล์ขาดช่วง = เลขไมล์ออกของเที่ยวถัดไปไม่ต่อจากเลขไมล์กลับของเที่ยวก่อนหน้า (คันเดียวกัน) • ไมล์ไม่ครบ = เที่ยวที่ขาดเลขไมล์ออกหรือเลขไมล์กลับ — ควรตรวจให้เป็น 0 ก่อนปิดงวด</p>
+        </div>
       </div>
     </div>
   </div>

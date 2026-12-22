@@ -1,37 +1,16 @@
 // Unit tests for pure functions in public/js/helpers.js
 // Run: node --test tests/
-/* global parseUnifiedDate, getUnifiedDateSortKey, formatUnifiedDate, repairDateString, extractLastSixDocNo, timeToMinutes, sortTripsUnified, parseTicketRegex */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { makeBrowserSandbox, loadScript } from './browser-env.mjs';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const src = fs.readFileSync(path.join(root, 'public/js/helpers.js'), 'utf8');
-
-// --- Browser stubs ---
-const store = new Map();
-globalThis.localStorage = {
-  getItem: k => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: k => store.delete(k),
-};
-globalThis.document = {
-  body: {},
-  getElementById: () => null,
-  querySelectorAll: () => [],
-};
-globalThis.window = globalThis;
-
-// Expose the functions we test (classic script shares scope via eval)
-const expose = `
-;Object.assign(window, {
+const ctx = makeBrowserSandbox();
+loadScript(ctx, 'public/js/helpers.js');
+const {
   parseUnifiedDate, getUnifiedDateSortKey, formatUnifiedDate,
   repairDateString, extractLastSixDocNo, timeToMinutes,
   sortTripsUnified, parseTicketRegex,
-});`;
-eval(src + expose);
+} = ctx;
 
 test('parseUnifiedDate handles BE 2-digit, BE 4-digit, AD, ISO', () => {
   assert.equal(parseUnifiedDate('5/3/69').yearAd, 2026);        // พ.ศ. 69 -> ค.ศ. 2026
