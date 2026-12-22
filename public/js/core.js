@@ -162,7 +162,12 @@ async function handleAuthRedirect() {
       validateUser(result.user);
     }
   } catch (e) {
-    console.error("Auth redirect error:", e);
+    const msg = String(e && e.message || '');
+    if (/missing initial state/i.test(msg)) {
+      showToast('เข้าสู่ระบบไม่สำเร็จ — ข้อมูลสถานะหายไประหว่างเปลี่ยนหน้า กรุณากดเข้าสู่ระบบอีกครั้ง');
+    } else {
+      console.error("Auth redirect error:", e);
+    }
   }
 }
 

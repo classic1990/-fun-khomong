@@ -14,6 +14,11 @@ async function toggleRole() {
 
 function friendlyAuthError(err) {
   const code = String(err && err.code || '').trim().toLowerCase().replace(/\.+$/, '');
+  const msg = String(err && err.message || '');
+  // redirect กลับมาแล้ว sessionStorage หาย (เบราว์เซอร์ in-app / storage partitioning / ล้างข้อมูล) — แนะนำให้ login ใหม่ผ่าน popup
+  if (/missing initial state/i.test(msg) || code === 'auth/missing-initial-state') {
+    return 'เข้าสู่ระบบไม่สำเร็จ — เบราว์เซอร์ลบข้อมูลสถานะระหว่างเปลี่ยนหน้า กรุณากดเข้าสู่ระบบอีกครั้ง (แนะนำใช้ Chrome/Safari ปกติ ไม่ใช่เบราว์เซอร์ในแอปอื่น)';
+  }
   const map = {
     'auth/permission-denied-on-the-service': 'Firebase ปฏิเสธการให้บริการ — ตรวจสอบว่าเปิด Google Sign-In provider ใน Firebase Console และ API key ไม่ได้จำกัด referrer',
     'auth/operation-not-allowed': 'ยังไม่ได้เปิดใช้งาน Google Sign-In ใน Firebase Console (Authentication > Sign-in method)',
