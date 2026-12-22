@@ -173,7 +173,7 @@ function parseTicketRegex(text) {
   }
 
   // 2. Ticket No (last 6 digits after เลขที่เอกสาร / No.)
-  const docMatch = clean.match(/(?:เลขที่เอกสาร|เลขที่ใบส่ง|เลขที่บิล|เลขที่ตั๋ว|เลขที่|Doc(?:ument)?\s*(?:No\.?|#)?|No\.?)[^A-Za-z0-9\n]{0,15}([A-Za-z0-9\s-]{6,22})/i);
+  const docMatch = clean.match(/(?:เลขที่เอกสาร|เลขที่ใบส่งของ|เลขที่ใบส่ง|เลขที่บิล|เลขที่ตั๋ว|เลขที่|Doc(?:ument)?\s*(?:No\.?|#)?|No\.?)[ \t:：#-]{0,12}([A-Za-z]{0,5}-?\d{5,20})/i);
   if (docMatch && typeof extractLastSixDocNo === "function") {
     res.ticketNo = extractLastSixDocNo(docMatch[1]);
   }

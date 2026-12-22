@@ -71,7 +71,7 @@ test('parseTicketRegex: Noisy OCR with mixed content', () => {
   `;
   const r = parseTicketRegex(text);
   assert.equal(r.date, '20/11/26');
-  assert.equal(r.ticketNo, '345620');
+  assert.equal(r.ticketNo, '123456');
   assert.equal(r.destination, 'Customer: หจก. ระยองการช่าง (สำนักงานใหญ่)');
   assert.equal(r.cubes, '7.50');
   assert.equal(r.leaveTime, '10:15');
