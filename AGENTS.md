@@ -30,8 +30,9 @@
 ## Key files
 
 - `firebase.json` — hosting config (`public` dir, cache headers, SPA rewrite, `"site": "fun-khomong"`)
-- **URL หลัก: https://fun-khomong.web.app** — site `fun-khomong` แยกจาก duydodee-4k แล้ว (ก่อนหน้านี้ทั้งคู่ใช้ site `classic-e8ab7` ชนกันจน deploy ทับกัน) — URL เก่า `classic-e8ab7.web.app` เป็นของ duydodee-4k
-- `fun-khomong.web.app` เพิ่มเข้า Firebase Auth authorized domains ของ project `classic-e8ab7` แล้ว (กัน `auth/unauthorized-domain`) — ถ้ามี site ใหม่ต้องเพิ่มโดเมนด้วย
+- **URL หลัก: https://fun-khomong.web.app** — site `fun-khomong` ใน project `classic-e8ab7` (hosting + RTDB + Auth รวม project เดียวกันแล้ว; เดิม Auth/RTDB อยู่ `gen-lang-client-0835325637` ย้ายมา 2026-12) — URL เก่า `classic-e8ab7.web.app` เป็นของ duydodee-4k
+- `fun-khomong.web.app` อยู่ใน Firebase Auth authorized domains ของ `classic-e8ab7` แล้ว — ถ้ามี site ใหม่ต้องเพิ่มโดเมนด้วย (แก้ผ่าน Identity Toolkit API ได้ ไม่ต้องเข้า Console — ดู runbook ใน `~/green-music/AGENTS.md`)
+- Web app config ใช้ app `truck` (`1:596308927760:web:c7f9d6a7b274e9ed2cb195`) ใน `classic-e8ab7` — apiKey ตัวนี้คนละตัวกับโปรเจกต์เดิม
 - `database.rules.json` — RTDB rules (deployed via `firebase deploy --only database`)
 - `public/sw.js` — service worker; **bump `CACHE_NAME` whenever precache assets or JS modules change**
 - Theme: **Pitch Green** (เขียวสนามฟุตบอล + teal — โทนจากรูปตารางบอล) — `js/tailwind.config.js` remaps `blue`→เขียวหลัก, `emerald`/`green`→teal (#00C0B1 ตระกูล), `teal`→เขียวอมฟ้า, `indigo`→ม่วง accent; amber/rose/orange ยังเป็น semantic colors; hardcoded hex lives in `style.css` `:root` vars + signature-theme section
@@ -46,6 +47,6 @@
 ## Known risks / TODO
 
 - RTDB `trips` node is **world-readable by design** (`.read: true`) — เจ้าของตัดสินใจแล้ว (20 ธ.ค. 2026) ว่า viewer ทุกคนต้องเห็นรายละเอียดเต็ม (รวมชื่อลูกค้า) แต่ห้ามแก้ไข — write ถูกบังคับ owner-only ที่ rules (`.write` ต้อง email เจ้าของ + `email_verified`) ยืนยันแล้วว่าใช้ได้จริง (anonymous PUT → Permission denied). ถ้าอนาคตอยากปิด read ต้องแยก node public/private + refactor sync/render
-- **`database.rules.json` ถูกแชร์กับโปรเจกต์ `green-music`** — ทั้งสองแอปใช้ RTDB instance เดียวกัน (`gen-lang-client-0835325637-default-rtdb`) rules เป็นทั้งชุดเดียว (มีทั้ง `trips` และ `songs`/`playStats`/`users` ของ green-music + `$other` deny) ถ้าแก้ rules ต้องแก้ให้เหมือนกันทั้ง 2 repo ไม่งั้น deploy ทีหลังจะทำอีกแอปพัง
+- **`database.rules.json` deploy ไป `classic-e8ab7-default-rtdb`** — instance นี้มี node เก่าค้าง (`movies`, `songs`, `users` — มรดกจากโปรเจกต์อื่น) rules มี `$other` deny ปกคลุม node ที่ไม่ระบุ — `/movies` ถูก deny อยู่แล้วก่อน migration และยังถูก deny เหมือนเดิม (duydodee-4k ใช้ Firestore ไม่ได้อ่าน RTDB) — `songs`/`users` rules เก็บไว้เผื่อ green-music legacy + เพิ่ม uid `fpjTWGXIFCYZNWIubqhUGuSFvZk1` ใน songs.write ให้ตรงกับ rules เดิมของ instance (อย่าลบออก)
 - Client-side API keys (Firebase config, Gemini key in localStorage) are public by design — restrict Gemini key by HTTP referrer in Google Cloud Console.
 - `public/js/*.js` share global scope — prefer adding new code to the right module; avoid new globals.

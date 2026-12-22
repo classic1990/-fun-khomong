@@ -10,10 +10,9 @@ echo "==> [2b/4] Running unit tests..."
 # เรียก node ตรงๆ — npm test ค้างใน Termux/proot บางครั้ง
 node --test tests/*.test.mjs
 echo "==> [3/4] Deploying to Firebase..."
-# Hosting อยู่ site "fun-khomong" ในโปรเจกต์ classic-e8ab7 — URL: fun-khomong.web.app
+# Hosting + RTDB + Auth อยู่โปรเจกต์เดียวกัน classic-e8ab7 — URL: fun-khomong.web.app
 firebase deploy --only hosting --project classic-e8ab7
-# ฐานข้อมูล (Auth + RTDB) ย้ายไปโปรเจกต์ใหม่ — deploy rules ไปที่นั่น
-firebase deploy --only database --project gen-lang-client-0835325637
+firebase deploy --only database --project classic-e8ab7
 echo "==> [4/4] Done"
 echo "====================================================="
 echo "  Deployment Successful! https://fun-khomong.web.app"

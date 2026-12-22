@@ -10,14 +10,14 @@
 // ==========================================
 
 const firebaseConfig = {
-  apiKey: "AIzaSyChp77kc0yC4nWqIhDdvfeiC2oOJRlmSkk",
-  authDomain: "gen-lang-client-0835325637.firebaseapp.com",
-  databaseURL: "https://gen-lang-client-0835325637-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "gen-lang-client-0835325637",
-  storageBucket: "gen-lang-client-0835325637.firebasestorage.app",
-  messagingSenderId: "1027736809765",
-  appId: "1:1027736809765:web:154436a0abb5f2e274aacc",
-  measurementId: "G-GPRZ8TMBL6"
+  apiKey: "AIzaSyAUUV5WBFV1aGuskSYEAC4gr2wXu4DeIPc",
+  authDomain: "classic-e8ab7.firebaseapp.com",
+  databaseURL: "https://classic-e8ab7-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "classic-e8ab7",
+  storageBucket: "classic-e8ab7.firebasestorage.app",
+  messagingSenderId: "596308927760",
+  appId: "1:596308927760:web:c7f9d6a7b274e9ed2cb195",
+  measurementId: "G-VRJL70ERHP"
 };
 
 const KEY_TRIPS = 'mixer_trips_v2';
